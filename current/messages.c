@@ -73,6 +73,9 @@ static struct IOStdReq  *ConMsg        = NULL;  /* I/O request block       */
    
    01.07.92 Original
    13.07.92 Window sent to back once created.
+   10.12.26 On Linux, no drag bar, like the main window: dragged up
+            behind the main window, it could not be got back (the
+            Linux version's windows have no depth gadgets).
 */
 CreateMessageWindow(struct Screen   *scrn,
                     char            *title,
@@ -98,6 +101,10 @@ CreateMessageWindow(struct Screen   *scrn,
    nw->IDCMPFlags = 0L;
    /* We don't want to activate the window */
    nw->Flags &= ~WFLG_ACTIVATE;
+#ifdef __linux__
+   /* Stop us from dragging the window (10.12.26) */
+   nw->Flags &= ~WFLG_DRAGBAR;
+#endif
    
    /* Open the window               */
    if((ConWind = OpenWindow(nw)) == NULL)

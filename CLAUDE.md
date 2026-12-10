@@ -74,5 +74,10 @@ when I exit the program it does a core dump freeing an invalid pointer
 
 When running under linux, allow the use of any installed fonts
 
+commit
 
+add a section to the LaTex manual titled 'Linux version'. Add information on configuration
+  via envirinment variables and using Linux fonts with AMPlot.ftrans
+
+commit
 
