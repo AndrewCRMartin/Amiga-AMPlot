@@ -14,7 +14,11 @@
  *  - GIMMEZEROZERO, SUPER_BITMAP and custom screen bitmaps are not
  *    supported (no program here uses them).
  *  - Closing the host window sends CLOSEWINDOW to the active window if it
- *    asked for it, and otherwise ends the program. */
+ *    asked for it, and otherwise ends the program.
+ *  - When the active window closes, the open window that was active most
+ *    recently becomes active again (Intuition leaves no window active):
+ *    after a requester window, the window it was opened from has the
+ *    keyboard and menus again without a click. */
 #include <stdarg.h>
 #include <strings.h>
 #include <sys/time.h>
@@ -717,9 +721,12 @@ static void show_pointer(struct ShimWindow *sw)
                         sw->ptr_y);
 }
 
+static unsigned long active_count = 0;     /* activations so far      */
+
 static void set_active(struct ShimWindow *sw)
 {
    struct ShimWindow *old = active;
+   if(sw) sw->active_seq = ++active_count;
    if(old == sw) return;
    active = sw;
    if(old)
@@ -1001,6 +1008,7 @@ void CloseWindow(struct Window *w)
    struct ShimScreen *s;
    struct Window    **wp;
    struct Gadget     *g;
+   int                reactivate = 0;
 
    if(!w) return;
    s = screen_of(w->WScreen);
@@ -1025,7 +1033,11 @@ void CloseWindow(struct Window *w)
       req->Flags &= (UWORD)~REQACTIVE;
    }
    if(drag == sw) drag = NULL;
-   if(active == sw) active = NULL;
+   if(active == sw)
+   {
+      active     = NULL;
+      reactivate = 1;
+   }
    if(w->UserPort && w->UserPort == sw->own_port)
       flush_port(w->UserPort);
    else if(w->UserPort)
@@ -1050,6 +1062,15 @@ void CloseWindow(struct Window *w)
       if(*pp == sw) { *pp = sw->next; break; }
    for(wp = &s->screen.FirstWindow; *wp; wp = &(*wp)->NextWindow)
       if(*wp == w) { *wp = w->NextWindow; break; }
+   /* Give the focus back to the open window that had it most recently */
+   if(reactivate)
+   {
+      struct ShimWindow *p, *best = NULL;
+      for(p = shim_windows; p; p = p->next)
+         if(p->active_seq && (!best || p->active_seq > best->active_seq))
+            best = p;
+      if(best) set_active(best);
+   }
    if(!active) shim_display_pointer(s, NULL, 0, 0, 0, 0);
    free(sw);
    shim_gfx_dirty = 1;

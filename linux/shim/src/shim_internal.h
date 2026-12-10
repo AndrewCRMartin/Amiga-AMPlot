@@ -71,6 +71,7 @@ struct ShimWindow {
    struct MsgPort    *own_port;           /* the UserPort Intuition made */
    UWORD             *ptr_data;           /* SetPointer() sprite       */
    int                ptr_h, ptr_w, ptr_x, ptr_y;
+   unsigned long      active_seq;         /* when last activated; 0: never */
    struct ShimWindow *next;               /* all windows, any screen   */
 };
 

@@ -52,17 +52,17 @@ add a .gitignore for build
 
 commit
 
-
-
-
-
 Add a configuration option (through an environment variable) to specify an editor to use when you select 'Project > Edit' from the menu
 
+add CLAUDE.md to the commit and perform the commit
+
+After requesters/windows appear and are then closed, make the main AMPlot window have focus again.
+
+commit
 
 
 
-
-
+Grey out the 'Fit > Rexx Fit...' menu option and the Rexx menu when running on Linux. They should still work on the Amiga
 
 Implement the ability to change text size in shim_fonts.c
 
