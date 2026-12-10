@@ -37,6 +37,8 @@
 
    Revision History:
    =================
+   10.12.26 PS2AmigaFont(): memmove(), not strcpy(), to drop leading
+            spaces, as the source and destination overlap.
 
 ****************************************************************************/
 #define FONTS_MAIN 1
@@ -177,7 +179,7 @@ PS2AmigaFont(STATICTEXT *stext)
    /* Copy the PS font and downcase it into the Amiga fontname */
    StringToLower(stext->PSFont,stext->AmigaFont);
    ptr = KillLeadSpaces(stext->AmigaFont);
-   strcpy(stext->AmigaFont, ptr);
+   memmove(stext->AmigaFont, ptr, strlen(ptr)+1);  /* Overlap (10.12.26) */
       
    done = FALSE;
 

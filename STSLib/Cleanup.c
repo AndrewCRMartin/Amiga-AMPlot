@@ -3,8 +3,8 @@
    Program:    STSLib
    File:       Cleanup.c
    
-   Version:    V1.2
-   Date:       19.11.91
+   Version:    V1.3
+   Date:       10.12.26
    Function:   Routines to cleanup after use of STSLib
    
    Copyright:  SciTech Software 1991
@@ -51,8 +51,22 @@
    V1.2     14.05.92
    Modified release to include revisions V1.01-V1.08
 
+   V1.3     10.12.26
+   FreeSTSGadgets(): gadget types are numbers, not bits, so test for a
+   proportional gadget by value: (type & GTYP_PROPGADGET) was also true
+   for boolean gadgets (1 & 3), so a check box's static border was
+   passed to free(). Non-STS gadgets are now stepped past (the loop
+   never moved on from one) and the list of them is NULL-terminated.
+
 ***************************************************************************/
 #include "sts_include.h"
+
+/* The gadget type, without the GTYP_REQGADGET etc. bits (OS 2.0
+   headers do not define this; later ones do, with this value)
+*/
+#ifndef GTYP_GTYPEMASK
+#define GTYP_GTYPEMASK 0x0007
+#endif
 
 /**************************************************************************/
 /*>struct Gadget *FreeSTSGadgets(struct Gadget *firstgadget)
@@ -85,8 +99,8 @@ struct Gadget *FreeSTSGadgets(struct Gadget *firstgadget)
             Also, don't free if we've got an alternative image/border as we
             only use this with check boxes where the borders are static.
          */
-         if(gadg1->GadgetType & GTYP_PROPGADGET)
-         {
+         if((gadg1->GadgetType & GTYP_GTYPEMASK) == GTYP_PROPGADGET)
+         {                                                  /* V1.3 */
             free(gadg1->GadgetRender);
          }
          else if(!(gadg1->Flags & GFLG_GADGHIMAGE))
@@ -118,8 +132,15 @@ struct Gadget *FreeSTSGadgets(struct Gadget *firstgadget)
          {
             gadg = gadglist = gadg1;
          }
+
+         /* Step on (V1.3) */
+         gadg1 = gadg1->NextGadget;
       }
    }
+
+   /* End the list of gadgets kept (V1.3) */
+   if(gadg != NULL) gadg->NextGadget = NULL;
+
    return(gadglist);
 }
 

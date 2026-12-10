@@ -899,29 +899,31 @@ BuildAllWindows(struct Screen *scrn)
    16.06.92 Added NWPieLab
    22.06.92 Put NWPieLab into #ifdef SEPPIEREQ's. Currently NOT defined.
    02.07.92 Now frees the NewWindow structures as well.
+   10.12.26 Each frees its own NewWindow: all freed NWPaper (a double
+            free on the second; the rest were never freed).
 */
 FreeAllGadgets(void)
 {
    if(NWPaper)       { FreeSTSGadgets(NWPaper->FirstGadget);       free(NWPaper); }
-   if(NWSetPens)     { FreeSTSGadgets(NWSetPens->FirstGadget);     free(NWPaper); }
-   if(NWLineStyle)   { FreeSTSGadgets(NWLineStyle->FirstGadget);   free(NWPaper); }
-   if(NWBarStyle)    { FreeSTSGadgets(NWBarStyle->FirstGadget);    free(NWPaper); }
-   if(NWPieStyle)    { FreeSTSGadgets(NWPieStyle->FirstGadget);    free(NWPaper); }
-   if(NWSetAxes)     { FreeSTSGadgets(NWSetAxes->FirstGadget);     free(NWPaper); }
-   if(NWAxisTitles)  { FreeSTSGadgets(NWAxisTitles->FirstGadget);  free(NWPaper); }
-   if(NWTitle)       { FreeSTSGadgets(NWTitle->FirstGadget);       free(NWPaper); }
-   if(NWAxisLabels)  { FreeSTSGadgets(NWAxisLabels->FirstGadget);  free(NWPaper); }
-   if(NWExtraLabels) { FreeSTSGadgets(NWExtraLabels->FirstGadget); free(NWPaper); }
-   if(NWKey)         { FreeSTSGadgets(NWKey->FirstGadget);         free(NWPaper); }
-   if(NWRegression)  { FreeSTSGadgets(NWRegression->FirstGadget);  free(NWPaper); }
-   if(NWRexxFit)     { FreeSTSGadgets(NWRexxFit->FirstGadget);     free(NWPaper); }
-   if(NWFourier)     { FreeSTSGadgets(NWFourier->FirstGadget);     free(NWPaper); }
-   if(NWBarLabels)   { FreeSTSGadgets(NWBarLabels->FirstGadget);   free(NWPaper); }
-   if(NWAbout)       { FreeSTSGadgets(NWAbout->FirstGadget);       free(NWPaper); }
-   if(NWPen)         { FreeSTSGadgets(NWPen->FirstGadget);         free(NWPaper); }
-   if(NWFill)        { FreeSTSGadgets(NWFill->FirstGadget);        free(NWPaper); }
+   if(NWSetPens)     { FreeSTSGadgets(NWSetPens->FirstGadget);     free(NWSetPens); }
+   if(NWLineStyle)   { FreeSTSGadgets(NWLineStyle->FirstGadget);   free(NWLineStyle); }
+   if(NWBarStyle)    { FreeSTSGadgets(NWBarStyle->FirstGadget);    free(NWBarStyle); }
+   if(NWPieStyle)    { FreeSTSGadgets(NWPieStyle->FirstGadget);    free(NWPieStyle); }
+   if(NWSetAxes)     { FreeSTSGadgets(NWSetAxes->FirstGadget);     free(NWSetAxes); }
+   if(NWAxisTitles)  { FreeSTSGadgets(NWAxisTitles->FirstGadget);  free(NWAxisTitles); }
+   if(NWTitle)       { FreeSTSGadgets(NWTitle->FirstGadget);       free(NWTitle); }
+   if(NWAxisLabels)  { FreeSTSGadgets(NWAxisLabels->FirstGadget);  free(NWAxisLabels); }
+   if(NWExtraLabels) { FreeSTSGadgets(NWExtraLabels->FirstGadget); free(NWExtraLabels); }
+   if(NWKey)         { FreeSTSGadgets(NWKey->FirstGadget);         free(NWKey); }
+   if(NWRegression)  { FreeSTSGadgets(NWRegression->FirstGadget);  free(NWRegression); }
+   if(NWRexxFit)     { FreeSTSGadgets(NWRexxFit->FirstGadget);     free(NWRexxFit); }
+   if(NWFourier)     { FreeSTSGadgets(NWFourier->FirstGadget);     free(NWFourier); }
+   if(NWBarLabels)   { FreeSTSGadgets(NWBarLabels->FirstGadget);   free(NWBarLabels); }
+   if(NWAbout)       { FreeSTSGadgets(NWAbout->FirstGadget);       free(NWAbout); }
+   if(NWPen)         { FreeSTSGadgets(NWPen->FirstGadget);         free(NWPen); }
+   if(NWFill)        { FreeSTSGadgets(NWFill->FirstGadget);        free(NWFill); }
 #ifdef SEPPIEREQ
-   if(NWPieLab)      { FreeSTSGadgets(NWPieLab->FirstGadget);      free(NWPaper); }
+   if(NWPieLab)      { FreeSTSGadgets(NWPieLab->FirstGadget);      free(NWPieLab); }
 #endif
    return(0);
 }

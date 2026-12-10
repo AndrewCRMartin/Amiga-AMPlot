@@ -68,6 +68,9 @@ Implement the ability to change text size in shim_fonts.c
 
 Fix the TITLE problem
 
+commit
+
 when I exit the program it does a core dump freeing an invalid pointer
+
 
 
