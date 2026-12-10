@@ -1,6 +1,9 @@
 Claude contribution
 ===================
 
+Resume with:
+   claude --resume 7a30a555-1967-488a-adfe-f7944eccf54c
+
 Do not modify any of the source except in the 'linux' directory which
 contains an SDL2 shim that you wrote for me already. Scan all other
 source files and list: (1) every Amiga header included, (2) every
