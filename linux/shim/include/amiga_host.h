@@ -27,6 +27,12 @@
  *                    and the screen; the program gets IDCMP_NEWSIZE.
  *                    SizeWindow(), ChangeWindowBox() and WindowLimits()
  *                    work as on the Amiga.
+ *   SetLineWidth(rp, w)
+ *                    Draw() draws its lines w pixels wide (1: as on the
+ *                    Amiga), in the line pattern, with round ends. It
+ *                    sets the RastPort's PenWidth and PenHeight, which
+ *                    the Amiga keeps but does not use. Lines in
+ *                    COMPLEMENT mode stay one pixel wide.
  *   TextUp(rp, s, n) Text(), but turned a quarter turn anticlockwise so
  *                    it reads up the window: the baseline runs up from
  *                    the pen position (cp_x, cp_y), the tops of the
@@ -43,5 +49,6 @@
 double HostScale(void);
 void   HostDisplaySize(LONG *width, LONG *height);
 LONG   TextUp(struct RastPort *rp, CONST_STRPTR string, ULONG count);
+void   SetLineWidth(struct RastPort *rp, LONG width);
 
 #endif

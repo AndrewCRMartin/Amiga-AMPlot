@@ -327,13 +327,19 @@ release it over the item you want.
    drawn at your desktop's own resolution, not in the Amiga's larger
    pixels enlarged: on a high-resolution monitor they are as many times
    larger as the Amiga's screen can be enlarged to fit yours (see {\bf
-   AMIGA\_SCALE} below), with the graph's lines one desktop pixel wide
-   and its text at the size that makes. Sizes given in points, such as
-   those of fonts, tick marks, datapoint marks and the key, keep the
+   AMIGA\_SCALE} below), with its text at the size that makes. Sizes
+   given in points, such as those of fonts, tick marks, datapoint marks
+   and the key, keep the
    proportions they had on the Amiga, so the graph looks as it did there,
    only sharper; PostScript, HPGL and IFF-DR2D output is unchanged. Line
    styles and fill patterns are drawn at the size they had on the Amiga.
    The requesters are Amiga windows enlarged by the same amount.
+\item[Line thickness] Each pen's thickness ({\bf Project/Set Pens})
+   is shown on the screen too, not only in PostScript and IFF-DR2D
+   output, at four pixels a point: the thinnest of the default pens,
+   0.25pt, is one pixel wide, and the others are as many times wider as
+   they are on paper (Pen~6, used for the axes, is 1pt: four pixels).
+   The axes' tick marks are half as thick as the axes.
 \item[Window size] The main window can be resized, up to the size of
    your desktop, like any other window: the graph is drawn again to fit,
    keeping its share of the window (the sizes of text and marks stay the
@@ -612,7 +618,7 @@ thickness for each pen. Three colours (as well as the background colour) are
 available for display on the screen. Values greater than 3 may be specified if your 
 HPGL plotter has more than 3 pens. The screen display will be restricted to one of 
 the 3 screen pens. The line thickness is specified in points 
-(1pt~$=\frac{1}{72}$inch). Your data may be assigned to any of the six pens. By 
+(1pt~$=\frac{1}{72}$inch); under Linux, the screen shows it too. Your data may be assigned to any of the six pens. By 
 default, the first set of data is displayed in Pen~1, the second in Pen~2, etc.
 This may be changed using the {\bf Pen} item of the {\bf Lines} menu (See 
 Subsection~\ref{ss:pen}).

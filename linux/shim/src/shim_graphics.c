@@ -13,6 +13,7 @@
 #include <SDL.h>
 #include <SDL_test_font.h>
 #include <math.h>
+#include <amiga_host.h>
 #include "shim_internal.h"
 
 int shim_gfx_dirty = 1;
@@ -908,13 +909,70 @@ void Move(struct RastPort *rp, LONG x, LONG y)
    rp->cp_y = (WORD)y;
 }
 
+/* SetLineWidth() (amiga_host.h): Draw()'s lines this many pixels wide */
+void SetLineWidth(struct RastPort *rp, LONG width)
+{
+   if(!rp) return;
+   if(width < 1) width = 1;
+   if(width > 255) width = 255;
+   rp->PenWidth = rp->PenHeight = (WORD)width;
+}
+
+/* A round dot w pixels across, centred on (x, y) */
+static void thick_dot(struct RastPort *rp, int x, int y, int w, int pen)
+{
+   int i, j, lo = (w - 1) / 2;
+   double c = (w - 1) / 2.0, r2 = w * w / 4.0;
+   for(j = 0; j < w; j++)
+      for(i = 0; i < w; i++)
+         if((i - c) * (i - c) + (j - c) * (j - c) <= r2)
+            shim_rp_pixel(rp, x - lo + i, y - lo + j, SHIM_OP_PEN, pen);
+}
+
+/* A line w pixels wide: at each step along it, a span across the main
+ * direction long enough to make it w wide square to the line, in the
+ * line pattern's pen for that step; round ends, so that lines joined end
+ * to end have no notches */
+static void thick_line(struct RastPort *rp, int x0, int y0, int x1, int y1,
+                       int w)
+{
+   int dx = abs(x1 - x0), dy = abs(y1 - y0);
+   int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+   int err = dx - dy, e2, k, pen, i, len, lo, steps = dx > dy ? dx : dy;
+   double d = sqrt((double)dx * dx + (double)dy * dy);
+
+   len = steps ? (int)(w * d / steps + 0.5) : w;
+   if(len < 1) len = 1;
+   lo = (len - 1) / 2;
+   for(k = 0;; k++)
+   {
+      pen = (UBYTE)rp->FgPen;
+      if(pattern_pen(rp, k, SHIM_OP_PEN, &pen))
+      {
+         if(k == 0 || (x0 == x1 && y0 == y1))
+            thick_dot(rp, x0, y0, w, pen);
+         for(i = 0; i < len; i++)
+            if(dx >= dy) shim_rp_pixel(rp, x0, y0 - lo + i, SHIM_OP_PEN, pen);
+            else         shim_rp_pixel(rp, x0 - lo + i, y0, SHIM_OP_PEN, pen);
+      }
+      if(x0 == x1 && y0 == y1) break;
+      e2 = 2 * err;
+      if(e2 >= -dy) { err -= dy; x0 += sx; }
+      if(e2 <= dx)  { err += dx; y0 += sy; }
+   }
+}
+
 void Draw(struct RastPort *rp, LONG x, LONG y)
 {
    const struct ShimFine *f = shim_fine_rp(rp);
    int op = (rp->DrawMode & COMPLEMENT) ? SHIM_OP_XOR : SHIM_OP_PEN;
    int x0 = rp->cp_x, y0 = rp->cp_y, x1 = (int)x, y1 = (int)y;
    int dx = abs(x1 - x0), dy = abs(y1 - y0);
-   if(f && (f->fx > 1 || f->fy > 1))
+   /* wide (SetLineWidth()); complement lines stay thin, as drawing one
+      twice must take it away */
+   if(rp->PenWidth > 1 && op != SHIM_OP_XOR)
+      thick_line(rp, x0, y0, x1, y1, rp->PenWidth);
+   else if(f && (f->fx > 1 || f->fy > 1))
       fine_line(rp, f, x0, y0, x1, y1, op, (UBYTE)rp->FgPen);
    else if(rp->LinePtrn == 0xFFFF)
       shim_rp_line(rp, x0, y0, x1, y1, op, (UBYTE)rp->FgPen);

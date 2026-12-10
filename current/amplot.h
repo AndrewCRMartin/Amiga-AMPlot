@@ -97,6 +97,9 @@
                                  pixels are smaller                        */
 #include <amiga_host.h>       /* HostScale(), WA_HostPixels                */
 #define ABUFFSIZE      4000   /* Number of points in area buffer *2.5      */
+#define SCREENPIXPERPT    4.0 /* 10.12.26 Screen line thickness: pixels a
+                                 point, so the thinnest default pen
+                                 (0.25pt) is one pixel                     */
 #else
 #define ABUFFSIZE       400   /* Number of points in area buffer *2.5      */
 #endif

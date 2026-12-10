@@ -455,6 +455,7 @@ CalcTicks(int    usebuff,
    24.07.92 graph.subtick must also be set for special to be true.
    15.09.92 Added special code for PS output, to improve last tick on
             unboxed axes.
+   10.12.26 Linux: on the screen, ticks half as thick as the axes
 */
 DrawAxes(int               dest,
          struct FileHandle *fh,
@@ -615,6 +616,14 @@ DrawAxes(int               dest,
       }
       AMEndLine(dest,fh);
       if(dest == DEST_PS)  myputs(fh,"0 setlinecap\n");  /* 15.09.92 */
+#ifdef __linux__
+      /* 10.12.26 On the screen, the ticks are half as thick as the axes
+         (Pen 6, as AMSetPen() set it above)
+      */
+      if(dest == DEST_SCREEN)
+         SetLineWidth(rp, (LONG)(pens[5].thickness * SCREENPIXPERPT / 2.0
+                                 + 0.5));
+#endif
    
       /* Do ticks on the X-axis */
       AMSetFont(dest, fh, &XLabel);

@@ -284,6 +284,7 @@ AMDraw(int                 dest,
    07.05.92 Added PS support
    25.06.92 Added HPGL support
    16.07.92 Added DR2D support
+   10.12.26 Linux: the pen's thickness on the screen too
 */   
 AMSetPen(int               dest,
          struct FileHandle *fh,
@@ -293,6 +294,12 @@ AMSetPen(int               dest,
    {
    case DEST_SCREEN:
       SetAPen(rp,pens[pen-1].screencolour);
+#ifdef __linux__
+      /* 10.12.26 The pen's thickness: 4 pixels a point, so that the
+         thinnest default pen (0.25pt) is one pixel and each other
+         default pen is as many times thicker as it is on paper */
+      SetLineWidth(rp, (LONG)(pens[pen-1].thickness * SCREENPIXPERPT + 0.5));
+#endif
       break;
    case DEST_PS:
       PSThick(pens[pen-1].thickness);
@@ -1576,6 +1583,7 @@ ScreenMark(struct RastPort *RasP,
    27.07.92 Removed the specification of EPSF offsets since the
             PSFixBoundingBox() routine takes care of all this. Increased
             size of xmax border for DR2D plots.
+   10.12.26 Linux: screen lines start 1pt wide, as PostScript's do
 */
 AMInitPlot(int                dest,
            struct FileHandle  *fh, 
@@ -1611,6 +1619,9 @@ AMInitPlot(int                dest,
    {
    case DEST_SCREEN:
       ClearWindow(MainWind);
+#ifdef __linux__
+      SetLineWidth(rp, (LONG)(SCREENPIXPERPT + 0.5));  /* 10.12.26 1pt */
+#endif
       break;
    case DEST_PS:
       PSFile = fh;
