@@ -1,0 +1,10 @@
+xy
+Xlabel Data
+Ylabel Data2
+logy
+!bounds 0 3 1 10000
+col 4
+0 1.0    0.5 5
+1 10.0   5   50
+2 100.0  50  500 
+3 1000.0 500 5000

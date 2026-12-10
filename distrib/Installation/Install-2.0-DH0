@@ -1,0 +1,18 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;                                                                 ;
+;                AMPlot2 installation script.                     ;
+;                                                                 ;
+;                   SciTech Software 1992                         ;
+;                                                                 ;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;
+;  Define destination for installation
+;
+ASSIGN INSTALL: DH0:
+
+copy doInstall       ram:
+copy do2.0Specifics  ram:
+
+execute ram:do2.0Specifics
+execute ram:doInstall

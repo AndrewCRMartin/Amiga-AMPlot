@@ -1,0 +1,16 @@
+.key quickver
+format drive df0: name AMPlot2Demo noicons <quickver>
+makedir df0:c
+makedir df0:Samples
+copy user:amplot/current/demo/AMPlot         df0:AMPlot2Demo   clone
+copy user:amplot/distrib/*.ftrans*           df0:              clone
+copy user:amplot/demo/SetupV1.3              df0:              clone
+copy user:amplot/demo/SetupV2.0              df0:              clone
+copy user:amplot/demo/00Read.me              df0:ReadMe        clone
+copy work:sys$cli/muchmore                   df0:c             clone
+copy user:amplot/demo/*.info                 df0:              clone
+copy user:amplot/demo/samples/*              df0:samples       clone
+copy user:amplot/demo/XIcon                  df0:c             clone
+copy user:amplot/demo/FONTS                  df0:              clone
+copy user:amplot/demo/AMPlot2Assigns         df0:              clone
+copy user:amplot/demo/edit-commands          df0:              clone

@@ -1,0 +1,14 @@
+!
+! DEMO4.DAT
+! Sample dataset for AMPlot.
+! SciTech Software,  1992.
+!
+! Simple piechart.
+!
+Columns 1
+pie
+1.0
+2.0
+5.0
+3.0
+7.0

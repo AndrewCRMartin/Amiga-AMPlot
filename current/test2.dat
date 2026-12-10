@@ -1,0 +1,57 @@
+size 10 8
+offset 1 1
+epsf
+COLUMNS 3
+GRID
+BOXED
+datapoint 1 1 0
+datapoint 2 2 0
+datapoint 3 7 1
+title "A Graph" .5 45
+tfont Times-Roman 36
+xlabel "The X-axis"
+ylabel "The Y-axis"
+keyfont "Helvetica" 8
+keypos .7 40
+keytext 1 one
+keytext 2 two
+
+label 1 "Some text" .1 35 Helvetica 10
+label 2 "More text!" .1 30 Helvetica 10
+
+NDATA 15
+        0.        10         1
+    0.301      20.5         1
+   0.4771     40.56       1.5
+   0.6021      30.4         2
+    0.699      20.3       1.5
+   0.7782      17.2         1
+   0.8451      18.6       0.5
+   0.9031        19       0.8
+   0.9542      15.2       1.2
+        1       1.5       3.2
+NEWSET
+      0  15 1
+      .1 12 2
+      .2 8  3
+      .3 4  1
+      .4 6  2
+      .5 12 1
+      .6 20 4
+      .7 30 4
+      .8 35 2
+      .9 38 2
+      1  40 1
+NEWSET
+      0  3 1
+      .1 2 2
+      .2 5  3
+      .3 8  1
+      .4 20  2
+      .5 25 1
+      .6 28 4
+      .7 35 4
+      .8 25 2
+      .9 12 2
+      1  1 1
+

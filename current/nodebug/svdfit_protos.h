@@ -1,0 +1,39 @@
+/* Prototypes for functions defined in svdfit.c */
+void funcs(double x,
+           double *p,
+           int np);
+double expand(double *p,
+              double *a,
+              int n);
+int svdfit(double *x,
+           double *y,
+           double *sig,
+           int ndata,
+           double tol,
+           double *a,
+           int ma,
+           double **u,
+           double **v,
+           double *w,
+           int mp,
+           int np,
+           double *chisq,
+           void (*Func)(double xf, double *pf, int nf));
+static int svdcmp(double **a,
+                  int m,
+                  int n,
+                  int mp,
+                  int np,
+                  double *w,
+                  double **v);
+static int svbksb(double **u,
+                  double *w,
+                  double **v,
+                  int m,
+                  int n,
+                  int mp,
+                  int np,
+                  double *b,
+                  double *x);
+static double sign(double a,
+                   double b);

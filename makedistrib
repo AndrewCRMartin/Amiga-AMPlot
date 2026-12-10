@@ -1,0 +1,9 @@
+.key quickver
+format drive df0: name AMPlot2 noicons <quickver>
+makedir df0:c
+makedir df0:Samples
+makedir df0:Installation
+copy user:amplot/current/nodebug/AMPlot      df0:AMPlot2       clone
+copy user:amplot/distrib/*                   df0:              clone all
+copy work:sys$cli/muchmore                   df0:c             clone
+copy user:amplot/demo/XIcon                  df0:c             clone

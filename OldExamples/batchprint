@@ -1,0 +1,9 @@
+savepxs
+laserjet300
+pxs >nil: robust.ps
+pxs >nil: barchart.ps
+pxs >nil: barchart2.ps
+pxs >nil: piechart.ps
+pxs >nil: polynomial.ps
+restorepxs
+

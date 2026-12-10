@@ -1,0 +1,19 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;                                                                 ;
+;                AMPlot2 installation script.                     ;
+;                                                                 ;
+;                   SciTech Software 1992                         ;
+;                                                                 ;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;
+;  Used to tell AmigaDOS 1.3 this is a full script
+;
+.bra {
+.ket }
+
+copy doInstall ram:
+copy do1.3Specifics ram:
+
+execute ram:do1.3Specifics
+execute ram:doInstall

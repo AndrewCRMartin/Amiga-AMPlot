@@ -1,0 +1,31 @@
+!
+! DEMO2.DAT
+! Sample dataset for AMPlot.
+! SciTech Software,  1990.
+!
+! Double dataset graph, with 1 column of error data
+!
+XLabel Data
+YLabel Data2
+Columns 3
+1 10.0  3.0
+2 20.5  1.0
+3 40.56 2.5
+4 30.4  3.0
+5 20.3  2.5
+6 17.2  2.0
+7 18.6  1.5
+8 19.0  1.8
+9 15.2  3.2
+10 1.5  2.2
+NewSet
+1 12.0  2.1
+2 15.5  3.2
+3 30.56 4.5
+4 10.4  2.1
+5 8.3   3.0
+6 12.2  3.3
+7 16.6  2.2
+8 30.0  2.1
+9 30.2  1.8
+10 8.5  2.0

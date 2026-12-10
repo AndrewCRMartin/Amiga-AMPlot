@@ -1,0 +1,6 @@
+FROM LIB:c.o+"Work:user/AMPlot/current/test.o"
+TO "Work:user/AMPlot/current/test"
+LIB LIB:lcm.lib
+    LIB:lc.lib LIB:amiga.lib m:amihelp.lib
+ADDSYM
+

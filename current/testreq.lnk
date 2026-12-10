@@ -1,0 +1,5 @@
+FROM LIB:c.o+"Work:user/AMPlot/current/testreq.o"
+TO "Work:user/AMPlot/current/testreq"
+LIB LIB:stslib.lib LIB:lc.lib LIB:amiga.lib
+ADDSYM
+

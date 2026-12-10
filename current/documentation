@@ -1,0 +1,1454 @@
+/*>main()
+   ------
+   AMPlot main program. Opens libraries, sets up parser and defaults, opens
+   the display and calls the IDCMP loop.
+   12.03.92 Original
+   14.04.92 Moved SetDefaults() to after opening display.
+   29.04.92 Added Rexx stuff
+   05.05.92 Added CLI check
+*/
+/*>IDCMPLoop(void)
+   ---------------
+   The main IDCMP loop which waits for the user to interact with the AMPlot
+   window.
+   12.03.92 Original
+   29.04.92 Added wait on REXX
+   12.06.92 Added clear of rexx.replot flag
+*/
+/*>Cleanup(void)
+   -------------
+   Remove menu, close window, free memory for menus and gadgets, close
+   libraries.
+   12.03.92 Original
+   05.04.92 Added Close AslBase
+   06.04.92 Added Close MyScreen
+   08.04.92 Moved STS cleanup out of if(MainWind)
+   16.04.92 Explicitly free allocated memory for lists
+   05.05.92 Added Close DiskfontBase
+   06.05.92 Added free() of FontTable[], call to FreeAmigaFonts(), 
+            and FreeRaster()
+*/
+/*>OpenLibraries(void)
+   -------------------
+   Open Amiga libraries.
+   12.03.92 Original
+   05.05.92 Added setting of OSVersion variable and font library
+*/
+/*>OpenDisplay(void)
+   -----------------
+   Open the main window, build and attach menus, build the requester 
+   NewWindow structures.
+   12.03.92 Original
+   06.04.92 Added screen opening
+   06.05.92 Added init of fill/flood raster
+*/
+/*>HandleMenu(USHORT firstcode)
+   ----------------------------
+   Handle linked list of menu selections.
+   12.03.92 Original
+   06.04.92 Calls DoPlot() on screen after each menu activity
+*/
+/*>HandleGadget(struct Gadget *gadget)
+   -----------------------------------
+   Dispatch gadget messages.
+   12.03.92 Original
+*/
+/*>HandleEvent(APTR object)
+   ------------------------
+   Dispatch menu events.
+   12.03.92 Original.
+   30.03.92 Modified MenuEdit to call OpenFile() directly.
+   31.03.92 Modified MenuSave to call SaveAsFile() directly.
+   05.05.92 Added Rexx menu handling
+   12.06.92 Removed fill grey/hatch items and replaced with requester
+*/
+/*>SetDefaults(int DoTooltypes)
+   ----------------------------
+   Set default values for everything then parse Tooltypes
+   12.03.92 Original
+   30.03.92 Various additions
+   31.03.92 Various additions
+   01.04.92 Various additions, added DoTooltypes parameter
+   02.04.92 Various additions
+   03.04.92 Various additions, init extra labels list
+   07.04.92 Various additions
+   29.04.92 Added userprec
+   01.05.92 Added rexx fitting defaults
+   07.05.92 Added EPSF, changed tick lengths
+   08.05.92 Added alternate font
+   08.06.92 Added setting fill list
+   12.06.92 Added PS hatch support
+*/
+/*>OffPieMenus(void)
+   -----------------
+   Switch off menus not applicable to pie charts
+   12.03.92 Framework
+*/
+/*>ClearWindow(struct Window *wind)
+   --------------------------------
+   Clears the specified RastPort with a rectfill
+   06.04.92 Original
+*/
+/*>process_command(char *buffer, DATASET *current_data,
+                   int *newdata, int *ndata)
+   ----------------------------------------------------
+   Input:   buffer         Command line buffer
+            current_data   Pointer to current dataset
+   Output:  newdata        Flag to show NEWSET found
+            ndata          Result of NDATA keyword
+            
+   This is the main command parser dispatcher. Takes a command line buffer
+   and takes appropriate actions.
+   27.03.92 Original (some bits missing...)
+   07.04.92 Some fixes to axis titles
+   08.04.92 COLUMNS no longer switches on errors
+   28.04.92 Corrected PEN command.
+   29.04.92 Various fixes for REXX
+*/
+/*>InitParser(void)
+   ----------------
+   Initialises the command parser.
+   27.03.92 Original
+*/
+/*>int ReadData(struct FileHandle *fh)
+   -----------------------------------
+   Reads the datafile and calls process_command as appropriate. Closes the
+   file only if there was a problem causing the routine to Die().
+   26.03.92 Original
+   02.04.92 Added barlabels allocation
+*/
+/*>int AllocBarLabels(void)
+   ------------------------
+   Allocates memory for barchart labels and clears the labels. Returns
+   TRUE if succesful, FALSE otherwise with barlabels set to NULL. Note that
+   failure is not fatal (one just can't use bar labels...).
+   07.04.92 Added FREELIST on data if there wasn't any...
+   16.04.92 Added free of other stuff in data list
+   11.06.92 If number of bars is greater than MAXBARLAB, don't bother with
+            the allocation since we won't be able to display all that text.
+*/
+/*>int ClearPlots(int force)
+   -------------------------
+   Clears all current plot information, freeing datasets. Resets defaults.
+   If not called with force TRUE, asks whether the user wants to proceed.
+   Returns TRUE if we proceeded, FALSE otherwise.
+   26.03.92 Original
+   01.04.92 Added SetDefaults() call. Data set to NULL once freed.
+   03.04.92 Added clear of the labels list
+   07.04.92 Corrected bug in use of FREELIST
+*/
+/*>DATASET *AllocDataset(int ndata, DATASET *reset)
+   ------------------------------------------------
+   Allocates memory for a dataset.
+   ndata: Size of data arrays to allocate
+   reset: If NULL, creates new dataset, otherwise change array sizes
+
+   26.03.92 Original
+   15.05.92 Corrected linestyle to default to 0
+*/
+/*>SaveGraph(struct FileHandle *fh)
+   --------------------------------
+   Save the current graph to a file.
+   26.03.92 Framework
+*/
+/*>EjectSlice(APTR object)
+   -----------------------
+   04.03.92 Framework
+*/
+/*>OpenFile(APTR object)
+   ---------------------
+   1. Displays a file requester to get a filename. 
+   2. If called as EDIT, finds the name of the editor and edits the file. 
+   3. Opens the file. 
+   4. Cleans up current plot structures.
+   5. Calls ReadData() to read the data file.
+   6. Sets scaling and plots to screen.
+
+   04.03.92 Framework
+   30.03.92 Original
+   02.04.92 No error message if unable to open edit derived filename
+   06.04.92 Removed call to DoPlot(). This is now done after every menu
+            activity.
+   07.04.92 ClearPlots() added when there is a problem. Added SHANGHAI mode.
+   27.04.92 Added DIC's on edit filename
+*/
+/*>SaveAsFile(APTR object)
+   -----------------------
+   1. Displays a file requester.
+   2. Opens the file.
+   3. Calls SaveGraph() to save the graph.
+
+   04.03.92 Framework
+   30.03.92 Original
+   31.03.92 Changed to check object against MenuSaveAs rather than NULL
+*/
+/*>SetPaper(APTR object)
+   ---------------------
+   Handles requester to set paper dimensions.
+   04.03.92 Framework
+   30.03.92 Original
+*/
+/*>About(APTR object)
+   ------------------
+   Displays the About requester
+   04.03.92 Original
+*/
+/*>QuitProgram(APTR object)
+   ------------------------
+   Exits the program, asking the user whether to proceed
+   04.03.92 Original
+   29.04.92 Added forced exit
+*/
+/*>PlotPS(APTR object)
+   -------------------
+   Display file requester, open file and call DoPlot() to create PostScript
+   plot.
+   04.03.92 Framework
+   30.03.92 Original
+   07.05.92 Changed to use output.filename
+   12.06.92 Added support for PS hatching
+*/
+/*>PlotHPGL(APTR object)
+   ---------------------
+   Display file requester, open file and call DoPlot() to create HPGL plot.
+   04.03.92 Framework
+   30.03.92 Original
+*/
+/*>PlotDR2D(APTR object)
+   ---------------------
+   Display file requester, open file and call DoPlot() to create IFF-DR2D
+   plot.
+   04.03.92 Framework
+   30.03.92 Original
+*/
+/*>SetPens(APTR object)
+   --------------------
+   Display and process requester to set pen colours and thicknesses.
+   04.03.92 Framework
+   30.03.92 Original
+*/
+/*>StyleXY(APTR object)
+   --------------------
+   Set plot style to XY
+   04.03.92 Framework
+   30.03.92 Original
+   09.06.92 Added call to SetScaling()
+*/
+/*>StyleScatter(APTR object)
+   -------------------------
+   Set plot style to scatter plot
+   04.03.92 Framework
+   30.03.92 Original
+   09.06.92 Added call to SetScaling()
+*/
+/*>StyleBar(APTR object)
+   ---------------------
+   Set plot style to Barchart
+   04.03.92 Framework
+   30.03.92 Original
+   09.06.92 Added switch off LogY and SetScaling() for stacked bars.
+*/
+/*>StylePie(APTR object)
+   ---------------------
+   Set plot style to pie chart
+   04.03.92 Framework
+   30.03.92 Original
+*/
+/*>ToggleErrors(APTR object)
+   -------------------------
+   Toggle the display of error bars
+   04.03.92 Framework
+   31.03.92 Original
+   08.04.92 Now correctly toggles rather than just switching on!
+*/
+/*>SetLine(APTR object)
+   --------------------
+   Display and process requester to handle line style (datapoint marks, etc.)
+   04.03.92 Framework
+   31.03.92 Original
+   07.05.92 Added marks in window and associated AreaInfo and TmpRas stuff
+
+   TODO: check OK to share TmpRas with main window
+*/
+/*>SetBar(APTR object)
+   -------------------
+   Display and process requester to handle barchart setup.
+   04.03.92 Framework
+   31.03.92 Original
+   09.06.92 Added clear of fill list if style changed
+*/
+/*>SetPie(APTR object)
+   -------------------
+   Display and process requester to set piechart style
+   04.03.92 Framework
+   31.03.92 Original
+*/
+/*>ToggleLogX(APTR object)
+   -----------------------
+   Toggle log X-axis 
+   04.03.92 Framework
+   31.03.92 Original
+   10.04.92 Added check on data and rescale
+   29.04.92 Added NULL and Rexx checks
+   05.05.92 Added check for Rexx empty graph
+*/
+/*>ToggleLogY(APTR object)
+   -----------------------
+   Toggle log Y-axis 
+   04.03.92 Framework
+   31.03.92 Original
+   10.04.92 Added check on data and rescale
+   29.04.92 Added NULL and Rexx checks
+   05.05.92 Added check for Rexx empty graph
+   09.06.92 Added check for barcharts
+*/
+/*>ToggleBoxed(APTR object)
+   ------------------------
+   Toggle boxed axes
+   04.03.92 Framework
+   31.03.92 Original
+*/
+/*>ToggleGrid(APTR object)
+   -----------------------
+   Toggle grid
+   04.03.92 Framework
+   31.03.92 Original
+   07.04.92 Force boxed on.
+*/
+/*>SetAxes(APTR object)
+   --------------------
+   Display and process requester to set graph bounds and ticks.
+   04.03.92 Framework
+   31.03.92 Original
+   08.04.92 Added auto-activation of gadgets
+   10.04.92 Handles logs, added restart on <=0.0 log axes
+   28.04.92 Disabled tick gadgets when using logs and corrected gadget names
+   09.06.92 Added setting of graph.userbounds and graph.userticks
+*/
+/*>ToggleFZero(APTR object)
+   ------------------------
+   04.03.92 Framework
+   01.04.92 Original
+   09.04.92 Added check on current graph bounds
+*/
+/*>SetTitle(APTR object)
+   ---------------------
+   Displays and processes the graph title requester.
+   04.03.92 Framework
+   01.04.92 Original
+   08.04.92 Added auto-gadget activation
+   09.04.92 Responds to mouse click in main window.
+   14.04.92 Fixed auto-positioning for logs
+   05.05.92 Moved PS->Amiga font translation to SetupFont
+*/
+/*>SetAxTitle(APTR object)
+   -----------------------
+   Displays and processes the axis title requester.
+   04.03.92 Framework
+   01.04.92 Original
+*/
+/*>SetAxLabel(APTR object)
+   -----------------------
+   Displays and processes the axis labels requester.
+   04.03.92 Framework
+   01.04.92 Original
+   08.04.92 Added auto-gadget activation
+*/
+/*>SetKey(APTR object)
+   -------------------
+   Displays and processes the key requester.
+   04.03.92 Original
+   08.04.92 Added auto-gadget activation and treating text as next
+   09.04.92 Responds to mouse clicks in main window for position
+*/
+/*>ClearAllKeys(void)
+   ------------------
+   Clears all the current keys
+   01.04.92 Original
+*/
+/*>char *ChangeKey(struct Window *ReqWind, struct Gadget *gadget)
+   --------------------------------------------------------------
+   Changes which key text we're playing with.
+
+   Input:   struct Window     *ReqWind    Pointer to requester window
+            struct Gadget     *gadget     Pointer to change key gadget hit
+   Returns: char *                        Pointer to current key text.
+
+   01.04.92 Original
+*/
+/*>SetRegress(APTR object)
+   -----------------------
+   04.03.92 Framework
+   02.04.92 Original
+   01.05.92 Removed reading of values on Off exit
+*/
+/*>ToggleRobust(APTR object)
+   -------------------------
+   04.03.92 Framework
+   02.04.92 Original
+*/
+/*>SetFourier(APTR object)
+   -----------------------
+   04.03.92 Framework
+   02.04.92 Original
+*/
+/*>FillControl(APTR object)
+   ------------------------
+   12.06.92 Original
+   Display and process fill control requester. Replaces the MX Grey and Hatch
+   menu subitems.
+*/
+/*>BarLabels(struct Window *ParentWind)
+   ------------------------------------
+   Displays and handles the Bar Labels `requester'. The parent window is
+   locked while the requester is displayed.
+
+   Input:   struct Window     *ParentWind    Pointer to parent window.
+
+   01.04.92 Framework
+   02.04.92 Original
+   11.06.92 Changed message if no bar label memory.
+*/
+/*>char *ChangeBarLab(struct Window *ReqWind, struct Gadget *gadget)
+   -----------------------------------------------------------------
+   Processes clicks on the change current bar label gadgets.
+
+   Input:   struct Window     *ReqWind    Window containing gadgets
+            struct Gadget     *gadget     The gadget clicked
+   Returns: char *                        Pointer to current bar label text
+   
+   02.04.92 Original
+*/
+/*>SetLabel(APTR object)
+   ---------------------
+   04.03.92 Framework
+   03.04.92 Original
+   09.04.92 Responds to mouse click in main window.
+*/
+/*>AllocExtraLabel(void)
+   ---------------------
+   Allocate memory for the extra labels linked list.
+   If the list has not been initialised (labels == NULL), this routine will 
+   do so; if the list has been initialised, an additional item will be 
+   allocated. If the routine fails, it will give an error message.
+
+   Returns: int         TRUE        Success
+                        FALSE       Failure
+
+   03.04.92 Original
+*/
+/*>TEXTLIST *ChangeExtraLabel(struct Window *ReqWind, struct Gadget *gadget)
+   -------------------------------------------------------------------------
+   Processes the Next, Prev and Kill label gadgets. Depending on the gadget,
+   changes the current label, allocating extra memory, if necessary, or 
+   freeing memory if a label is being killed.
+
+   Input:   struct Window     *ReqWind    Window containing gadgets
+            struct Gadget     *gadget     The gadget clicked
+   Returns: TEXTLIST *                    Pointer to current label structure
+
+   03.04.92 Original
+*/
+/*>ChangePen(APTR object)
+   ----------------------
+   04.03.92 Framework
+   02.04.92 Extended Framework
+   09.04.92 Original
+   15.05.92 Added check on presence of data
+*/
+/*>WaitForClick(struct Window *wind, int *x, int *y)
+   -------------------------------------------------
+   Waits for the user to click in a window and returns the screen coordinates
+   09.04.92 Original
+*/
+/*>ScreenToData(int xscreen, int yscreen, double *x, double *y)
+   ------------------------------------------------------------
+   Converts screen coordinates to data coordinates
+   09.04.92 Original
+   10.04.92 Added log support
+   27.04.92 Fixed log support (log10() not log()!)
+*/
+/*>DATASET *FindDataSet(int x, int y)
+   ----------------------------------------
+   Finds the dataset which contains the nearest coordinate.
+   09.04.92 Original
+   15.05.92 Changed to take screen coordinate parameters rather than
+            data coordinates.
+*/
+/*>InstallMacro(APTR object)
+   -----------------------
+   Installs a Rexx macro to run on every plot
+   29.04.92 Original
+*/
+/*>RexxFit(APTR object)
+   --------------------
+   Sets up fitting by an ARexx function
+   04.03.92 Framework
+   02.04.92 Original
+   30.04.92 Added Cancel condition code
+   01.05.92 Rewritten to display and handle requester before file req.
+*/
+/*>RunMacro(APTR object)
+   ---------------------
+   Does a one-off run of an ARexx macro
+   05.05.92 Original
+*/
+/*>ToggleRexxDeb(APTR object)
+   --------------------------
+   Toggles the Rexx debug display
+   05.05.92 Original
+*/
+/*>SetLineDash(APTR object)
+   ------------------------
+   15.05.92 Original
+*/
+/*>SetFillType(APTR object)
+   ------------------------
+   15.05.92 Framework
+   09.06.92 Original
+*/
+/*>ClickPointer(struct Window *wind)
+   ---------------------------------
+   Display the `click' pointer
+   09.04.92 Framework
+   TODO: Write it...
+*/
+/*>SetScaling(void)
+   ----------------
+   Calculates scaling for the graph by looking through all min and max
+   values.
+   27.03.92 Original
+   31.03.92 Calls CalcBounds() and CalcTicks()
+   07.04.92 Only modifies bounds and ticks if these haven't been set in the
+            datafile.
+   10.04.92 Added log support
+   14.04.92 Added calc. of maxdata
+   29.04.92 Added setting of label precision, check on data presence
+   05.05.92 Changed to support empty Rexx graphs
+*/
+/*>DoPlot(int destination, struct FileHandle *fh)
+   ----------------------------------------------
+   Main plot dispatch routine. Selects plotting routine based on graph
+   style variable, sending the graph to the device named by destination.
+   27.03.92 Original
+   06.04.92 Checks data exists
+   07.05.92 Added call to AMInitPlot(), etc
+   09.06.92 Changed call to DrawAxes() to add new parameter
+   12.06.92 Added WaitPointer()
+*/
+/*>LineGraph(int destination, struct FileHandle *fh)
+   -------------------------------------------------
+   27.03.92 Framework
+   07.04.92 Original - no dp marks, error bars, fitting, key or labels.
+   08.04.92 Added calls to do these. Added linestyle.
+   06.05.92 Added clearing of linestyle
+   09.06.92 Changed call to DrawAxes() to add new parameter
+   12.06.92 Stopped replot from Rexx from infinite looping
+*/
+/*>ScatterGraph(int destination, struct FileHandle *fh)
+   ----------------------------------------------------
+   TODO: Plots a scatter plot to specified destination.
+   27.03.92 Framework
+   06.05.92 Original
+   09.06.92 Changed call to DrawAxes() to add new parameter
+   12.06.92 Stopped replot from Rexx from infinite looping
+*/
+/*>PieGraph(int destination, struct FileHandle *fh)
+   ------------------------------------------------
+   TODO: Plots a pie chart to specified destination.
+   27.03.92 Framework
+   12.06.92 Stopped replot from Rexx from infinite looping
+*/
+/*>DrawAxes(int dest, struct FileHandle *fh, int parts)
+   ----------------------------------------------------
+   27.03.92 Framework
+   06.04.92 Original
+   07.04.92 All ticks in pen 6; added clipping; added grid; added titles
+   08.04.92 Added follow zero option
+   10.04.92 Added log support
+   14.04.92 Changed max checks to tick/10 rather than tick/2
+   27.04.92 Added .1 to max on log tick steps and tick/100 step otherwise
+   29.04.92 Added check on subtick size > 0.0
+   09.06.92 Added parameter to define which bits get drawn
+   11.06.92 Added parameter to DrawXTick() to count tick number (for bar
+            labels).
+*/
+/*>XAxisTitle(int dest, struct FileHandle *fh)
+   -------------------------------------------
+   Writes the title on the x-axis
+   07.04.92 Original
+   13.04.92 Fixed for log support
+   06.05.92 Added check that there is a title
+   07.05.92 Changed positioning for non-screen display
+*/
+/*>YAxisTitle(int dest, struct FileHandle *fh)
+   -------------------------------------------
+   Writes the title on the y-axis
+   07.04.92 Original
+   06.05.92 Added check that there is a title
+*/
+/*>DrawXTick(int dest, struct FileHandle *fh,
+             double x, double y, int ticknum)
+   ------------------------------------------
+   Draws and labels an x-tickmark.
+   06.04.92 Original
+   07.04.92 Fix to text positioning
+   07.05.92 Corrected call to AMLine() to -ve y
+   08.06.92 Corrected to shift labels left rather than right
+   11.06.92 Added bar label support and ticknum parameter
+*/
+/*>DrawYTick(int dest, struct FileHandle *fh, double x, double y)
+   --------------------------------------------------------------
+   Draws and labels a y-tickmark.
+   06.04.92 Original
+   07.04.92 Fix to text positioning
+   07.05.92 Corrected call to AMLine() to -ve y
+*/
+/*>DrawXSub(int dest, struct FileHandle *fh, double x, double y)
+   -------------------------------------------------------------
+   Draws and labels an x-subtickmark.
+   06.04.92 Original
+   07.05.92 Corrected call to AMLine() to -ve y
+*/
+/*>DrawYSub(int dest, struct FileHandle *fh, double x, double y)
+   -------------------------------------------------------------
+   Draws and labels a y-subtickmark.
+   06.04.92 Original
+   07.05.92 Corrected call to AMLine() to -ve y
+*/
+/*>DoGraphTitle(int dest, struct FileHandle *fh)
+   ---------------------------------------------
+   Displays the graph title
+   07.04.92 Original
+   06.05.92 Added check that there is a title
+*/
+/*>DoErrorBars(int dest, struct FileHandle *fh, int barchart)
+   ----------------------------------------------------------
+   Draws the error bars
+   08.04.92 Original
+   08.06.92 Added correct handling of barcharts, corrected -ve array access
+*/
+/*>DoExtraLabels(int dest, struct FileHandle *fh)
+   ----------------------------------------------
+   Displays the extra labels
+   08.04.92 Original
+   06.05.92 Added check that there is some text
+*/
+/*>DoDPMarks(int dest, struct FileHandle *fh)
+   ------------------------------------------
+   TODO: Draws the datapoint marks as appropriate
+   08.04.92 Framework
+   06.05.92 Original
+   15.05.92 Added gotdp check before setting pen.
+*/
+/*>double alog(double x)
+   ---------------------
+   Calculates the anti-log of a number
+   10.04.92 Original
+*/
+/*>DoFitting(int dest, struct FileHandle *fh)
+   ------------------------------------------
+   Calls the required fitting routines to draw fitted curves
+   08.04.92 Framework
+   14.04.92 Original
+   30.04.92 Added Rexx fit, changed call to DoSVDFit()
+   01.05.92 Changed calls to DoSVDFit(), added conditions for writing info.
+   12.06.92 Moved WaitPointer() to DoPlot()
+*/
+/*>DoLineKey(int dest, struct FileHandle *fh)
+   ------------------------------------------
+   Creates a key for line graph.
+   08.04.92 Original.
+   27.04.92 Fixed for logs
+   06.05.92 Added clearing of linestyle
+   07.05.92 Corrected scaling
+   10.06.92 Added barchart support
+*/
+/*>DoSmooth(int dest, struct FileHandle *fh)
+   -----------------------------------------
+   Performs and plots Fourier smoothing.
+   27.04.92 Original
+   06.05.92 Added clearing of linestyle
+*/
+/*>DoRobust(int dest, struct FileHandle *fh)
+   -----------------------------------------
+   Performs and plots Robust fitting
+   27.04.92 Original
+   28.04.92 Now clips correctly
+   06.05.92 Added clearing of linestyle
+*/
+/*>CheckIDCMP(struct Window *wind)
+   -------------------------------
+   See if the user has clicked the RMB. If so, post a requester to see
+   if the user wants to abort.
+   01.05.92 Original
+*/
+/*>DoSVDFit(int dest, struct FileHandle *fh, int np, double tol, char *write,
+            void (*Func)(double xf, double *pf, int nf))
+   -----------------------------------------------------
+   Performs and plots SVD linear regression fitting. If write is non-NULL,
+   a file will be written with the parameters, variance and covariance
+   info.
+   14.04.92 Original
+   27.04.92 Added no memory condition for svdfit()
+   30.04.92 Added function parameter
+   01.05.92 Added np, tol and write as parameters
+   05.05.92 Corrected check on *write to check on write
+   06.05.92 Added clearing of linestyle
+*/
+/*>WriteFitInfo(struct FileHandle   *Fh, int dsetnum,
+                double *coef, double *v[], int ma, double *w)
+   ----------------------------------------------------------
+   Call routines to calculate variance and covariance matrices and output
+   some information.
+
+   01.05.92 Original
+*/
+/*>CalcBounds(double *xmin, double *xmax, double *ymin, double *ymax)
+   ------------------------------------------------------------------
+   TODO: Calculates clean bounds from the max and min values in the plots
+   31.03.92 Framework
+   06.04.92 Original
+   10.04.92 Added log support.
+   09.06.92 Changed to support stacked bars
+*/
+/*>RoundUp(double *value, double Size)
+   -----------------------------------
+   Takes a value and a size (to gain order of magnitude of variable range)
+   and rounds the value down to a clean value.
+   06.04.92 Original
+*/
+/*>RoundDown(double *value,double Size)
+   -----------------------------------
+   Takes a value and a size (to gain order of magnitude of variable range)
+   and rounds the value up to a clean value.
+   06.04.92 Original
+*/
+/*>CalcTicks(int usebuff, double *xtick, 
+             double *ytick, double *xsub, double *ysub)
+   ----------------------------------------------------
+   Calculates ticks and sub-ticks. If usebuff is set, these values are
+   calculated based on bounds in the requester buffers; else the values in
+   the graph variables are used.
+   31.03.92 Framework
+   06.04.92 Original
+   10.04.92 Added log support
+*/
+/*>CorrectPSCase(STATICTEXT *stext)
+   --------------------------------
+   Takes a PostScript font name and corrects the case to match the standard.
+   01.04.92 Framework
+   05.05.92 Added actual call commented out
+   07.05.92 Removed comment...
+*/
+/*>PS2AmigaFont(STATICTEXT *stext)
+   -------------------------------
+   Takes the PostScript font name and size and works out the best Amiga
+   version.
+   01.04.92 Framework
+   05.05.92 Original
+   06.05.92 Added reading of font translation table
+*/
+/*>int *GetFontSizes(char *fontname, int *nsizes)
+   ----------------------------------------------
+   Takes a fontname and returns an array of integers representing the
+   sizes in which this font is available. Once finished with the array
+   the caller should free() it.
+   
+   05.05.92 Original
+*/
+/*>FreeAmigaFonts(void)
+   --------------------
+   Closes all the fonts opened by calls to SetAmigaFont and frees allocated
+   memory.
+   06.05.92 Original
+*/
+/*>SetAmigaFont(struct Window *wind, char *AmigaFont, int  ReqSize)
+   ----------------------------------------------------------------
+   Sets an Amiga screen font, first opening it, if necessary. Maintains
+   a list of fonts which have already been opened.
+
+   05.05.92 Original
+   06.05.92 Clear pointer on failed return
+*/
+/*>struct TextFont *infontlist(LOADEDFONT *flist, char *name, int size)
+   --------------------------------------------------------------------
+   Searches through the loaded font list for the requested font and size.
+   If found, returns the pointer to the TextFont, otherwise returns NULL.
+   05.05.92 Original
+*/
+/*>struct Menu *BuildAllMenus(struct Screen *scrn)
+   -----------------------------------------------
+   Calls STSLib routine to build the menus
+   04.03.92 Original
+   27.03.92 Added MX to Grey-scale and hatch fill types
+   05.05.92 Added separate Rexx menu
+   14.05.92 Added image menus for line and fill styles
+*/
+/*>struct NewWindow *BuildAboutReq(struct Screen *scrn)
+   ----------------------------------------------------
+   Builds the About requester
+   04.03.92 Original
+*/
+/*>struct NewWindow *BuildPenReq(struct Screen *scrn)
+   --------------------------------------------------
+   Builds the Change pen requester
+   04.03.92 Original
+   09.04.92 Added return for PenNumGadget
+*/
+/*>struct NewWindow *BuildLineStyleReq(struct Screen *scrn)
+   --------------------------------------------------------
+   Builds the Line Style requester
+   04.03.92 Original
+   08.04.92 Added DP size
+*/
+/*>struct NewWindow *BuildBarLabelsReq(struct Screen *scrn)
+   --------------------------------------------------------
+   Builds the Bar Labels requester
+   04.03.92 Original
+   02.04.92 Added return values BarLabText and BarLabNum
+*/
+/*>struct NewWindow *BuildFourierReq(struct Screen *scrn)
+   ------------------------------------------------------
+   Builds the Fourier requester
+   04.03.92 Original
+*/
+/*>struct NewWindow *BuildKeyReq(struct Screen *scrn)
+   --------------------------------------------------
+   Builds the Key requester
+   04.03.92 Original
+   01.04.92 Got rid of CANCEL and changed it to REMOVE
+   08.04.92 Added gadget return values
+*/
+/*>struct NewWindow *BuildRegressionReq(struct Screen *scrn)
+   ---------------------------------------------------------
+   Builds the Regression requester
+   04.03.92 Original
+*/
+/*>struct NewWindow *BuildExtraLabelsReq(struct Screen *scrn)
+   ----------------------------------------------------------
+   Builds the Extra Labels requester
+   04.03.92 Original
+   03.04.92 Added LabelText return value.
+            Changed gadget order for efficient refresh.
+            Changed CANCEL to KillAll.
+*/
+/*>struct NewWindow *BuildAxisLabelsReq(struct Screen *scrn)
+   ---------------------------------------------------------
+   Builds the Axis Labels requester
+   04.03.92 Original
+*/
+/*>struct NewWindow *BuildTitleReq(struct Screen *scrn)
+   ----------------------------------------------------
+   Builds the Title requester
+   04.03.92 Original
+   01.04.92 PosX gadget return value kept.
+   08.04.92 Keep return vales for text gadgets.
+*/
+/*>struct NewWindow *BuildAxisTitlesReq(struct Screen *scrn)
+   ---------------------------------------------------------
+   Builds the Axis Titles requester
+   04.03.92 Original
+*/
+/*>struct NewWindow *BuildPieStyleReq(struct Screen *scrn)
+   -------------------------------------------------------
+   Builds the Pie Style requester
+   04.03.92 Original
+*/
+/*>struct NewWindow *BuildSetAxesReq(struct Screen *scrn)
+   ------------------------------------------------------
+   Builds the Set Axes requester
+   04.03.92 Original
+   08.04.92 String gadget return values kept
+   28.04.92 Corrected names of tick gadgets
+*/
+/*>struct NewWindow *BuildPaperReq(struct Screen *scrn)
+   ----------------------------------------------------
+   Builds the Paper requester
+   04.03.92 Original
+*/
+/*>struct NewWindow *BuildSetPensReq(struct Screen *scrn)
+   ------------------------------------------------------
+   Builds the Set Pens requester
+   04.03.92 Original
+*/
+/*>struct NewWindow *BuildBarStyleReq(struct Screen *scrn)
+   -------------------------------------------------------
+   Builds the Bar Style requester
+   04.03.92 Original
+*/
+/*>struct NewWindow *BuildRexxFitReq(struct Screen *scrn)
+   ------------------------------------------------------
+   Builds the Rexx regression fitting requester
+   01.05.92 Original
+*/
+/*>struct NewWindow *BuildFillReq(struct Screen *scrn)
+   ---------------------------------------------------
+   Builds the fill control requester
+   12.06.92 Original
+*/
+/*>BuildAllWindows(struct Screen *scrn)
+   ------------------------------------
+   Calls all the requester building routines.
+   04.03.92 Original
+   01.05.92 Added NWRexxFit
+*/
+/*>FreeAllGadgets(void)
+   --------------------
+   Frees all STSLib gadgets.
+   04.03.92 Original
+   08.04.92 Added if()'s
+   01.05.92 Added NWRexxFit
+*/
+/*>AMMove(int dest, struct FileHandle *fh, double x, double y)
+   -----------------------------------------------------------
+   Move to a position specified in data coordinates.
+   06.04.92 Handles screen
+   10.04.92 Added log support
+   29.04.92 Added check on log bounds
+   07.05.92 Added PS support
+*/
+/*>AMDraw(int dest, struct FileHandle *fh, double x, double y)
+   -----------------------------------------------------------
+   Draw to a position specified in data coordinates.
+   06.04.92 Handles screen
+   10.04.92 Added log support
+   29.04.92 Added check on log bounds
+   07.05.92 Added PS support
+*/
+/*>AMSetPen(int dest, struct FileHandle *fh, int pen)
+   --------------------------------------------------
+   Change pen
+   06.04.92 Handles screen
+   07.05.92 Added PS support
+*/   
+/*>AMLine(int dest, struct FileHandle *fh, 
+          double x1, double y1, double x2, double y2)
+   --------------------------------------------------
+   Draw a line from x1,y1 in data coordinates of length x2,y2 in device
+   coorinates (approximately pt's)
+   06.04.92 Handles screen
+   10.04.92 Added log support
+   29.04.92 Added check on log bounds
+   07.05.92 Added PS support, corrected calc of y2screen to subtract y2
+*/
+/*>AMCTText(int dest, struct FileHandle *fh, double x, double y, char *text)
+   -------------------------------------------------------------------------
+   Centre-top justify text at position in data coordinates
+   06.04.92 Handles screen
+   07.04.92 Fix to positioning
+   10.04.92 Added log support
+   29.04.92 Added check on log bounds
+   07.05.92 Added PS support
+*/
+/*>AMCBText(int dest, struct FileHandle *fh, double x, double y, char *text)
+   -------------------------------------------------------------------------
+   Centre-bottom justify text at position in data coordinates
+   07.04.92 Handles screen
+   10.04.92 Added log support
+   29.04.92 Added check on log bounds
+   07.05.92 Added PS support
+*/
+/*>AMRText(int dest, struct FileHandle *fh, double x, double y, 
+           double offset, char *text)
+   ------------------------------------------------------------
+   Right justify text at position in data coordinates; offset is an x-offset
+   specified in device coordinates (pt)
+   
+   06.04.92 Handles screen
+   07.04.92 Fix to positioning
+   10.04.92 Added log support
+   29.04.92 Added check on log bounds
+   07.05.92 Added PS support and offset
+*/
+/*>AMText(int dest, struct FileHandle *fh, double x, double y, char *text)
+   -----------------------------------------------------------------------
+   Left justify text at position in data coordinates
+   08.04.92 Handles screen
+   10.04.92 Added log support
+   29.04.92 Added check on log bounds
+   07.05.92 Added PS support
+*/
+/*>AMCText(int dest, struct FileHandle *fh, double x, double y, char *text)
+   ------------------------------------------------------------------------
+   Left/centre height justify text at position in data coordinates
+   08.04.92 Handles screen
+   10.04.92 Added log support
+   29.04.92 Added check on log bounds
+   06.05.92 Fix to height centering
+   07.05.92 Added PS support
+   08.05.92 Corrected Y-pos for PS
+*/
+/*>AMSetFont(int dest, struct FileHandle *fh, STATICTEXT *stext)
+   -------------------------------------------------------------
+   Sets the current font.
+   07.04.92 Framework
+   05.05.92 Original for Screen
+   07.05.92 Added PS support
+*/
+/*>AMYTitle(int dest, struct FileHandle *fh, double x, double y, char *text)
+   -------------------------------------------------------------------------
+   Writes vertical text for the y-axis title. The specified x-position
+   is offset by the width of the y-axis labels.
+   07.04.92 Framework
+   10.04.92 Added log support
+   13.04.92 Fixed y-pos in logs.
+   06.05.92 Corrected to use passed text rather than direct from YTitle
+   08.05.92 Added PS support
+*/
+/*>char *ftostr(char *str, double x, int precision)
+   ------------------------------------------------
+   Convert a double to a string using precision decimal places. If precision
+   is negative, use e-form, otherwise use f-form.
+*/
+/*>AMSetLineStyle(int dest, struct FileHandle *fh, int style)
+   ----------------------------------------------------------
+   Set the line style
+   08.04.92 Framework
+   07.05.92 Added partial PS support
+   
+   TODO: finish PS support, add screen support
+*/
+/*>AMDPMark(int dest, struct FileHandle *fh, double x, double y, int mark)
+   -----------------------------------------------------------------------
+   Draws a datapoint mark
+   08.04.92 Framework
+   10.04.92 Added log support
+   29.04.92 Added check on log bounds
+   06.05.92 Added call to ScreenMark()
+   07.05.92 Added PS support
+*/
+/*>char *SimplifyText(char *string)
+   ---------------------------------
+   Removes control codes from a string for screen display, etc
+   06.05.92 Original
+*/
+/*>ScreenMark(struct RastPort *RasP, int xscreen, int yscreen, 
+              int mark, double dpsize)
+   -----------------------------------------------------------
+   Draw the appropriate mark on the Amiga screen
+   06.05.92 Original
+*/
+/*>AMInitPlot(int dest, struct FileHandle *fh, 
+              double xsize, double ysize, double xoff, double yoff)
+   ----------------------------------------------------------------
+   Initialise a device ready for plotting.
+   
+   07.05.92 Original
+*/
+/*>AMEndPlot(int dest, struct FileHandle *fh)
+   ------------------------------------------
+   Close up a device after plotting.
+   
+   07.05.92 Original
+*/
+/*>PSMark(double x, double y, int mark, double dpsize)
+   ---------------------------------------------------
+   Draw a PostScript data point mark
+   07.05.92 Original
+*/
+/*>AMEndLine(int dest, struct FIleHandle *fh)
+   ------------------------------------------
+   07.05.92 Original
+*/
+/*>DataToScreen(double x, double y, int *xs, int *ys)
+   --------------------------------------------------
+   Converts data coorindates to screen coordinates
+   15.05.92 Original
+*/
+/*>AMRect(int dest, struct FileHandle *fh, double x1, double y1, 
+          double x2, double y2, int pattern, int pen)
+   ------------------------------------------------------------
+   Draws a filled rectangle
+   08.06.92 Original
+   10.06.92 Reset to black after shaded fill; corrected coords for outline
+   11.06.92 Added hatched fill support.
+*/
+/*>funcs(double x, double *p, int np)
+   ----------------------------------
+   This is the function being fitted.
+
+   14.04.92 Cleaned up from AMPlot V1.0.
+*/
+/*>expand(double *p, double *a, int n, double *z)
+   ----------------------------------------------
+   Expand a function
+
+   14.04.92 Cleaned up from AMPlot V1.0.
+   30.04.92 Changed to return value rather than output it
+*/
+/*>svdfit(double *x, double *y, double *sig, int    ndata, double tol,
+          double *a, int    ma, double **u,  double **v,   double *w,
+          int    mp, int    np, double *chisq,
+          void (*Func)(double xf, double *pf, int nf))
+   -------------------------------------------------------------------
+   Returns:    int                   0: OK
+                                     1: Error
+                                    -1: Memory error
+
+   Perform SVD linear regression fitting
+   
+   14.04.92 Cleaned up from AMPlot V1.0. Now takes tol as a parameter
+   27.04.92 Local arrays allocated dynamically
+   30.04.92 Added function parameter
+*/
+/*>svdcmp(double **a, int m, int n, int mp, int np, double *w, double **v)
+   -----------------------------------------------------------------------
+   Singular value decomposition.
+
+   14.04.92 Cleaned up from AMPlot V1.0.
+   27.04.92 Local array allocated dynamically
+*/
+/*>svbksb(double **u, double *w, double **v, int m,
+          int n, int mp, int np, double *b, double *x)
+   ---------------------------------------------------
+   Returns:    int                   0: OK
+                                    -1: No memory
+   Back substitution for SVD.
+
+   14.04.92 Cleaned up from AMPlot V1.0.
+   27.04.92 Local array allocated dynamically
+*/
+/*>double sign(double a, double b)
+   -------------------------------
+   Returns the absolute value of a with the sign of b
+
+   14.04.92 Cleaned up from AMPlot V1.0.
+*/
+/*>svdvar(double *v[], int ma, double *w, double *var)
+   -----------------------------------------------------
+   Calculate the variance for each of the parameters from SVD fitting.
+   Returns:    int               0: OK; -1: No memory
+
+   01.05.92 Original, from equation in Num Rec.
+*/
+/*>svdcov(double *v[], int ma, double *w, double *cvm[])
+   -----------------------------------------------------
+   Calculate the covariance matrix from SVD fitting.
+   Returns:    int               0: OK; -1: No memory
+
+   01.05.92 Original, translated from Num Rec.
+*/
+/*>smooft(double *y, int n, int nmax, double pts)
+   ----------------------------------------------
+   Smooths an array y[] of data length n, with a window whose full width is 
+   of order pts neighbouring points, a user supplied value. y[] must be of
+   physical length:
+      nmax = (power of 2) > (n + pts/2)
+   and is modified.
+   
+   Returns:    int               0: OK
+                                 1: Error
+
+   27.04.92 Cleaned up from AMPlot V1.0.
+*/
+/*>realft(double *data, int n, int isign)
+   --------------------------------------
+   Performs real fourier transform
+
+   27.04.92 Cleaned up from AMPlot V1.0.
+*/
+/*>four1(double *data, int nn, int isign)
+   --------------------------------------
+   Performs fourier transform
+
+   27.04.92 Cleaned up from AMPlot V1.0.
+*/
+/*>sign(double a, double b)
+   ------------------------
+   Returns the absolute value of a with the sign of b.
+   
+   27.04.92 Tidied from AMPlot V1.0
+*/
+/*>sort(int n, double *arrin)
+   --------------------------
+   Sorts array arrin of length n by Heapsort.
+
+   27.04.92 Tidied from AMPlot V1.0
+*/
+/*>double rofunc(double b)
+   -----------------------
+   Evaluates the rhs of the equation:
+   $$ 0=\sum_{i=1}^N x_i mbox{sgn}(y_i - a - bx_i) $$
+   Communicates with medfit() via global variables.
+
+   27.04.92 Tidied from AMPlot V1.0
+*/
+/*>medfit(double *X, double *Y, int ndata, 
+          double *a, double *b, double *abdev)
+   -------------------------------------------
+   Fits y = a+bx by the criterion of least absolute deviations.
+   X and Y are input data of length ndata
+   Parameters a and b are output with abdev, the mean absolute
+   deviation (in y) of the input points from the fitted line.
+   
+   Returns:    int            0: OK
+                              1: Problem
+                             -1: No memory
+
+   27.04.92 Tidied from AMPlot V1.0
+   28.04.92 Makes iter count check during bracketing
+*/
+/*>RexxParse(struct RexxMsg *rexxmsg)
+   ----------------------------------
+   Interface between the Rexx parser and the main parser.
+   29.04.92 Original
+   05.05.92 Added debug option
+*/
+/*>void RexxDraw(struct RexxMsg *rexxmsg)
+   --------------------------------------
+   Command received from Rexx to draw a line segment
+   29.04.92 Original
+   30.04.92 Modified to moveto only, if 5 values given with same x & y
+   05.05.92 Added debug option
+*/
+/*>void RexxPen(struct RexxMsg *rexxmsg)
+   -------------------------------------
+   Command received from Rexx to change pen
+   29.04.92 Original
+   05.05.92 Added debug option
+*/
+/*>void RexxQuit(struct RexxMsg *rexxmsg)
+   --------------------------------------
+   Command received from Rexx to quit
+   29.04.92 Original
+   05.05.92 Added debug option
+*/
+/*>void RexxDataset(struct RexxMsg *rexxmsg)
+   -----------------------------------------
+   Command received from Rexx to change current dataset
+   30.04.92 Original
+   05.05.92 Added debug option
+   12.06.92 Added second not found check
+*/
+/*>void RexxEmpty(struct RexxMsg *rexxmsg)
+   ---------------------------------------
+   Command received from Rexx to create an empty graph
+   30.04.92 Original
+   05.05.92 Added debug option
+*/
+/*>void RexxGet(struct RexxMsg *rexxmsg)
+   ------------------------------------
+   Command received from Rexx to deposit a value in a Rexx variable
+   Rexx syntax is:
+       GETVAR TYPE VARNAME
+   where TYPE     is the value we wish to obtain
+   and   VARNAME  is the variable into which it will be deposited.
+
+   30.04.92 Original
+   05.05.92 Added debug option
+   12.06.92 Corrected value returned by NDSET
+*/
+/*>RexxFunc(double x, double *p, int np)
+   -------------------------------------
+   Function to fit via ARexx
+   30.04.92 Original
+   01.05.92 Added check on positive rexx.count and on system() return
+*/
+/*>void RexxSetVal(struct RexxMsg *rexxmsg)
+   ----------------------------------------
+   Command received from Rexx to set a value
+   30.04.92 Original
+   05.05.92 Added debug option
+*/
+/*>void RexxCBounds(struct RexxMsg *rexxmsg)
+   -----------------------------------------
+   Command received from Rexx to set clean bounds
+   05.05.92 Original
+   12.06.92 Added scale setting (bug fix!) and rexx.replot
+*/
+/*>InitRexx(void)
+   --------------
+   Initialise the ARexx port.
+   29.04.92 Original
+   30.04.92 Added information in About requester
+*/
+/*>PSInit(char *FName, char *creator, double EPSFxoff, double EPSFyoff,
+          char *AltFont)
+   --------------------------------------------------------------------
+   Initialises the file writing the Prologue. The filename and creator
+   are written into the Prologue and EPSFxoff and EPSFyoff are used to
+   calculate the bounding box size for EPSF plots.
+   08.05.92 Added definitions of raise, lower and greek. New parameter
+            to specify name of alternate font.
+*/
+/*>PSCross(double X, double Y, double size)
+   ----------------------------------------
+   Draws a cross of size at X,Y
+   07.05.92 Removed scaling so size expressed in pt's
+*/
+/*>PSBox(double X, double Y, double size)
+   --------------------------------------
+   Draws a box of size at X,Y
+   07.05.92 Removed scaling so size expressed in pt's
+*/
+/*>PSFillBox(double X, double Y, double size)
+   ------------------------------------------
+   Draws a filled box of size at X,Y
+   07.05.92 Removed scaling so size expressed in pt's
+*/
+/*>PSCircle(double X, double Y, double size)
+   -----------------------------------------
+   Draws a circle of size at X,Y
+   07.05.92 Removed scaling so size expressed in pt's
+*/
+/*>PSFillCircle(double X, double Y, double size)
+   ---------------------------------------------
+   Draws a filled circle of size at X,Y
+   07.05.92 Removed scaling so size expressed in pt's
+*/
+/*>PSDiamond(double X, double Y, double size)
+   ------------------------------------------
+   Draws a diamond of size at X,Y
+   07.05.92 Removed scaling so size expressed in pt's
+*/
+/*>PSFillDiamond(double X, double Y, double size)
+   ----------------------------------------------
+   Draws a filled diamond of size at X,Y
+   07.05.92 Removed scaling so size expressed in pt's
+*/
+/*>PSMove(double X, double Y)
+   --------------------------
+   Move to X,Y
+*/
+/*>PSDraw(double X, double Y)
+   --------------------------
+   Draw to X,Y
+*/
+/*>PSDrawRel(double X, double Y)
+   -----------------------------
+   Draw X,Y in relative units (measured in points)
+*/
+/*>PSStroke(void)
+   --------------
+   Actually draw what you've just done onto the paper
+*/
+/*>PSEnd(void)
+   -----------
+   End of page
+*/
+/*>PSRCText(double X, double Y, char *label)
+   -----------------------------------------
+   Right justify text centre height
+   07.05.92 Changed x-pos to -6 rather than -4
+*/
+/*>PSRText(double X, double Y, char *label)
+   ----------------------------------------
+   Right justify text
+   07.05.92 Changed x-pos to -6 rather than -4
+*/
+/*>PSRTText(double X, double Y, char *label)
+   -----------------------------------------
+   Right top justfy text
+*/
+/*>PSLText(double X, double Y, char *label)
+   ----------------------------------------
+   Left justify text
+*/
+/*>PSLTText(double X, double Y, char *label)
+   -----------------------------------------
+   Left top justfy text
+*/
+/*>PSRText2(double X1, double X, double Y1, double Y, 
+            char *scale, char *label)
+   --------------------------------------------------
+   Right justify text, but specify scaling to be used and an offset scaled
+   position
+*/
+/*>PSRTText2(double X1, double X, double Y1, double Y, 
+             char *scale, char *label)
+   ---------------------------------------------------
+   Right top justify text, but specify scaling to be used and an offset 
+   scaled position
+*/
+/*>PSLText2(double X1, double X, double Y1, double Y,
+            char *scale, char *label)
+   --------------------------------------------------
+   Left justify text, but specify scaling to be used and an offset scaled
+   position
+*/
+/*>PSLTText2(double X1, double X, double Y1, double Y, 
+             char *scale, char *label)
+   ---------------------------------------------------
+   Left top justify text, but specify scaling to be used and an offset
+   scaled position
+*/
+/*>PSCTText(double X, double Y, double Offset, char *label)
+   --------------------------------------------------------
+   Centers a piece of text with X,Y being the Coords of the TOP centre point
+*/
+/*>PSCBText(double X, double Y, double Offset, char *label)
+   --------------------------------------------------------
+   Centers a piece of text with X,Y being the Coords of the BOTTOM centre 
+   point
+*/
+/*>char *correctcase(char *font)
+   -----------------------------
+   Goes through a fontname and fixes case to match the required standard.
+*/
+/*>PSFont(char *fontname, double size)
+   -----------------------------------
+   Set the font and size
+   08.05.92 Changed to support raise and lower
+*/
+/*>PSSetDash(char *linepatt)
+   -------------------------
+   Set a line dash pattern which must be supplied as a string
+*/
+/*>PSClearDash(void)
+   -----------------
+   Clear the dash pattern to a full line
+*/
+/*>PSThick(double thickness)
+   -------------------------
+   Set the line thickness
+*/
+/*>PSROffText(double X, double Y, double offset, char *label)
+   ----------------------------------------------------------
+   Right justify text with offset in device coordinates (points)
+   07.05.92 Original
+*/
+/*>PSVText(double x, double y, double xoff,
+           char *text,  char *font,  double size,
+           char *label, char *lfont, double lsize)
+   --------------------------------------------------------
+   Write vertical text centred on x,y offset back along x by the size of
+   label and by xoff in pts
+
+   08.05.92 Original
+*/
+/*>PSLCText(double X, double Y, char *label)
+   -----------------------------------------
+   Left justify text, centred on Y
+   08.05.92 Original
+*/
+/*>PSShowText(char *text)
+   ----------------------
+   Displays text, processing it first if any control codes are found
+
+   08.05.92 Original
+*/
+/*>PSHatchBox(double x1, double y1, double x2, double y2, int pattern)
+   -------------------------------------------------------------------
+   Draws a hatched fill box
+*/
+/*>BarGraph(int dest, struct FileHandle *fh)
+   -----------------------------------------
+   27.03.92 Framework
+   08.06.92 Original: Outline and Overlay styles only
+   09.06.92 Added Grouped and Stacked styles
+   12.06.92 Stopped replot from Rexx from infinite looping
+*/
+/*>doBar(int dest, struct FileHandle *fh, double x1, double y1,
+      double x2, double y2, int PlotNum, int pen)
+   ------------------------------------------------------------
+   Draw a bar, filled if required.
+   08.06.92 Original
+   09.06.92 Corrected treatment of Stacked style
+*/   
+/*>int FindBarDataset(double x, double y)
+   --------------------------------------
+   Given data coordinates, find which barchart dataset contains these.
+   These are numbered from 1. (0 indicates no dataset).
+   09.06.92 Original
+*/

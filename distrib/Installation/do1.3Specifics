@@ -1,0 +1,30 @@
+echo "Installation for AmigaDOS V1.3 Beginning..."
+;
+;  Create directory if necessary
+;
+if exists INSTALL:AMPlot2
+   ; Do nothing
+else
+   makedir INSTALL:AMPlot2
+   copy AMPlot2:Installation.info         INSTALL:AMPlot2.info
+endif
+
+;
+;  Copy the font translation table for 1.3
+;
+COPY AMPlot2:AMPlot.ftrans_V1.3 S:AMPlot.ftrans
+COPY AMPlot2:AMPlot.ftrans_V1.3 INSTALL:AMPlot2/AMPlot.ftrans
+
+;
+;  Do assign if we'll need to install fonts
+;
+if exists Fonts:Times
+   ; Do nothing
+else
+   ASSIGN FontSource: "Extras 1.3:"
+endif
+if exists Fonts:Helvetica
+   ; Do nothing
+else
+   ASSIGN FontSource: "Extras 1.3:"
+endif

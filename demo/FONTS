@@ -1,0 +1,11 @@
+.bra <
+.key >
+makedir ram:Fonts
+assign fonts: ram:fonts
+makedir fonts:Helvetica
+makedir fonts:Times
+copy "Extras 1.3:fonts/Helvetica.font" fonts:         
+copy "Extras 1.3:fonts/Times.font"     fonts:
+copy "Extras 1.3:fonts/Helvetica/#?"   fonts:Helvetica   quiet
+copy "Extras 1.3:fonts/Times/#?"       fonts:Times       quiet
+echo "Font installation complete. Please close window."

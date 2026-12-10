@@ -1,0 +1,13 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;                                                                 ;
+;                AMPlot2 installation script.                     ;
+;                                                                 ;
+;                   SciTech Software 1992                         ;
+;                                                                 ;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+copy do2.0Specifics ram:
+copy doInstall ram:
+
+execute ram:do2.0Specifics
+execute ram:doInstall

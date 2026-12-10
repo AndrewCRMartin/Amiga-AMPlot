@@ -1,0 +1,262 @@
+AMPlot                  05-May-92 21:47:47  Hunk Section                Page 1-1
+
+ num hunk         size filename         punit    type         base  alv
+   0 text         4b40 LIB:c.o          c        code            0    0
+                       LIB:lcm.lib      usqrt.c  code          1f8    0
+                       LIB:lcm.lib      usin.c   code          368    0
+                       LIB:lcm.lib      usfmt.c  code          6a8    1
+                       LIB:lcm.lib      upow.c   code          b94    0
+                       LIB:lcm.lib      upfmt.c  code          d6c    0
+                       LIB:lcm.lib      ulog.c   code         1674    0
+                       LIB:lcm.lib      ufabs.c  code         18ac    0
+                       LIB:lcm.lib      uexp.c   code         18e0    0
+                       LIB:lcm.lib      sscanf.c code         1b10    0
+                       LIB:lcm.lib      sprintf. code         1c4c    0
+                       LIB:lcm.lib      printf.c code         1ca0    1
+                       LIB:lcm.lib      modf     code         1d18    0
+                       LIB:lcm.lib      matherr. code         1dd4    1
+                       LIB:lcm.lib      ldexp    code         1e00    0
+                       LIB:lcm.lib      frexp    code         1f04    0
+                       LIB:lcm.lib      fpinit.c code         1f90    0
+                       LIB:lcm.lib      floor.c  code         1f94    0
+                       LIB:lcm.lib      except.c code         2058    0
+                       LIB:lcm.lib      cxvfd    code         20b8    0
+                       LIB:lcm.lib      cxv54    code         24b4    0
+                       LIB:lcm.lib      cxv53    code         25c0    0
+                       LIB:lcm.lib      cxv45    code         2674    0
+                       LIB:lcm.lib      cxv43    code         26dc    0
+                       LIB:lcm.lib      cxv35    code         27b4    0
+                       LIB:lcm.lib      cxspc5   code         2808    0
+                       LIB:lcm.lib      cxren5   code         289c    0
+                       LIB:lcm.lib      cxnrm5   code         2900    0
+                       LIB:lcm.lib      cxn5     code         299c    0
+                       LIB:lcm.lib      cxm55    code         29a8    0
+                       LIB:lcm.lib      cxfxt5   code         2b40    0
+                       LIB:lcm.lib      cxferr.c code         2c14    2
+                       LIB:lcm.lib      cxd55    code         2c48    0
+                       LIB:lcm.lib      cxc55    code         2e88    0
+                       LIB:lcm.lib      cxadj5   code         2f04    0
+                       LIB:lcm.lib      cxa55    code         2f88    0
+                       LIB:lc.lib       ulautore code         31d8    0
+                       LIB:lc.lib       realloc. code         320c    1
+                       LIB:lc.lib       write.c  code         3288    1
+                       LIB:lc.lib       uwrites. code         32f0    0
+                       LIB:lc.lib       uufbs.c  code         3350    0
+                       LIB:lc.lib       utprintf code         3350    0
+                       LIB:lc.lib       upool.c  code         3488    0
+                       LIB:lc.lib       umain.c  code         3488    6
+                       LIB:lc.lib       uiob.c   code         3700    0
+                       LIB:lc.lib       ugetbf.c code         3700    1
+                       LIB:lc.lib       ufmode.c code         3758    0
+                       LIB:lc.lib       uflsbf.c code         3758    0
+                       LIB:lc.lib       ufilbf.c code         39e8    0
+                       LIB:lc.lib       uexit.c  code         3b5c    1
+                       LIB:lc.lib       ucxovf   code         3bb8    1
+                       LIB:lc.lib       system.c code         3bd4    0
+                       LIB:lc.lib       strupr.c code         3c40    0
+AMPlot                  05-May-92 21:47:47  Hunk Section                Page 1-2
+
+ num hunk         size filename         punit    type         base  alv
+                       LIB:lc.lib       strncpy  code         3c7c    0
+                       LIB:lc.lib       strncmp. code         3ca0    0
+                       LIB:lc.lib       strncat. code         3cf0    0
+                       LIB:lc.lib       strlen   code         3d48    0
+                       LIB:lc.lib       strins.c code         3d5c    0
+                       LIB:lc.lib       stricmp  code         3da8    0
+                       LIB:lc.lib       strcat   code         3de4    0
+                       LIB:lc.lib       stpcpy.c code         3dfc    0
+                       LIB:lc.lib       stpchr.c code         3e1c    0
+                       LIB:lc.lib       stcu_d   code         3e84    0
+                       LIB:lc.lib       stcl_o   code         3eb4    0
+                       LIB:lc.lib       stcl_h   code         3ee4    0
+                       LIB:lc.lib       stcl_d   code         3f20    0
+                       LIB:lc.lib       stcd_i   code         3f58    0
+                       LIB:lc.lib       rlsml.c  code         3fa4    1
+                       LIB:lc.lib       read.c   code         409c    0
+                       LIB:lc.lib       movmem   code         40e4    0
+                       LIB:lc.lib       memclean code         410c    0
+                       LIB:lc.lib       malloc.c code         413c    0
+                       LIB:lc.lib       lseek.c  code         4188    1
+                       LIB:lc.lib       lsbrk.c  code         41d8    2
+                       LIB:lc.lib       isalpha. code         4244    0
+                       LIB:lc.lib       getml.c  code         426c    1
+                       LIB:lc.lib       getenv.c code         4330    0
+                       LIB:lc.lib       getcd.c  code         4420    1
+                       LIB:lc.lib       free.c   code         4540    0
+                       LIB:lc.lib       exit.c   code         4560    0
+                       LIB:lc.lib       error.c  code         45b4    0
+                       LIB:lc.lib       dwrite.c code         45b4    0
+                       LIB:lc.lib       dseek.c  code         4600    0
+                       LIB:lc.lib       dread.c  code         4674    0
+                       LIB:lc.lib       delport. code         46c0    0
+                       LIB:lc.lib       dclose.c code         4700    0
+                       LIB:lc.lib       cxovf.c  code         4724    1
+                       LIB:lc.lib       cxm33    code         47d8    0
+                       LIB:lc.lib       cxd33    code         47f8    0
+                       LIB:lc.lib       cxbrk.c  code         48bc    0
+                       LIB:lc.lib       ctype.c  code         49e8    0
+                       LIB:lc.lib       crtport. code         49e8    0
+                       LIB:lc.lib       chkufb.c code         4a78    0
+                       LIB:lc.lib       chkabort code         4ab8    0
+                       LIB:lc.lib       bufsiz.c code         4b04    0
+                       LIB:lc.lib       autoreq  code         4b04    1
+                       LIB:amiga.lib    exec_LVO code         4b40    0
+   1 <noname>      fe0 main.o           main.c   code            0   61
+   2 <noname>      7b8 menus.o          menus.c  code            0    4
+   3 <noname>     3598 requesters.o     requeste code            0   11
+   4 <noname>     3be4 handlers.o       handlers code            0   46
+   5 <noname>      894 FileIO.o         FileIO.c code            0   20
+   6 <noname>     3760 Plots.o          Plots.c  code            0   48
+   7 <noname>     1214 commands.o       commands code            0   21
+   8 <noname>      cbc axes.o           axes.c   code            0   16
+   9 <noname>      664 Fonts.o          Fonts.c  code            0   13
+AMPlot                  05-May-92 21:47:47  Hunk Section                Page 1-3
+
+ num hunk         size filename         punit    type         base  alv
+  10 <noname>     16fc Plotting.o       Plotting code            0   15
+  11 <noname>     201c svdfit.o         svdfit.c code            0   12
+  12 <noname>      e20 smooth.o         smooth.c code            0   12
+  13 <noname>      8c8 robust.o         robust.c code            0   12
+  14 <noname>     1268 rexx.o           rexx.c   code            0   33
+  15 <noname>      1fc LIB:rexxglue.o   <noname> code            0    0
+  16 <noname>      520 user:stslib/sep/ BuildBoo code            0    6
+  17 <noname>      228 user:stslib/sep/ Cleanup. code            0    3
+  18 <noname>      56c user:stslib/sep/ Menus.c  code            0    7
+  19 <noname>      200 user:stslib/sep/ Text.c   code            0    5
+  20 <noname>      214 user:stslib/sep/ BuildChe code            0    6
+  21 <noname>      17c user:stslib/sep/ BuildRad code            0    6
+  22 <noname>      734 user:stslib/sep/ BuildStr code            0    6
+  23 <noname>      334 user:stslib/sep/ Handlers code            0    3
+  24 <noname>      ca8 user:stslib/sep/ Misc.c   code            0   13
+  25 <noname>      7a0 user:stslib/sep/ Windows. code            0    6
+  26 <noname>       bc user:stslib/sep/ die.c    code            0    9
+  27 <noname>       88 M:amihelp.lib    gadgmenu code            0    2
+  28 <noname>      1d0 M:amihelp.lib    GetAFile code            0    8
+  29 <noname>      178 M:amihelp.lib    pointer. code            0    3
+  30 chip          1bc M:amihelp.lib    pointer. datachip        0    0
+  31 <noname>      338 M:amihelp.lib    myautore code            0   13
+  32 <noname>      6b8 M:amihelp.lib    text.c   code            0    6
+  33 <noname>      174 M:amihelp.lib    myio.c   code            0    5
+  34 <noname>       80 M:pdlib.lib      safeclos code            0    0
+  35 <noname>        0 M:pdlib.lib      safeclos bss             0    0
+  36 <noname>      960 M:pdlib.lib      getfile. code            0    0
+  37 <noname>      470 M:pdlib.lib      getfile. data            0    0
+  38 <noname>       6c M:pdlib.lib      getfile. bss             0    0
+  39 <noname>      244 M:amlib.lib      general. code            0    4
+  40 <noname>      320 M:amlib.lib      parse.c  code            0    7
+  41 <noname>      1e0 M:Rexx/rxil.lib  cancel.c code            0    2
+  42 <noname>       3c M:Rexx/rxil.lib  check_re code            0    1
+  43 <noname>       c8 M:Rexx/rxil.lib  cleanup. code            0    6
+  44 <noname>       90 M:Rexx/rxil.lib  console. code            0    1
+  45 <noname>      150 M:Rexx/rxil.lib  create_r code            0    1
+  46 <noname>       70 M:Rexx/rxil.lib  delete_p code            0    2
+  47 <noname>      154 M:Rexx/rxil.lib  dispatch code            0    2
+  48 <noname>      290 M:Rexx/rxil.lib  launch.c code            0    5
+  49 <noname>      1b8 M:Rexx/rxil.lib  misc.c   code            0    3
+  50 <noname>      440 M:Rexx/rxil.lib  check_po code            0   15
+  51 <noname>      284 M:Rexx/rxil.lib  handle_r code            0    8
+  52 <noname>      260 M:Rexx/rxil.lib  init.c   code            0    8
+  53 <noname>      5ac M:Rexx/rxil.lib  rxil_she code            0   17
+  54 __MERGED     2944 main.o           main.c   data            0    0
+                       menus.o          menus.c  data          474    0
+                       requesters.o     requeste data          680    0
+                       handlers.o       handlers data          bd4    0
+                       FileIO.o         FileIO.c data         1030    0
+                       Plots.o          Plots.c  data         111c    0
+                       commands.o       commands data         1324    0
+                       axes.o           axes.c   data         158c    0
+                       Fonts.o          Fonts.c  data         15c0    0
+AMPlot                  05-May-92 21:47:47  Hunk Section                Page 1-4
+
+ num hunk         size filename         punit    type         base  alv
+                       Plotting.o       Plotting data         16b4    0
+                       svdfit.o         svdfit.c data         16c4    0
+                       rexx.o           rexx.c   data         16e8    0
+                       user:stslib/sep/ BuildBoo data         1a10    0
+                       user:stslib/sep/ Menus.c  data         1b1c    0
+                       user:stslib/sep/ Text.c   data         1bb4    0
+                       user:stslib/sep/ BuildChe data         1c14    0
+                       user:stslib/sep/ BuildRad data         1d0c    0
+                       user:stslib/sep/ BuildStr data         1e14    0
+                       user:stslib/sep/ Misc.c   data         1fb4    0
+                       user:stslib/sep/ Windows. data         20fc    0
+                       user:stslib/sep/ die.c    data         212c    0
+                       M:amihelp.lib    GetAFile data         213c    0
+                       M:amihelp.lib    myautore data         2144    0
+                       M:amihelp.lib    text.c   data         2208    0
+                       M:amlib.lib      parse.c  data         2280    0
+                       M:Rexx/rxil.lib  cancel.c data         2284    0
+                       M:Rexx/rxil.lib  handle_r data         2430    0
+                       M:Rexx/rxil.lib  init.c   data         2520    0
+                       M:Rexx/rxil.lib  rxil_she data         25f8    0
+                       LIB:lc.lib       uufbs.c  data         2728    0
+                       LIB:lc.lib       upool.c  data         272c    0
+                       LIB:lc.lib       uiob.c   data         2740    0
+                       LIB:lc.lib       ufmode.c data         27a8    0
+                       LIB:lc.lib       mstep    data         27ac    0
+                       LIB:lc.lib       cxovf.c  data         27b0    0
+                       LIB:lc.lib       cxbrk.c  data         27ec    0
+                       LIB:lc.lib       ctype.c  data         283c    0
+                       LIB:lc.lib       bufsiz.c data         2940    0
+                       LIB:c.o          c        bss          2944    0
+                       main.o           main.c   bss          2998    0
+                       handlers.o       handlers bss          4bf4    0
+                       Fonts.o          Fonts.c  bss          5914    0
+                       robust.o         robust.c bss          591c    0
+                       user:stslib/sep/ BuildStr bss          593c    0
+                       user:stslib/sep/ Windows. bss          5a04    0
+                       M:Rexx/rxil.lib  rxil_she bss          5a74    0
+                       LIB:lcm.lib      sscanf.c bss          5a80    0
+                       LIB:lcm.lib      sprintf. bss          5a84    0
+                       LIB:lcm.lib      printf.c bss          5a8c    0
+                       LIB:lcm.lib      except.c bss          5a90    0
+                       LIB:lc.lib       uufbs.c  bss          5ab0    0
+                       LIB:lc.lib       umain.c  bss          5bf0    0
+                       LIB:lc.lib       memclean bss          5cb4    0
+                       LIB:lc.lib       malloc.c bss          5cc0    0
+                       LIB:lc.lib       getcd.c  bss          5cc4    0
+                       LIB:lc.lib       error.c  bss          5dc8    0
+                       LIB:lc.lib       dosbase  bss          5dcc    0
+  55 asl            44 LIB:amiga.lib    <noname> code            0    0
+                       LIB:amiga.lib    <noname> code           18    0
+                       LIB:amiga.lib    <noname> code           30    0
+  56 diskfont       30 LIB:amiga.lib    <noname> code            0    0
+                       LIB:amiga.lib    <noname> code           1c    0
+AMPlot                  05-May-92 21:47:47  Hunk Section                Page 1-5
+
+ num hunk         size filename         punit    type         base  alv
+  57 dos            b0 LIB:amiga.lib    <noname> code            0    0
+                       LIB:amiga.lib    <noname> code           1c    0
+                       LIB:amiga.lib    <noname> code           38    0
+                       LIB:amiga.lib    <noname> code           48    0
+                       LIB:amiga.lib    <noname> code           64    0
+                       LIB:amiga.lib    <noname> code           80    0
+                       LIB:amiga.lib    <noname> code           94    0
+  58 exec           c8 LIB:amiga.lib    <noname> code            0    0
+                       LIB:amiga.lib    <noname> code           18    0
+                       LIB:amiga.lib    <noname> code           2c    0
+                       LIB:amiga.lib    <noname> code           3c    0
+                       LIB:amiga.lib    <noname> code           54    0
+                       LIB:amiga.lib    <noname> code           68    0
+                       LIB:amiga.lib    <noname> code           78    0
+                       LIB:amiga.lib    <noname> code           8c    0
+                       LIB:amiga.lib    <noname> code           a0    0
+                       LIB:amiga.lib    <noname> code           b4    0
+  59 graphics       38 LIB:amiga.lib    <noname> code            0    0
+                       LIB:amiga.lib    <noname> code           20    0
+  60 intuitio      130 LIB:amiga.lib    <noname> code            0    0
+                       LIB:amiga.lib    <noname> code           1c    0
+                       LIB:amiga.lib    <noname> code           38    0
+                       LIB:amiga.lib    <noname> code           4c    0
+                       LIB:amiga.lib    <noname> code           68    0
+                       LIB:amiga.lib    <noname> code           7c    0
+                       LIB:amiga.lib    <noname> code           94    0
+                       LIB:amiga.lib    <noname> code           ac    0
+                       LIB:amiga.lib    <noname> code           c0    0
+                       LIB:amiga.lib    <noname> code           dc    0
+                       LIB:amiga.lib    <noname> code           f8    0
+                       LIB:amiga.lib    <noname> code          110    0
+  61 <noname>      22c LIB:amiga.lib    <noname> code            0    0
+  62 <noname>       24 main.o           main.c   data            0    0
+                       M:pdlib.lib      safeclos data           24    0
+                       LIB:amiga.lib    <noname> data           24    0

@@ -1,0 +1,45 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;                                                                 ;
+;                AMPlot2 installation script.                     ;
+;                                                                 ;
+;                   SciTech Software 1992                         ;
+;                                                                 ;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;
+;  Install AMPlot2 
+;
+copy  AMPlot2:AMPlot2                     INSTALL:AMPlot2
+copy  AMPlot2:AMPlot2.info                INSTALL:AMPlot2
+
+;
+;  Copy in examples
+;
+makedir INSTALL:AMPlot2/Samples
+copy  AMPlot2:Samples/#?                  INSTALL:AMPlot2/Samples       quiet
+copy  AMPlot2:Samples.info                INSTALL:AMPlot2/Samples.info
+
+;
+;  Install the Helvetica font
+;
+if exists fonts:Helvetica
+   ; Do nothing
+else
+   COPY FontSource:fonts/Helvetica.font   fonts:
+   COPY FontSource:fonts/Helvetica        fonts:Helvetica   ALL
+endif
+
+;
+;  Install the Times font
+;
+if exists fonts:Times
+   ; Do nothing
+else
+   COPY FontSource:fonts/Times.font       fonts:
+   COPY FontSource:fonts/Times            fonts:Times       ALL
+endif
+
+echo "Installation complete."
+wait 1000
+
+

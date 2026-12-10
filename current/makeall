@@ -1,0 +1,19 @@
+cd user:amplot/current
+
+touch plots_protos.h
+touch svdfit_protos.h
+
+make protos
+make
+
+copy *.h nodebug clone
+
+cd user:amplot/current/nodebug
+make
+
+cd user:amplot/current
+copy *.h demo clone
+
+cd user:amplot/current/demo
+make
+

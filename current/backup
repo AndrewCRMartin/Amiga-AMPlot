@@ -1,0 +1,6 @@
+list  >ram:copylist *.(c|h)  since today lformat="copy %s df0: clone quiet"
+list >>ram:copylist make*    since today lformat="copy %s df0: clone quiet"
+list >>ram:copylist linkfile since today lformat="copy %s df0: clone quiet"
+list >>ram:copylist *.rexx   since today lformat="copy %s df0:rexx clone quiet"
+type ram:copylist
+execute ram:copylist

@@ -1,0 +1,50 @@
+Bar
+Setpen  1  1  1.00
+Setpen  2  2  0.50
+Setpen  3  3  1.50
+Setpen  4  2  2.00
+Setpen  5  3  0.25
+Setpen  6  1  1.00
+Datapoint  1  0  0
+Datapoint  2  0  0
+Datapoint  3  0  0
+Datapoint  4  0  0
+Datapoint  5  0  0
+Datapoint  6  0  0
+Shrink  20.00
+XLabel "Abscissa"
+YLabel "Ordinate"
+LFont Times 14
+Title "Overlayed Barchart"         5        45
+TFont Helvetica-Oblique 18
+Grid
+Size    5.6250    4.0000
+Offset    1.5000    3.0000
+Columns 3
+Pen 1
+Style 0
+        1        10         1
+        2      20.5         1
+        3     40.56       1.5
+        4      30.4         2
+        5      20.3       1.5
+        6      17.2         1
+        7      18.6       0.5
+        8        19       0.8
+        9      15.2       1.2
+       10       1.5       3.2
+NewSet
+Pen 2
+Style 0
+        1        12       2.1
+        2      15.5       3.2
+        3     30.56       2.5
+        4      10.4       1.1
+        5       8.3         1
+        6      12.2       1.3
+        7      16.6       1.2
+        8        30       2.1
+        9      30.2       1.8
+       10       8.5         1
+Fill 2    2.3894   38.6752
+Fill 3    2.8319   35.8974

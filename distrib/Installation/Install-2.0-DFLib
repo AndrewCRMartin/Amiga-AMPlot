@@ -1,0 +1,28 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;                                                                    ;
+;         Script to install the V37+ diskfont.library and            ;
+;         the Compugraphic fonts for a V2.04 system.                 ;
+;                                                                    ;
+;         SciTech Software 1992                                      ;
+;                                                                    ;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;
+;  First the library
+;
+copy libs:diskfont.library libs:diskfont.oldlibrary
+copy AmigaFonts2.0:libs/diskfont.library libs:
+
+;
+;  Now the CG fonts if not already installed
+;
+if exists fonts:_Bullet
+   ; Do nothing
+else
+   copy AmigaFonts2.0:fonts/_Bullet          fonts:_Bullet  ALL
+   copy AmigaFonts2.0:fonts/_Bullet_Outlines fonts:_Bullet  ALL
+   copy AmigaFonts2.0:fonts/CGTimes.#?       fonts:
+   copy AmigaFonts2.0:fonts/CGTriumvirate.#? fonts:
+endif
+
+

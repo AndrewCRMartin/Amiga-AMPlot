@@ -1,0 +1,8 @@
+.bra {
+.key }
+cd >ram:AMPlot2Assign
+c:edit from ram:AMPlot2Assign to ram:AMPlot2Assign2 with edit-commands
+execute ram:AMPlot2Assign2
+delete ram:AMPlot2Assign  quiet
+delete ram:AMPlot2Assign2 quiet
+echo "Assign procedure complete. Please close window."

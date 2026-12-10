@@ -1,0 +1,22 @@
+calls >calltree -i main.c commands.c fileio.c handlers.c plots.c axes.c fonts.c plotting.c svdfit.c smooth.c robust.c rexx.c psroutines.c barchart.c piechart.c hpgl.c messages.c dr2d.c iffutil.c
+autodoc main.c documentation
+autodoc >>documentation commands.c
+autodoc >>documentation fileio.c
+autodoc >>documentation handlers.c
+autodoc >>documentation plots.c
+autodoc >>documentation axes.c
+autodoc >>documentation fonts.c
+autodoc >>documentation menus.c
+autodoc >>documentation requesters.c
+autodoc >>documentation plotting.c
+autodoc >>documentation svdfit.c
+autodoc >>documentation smooth.c
+autodoc >>documentation robust.c
+autodoc >>documentation rexx.c
+autodoc >>documentation psroutines.c
+autodoc >>documentation barchart.c
+autodoc >>documentation piechart.c
+autodoc >>documentation hpgl.c
+autodoc >>documentation messages.c
+autodoc >>documentation dr2d.c
+autodoc >>documentation iffutil.c

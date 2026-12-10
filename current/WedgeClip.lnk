@@ -1,0 +1,6 @@
+FROM LIB:c.o+"Work:user/AMPlot/current/wedgeclip.o"
+TO "Work:user/AMPlot/current/wedgeclip"
+LIB LIB:lcm.lib
+    LIB:lc.lib LIB:amiga.lib
+ADDSYM
+

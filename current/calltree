@@ -1,0 +1,1203 @@
+
+    1	PSLTText [psroutines.c]
+    2		sprintf
+    3		myputs
+    4		PSShowText [psroutines.c]
+    5			strlen
+    6			sprintf
+    7			myputs
+
+    8	PSLTText2 [psroutines.c]
+    9		sprintf
+   10		myputs
+   11		PSShowText [see line 4]
+
+   12	PSLText2 [psroutines.c]
+   13		sprintf
+   14		myputs
+   15		PSShowText [see line 4]
+
+   16	PSRCText [psroutines.c]
+   17		sprintf
+   18		myputs
+
+   19	PSRTText [psroutines.c]
+   20		sprintf
+   21		myputs
+
+   22	PSRTText2 [psroutines.c]
+   23		sprintf
+   24		myputs
+
+   25	PSRText [psroutines.c]
+   26		sprintf
+   27		myputs
+
+   28	PSRText2 [psroutines.c]
+   29		sprintf
+   30		myputs
+
+   31	RexxCBounds [rexx.c]
+   32		BuildComLine
+   33		printf
+   34		sscanf
+   35		RXIL_ARGV
+   36		alog [plots.c]
+   37			pow
+   38		floor
+   39		log10 [rexx.c]
+   40			log10 <<< recursive >>>
+   41			RexxGet
+   42		ceil
+   43		RoundDown [axes.c]
+   44			log10 [see line 39]
+   45			pow
+   46			printf
+   47		RoundUp [axes.c]
+   48			log10 [see line 39]
+   49			pow
+   50			printf
+
+   51	RexxFunc [rexx.c]
+   52		sprintf
+   53		SetFuncParam
+   54		LaunchFunc
+   55		system
+   56		ReqMessage2
+   57		QuitProgram [handlers.c]
+   58			Cleanup [main.c]
+   59				CloseREXX
+   60				ClearMenuStrip
+   61				CloseWindow
+   62				CloseScreen
+   63				FreeAllGadgets
+   64				FreeSTSMenus
+   65				FreeAmigaFonts [fonts.c]
+   66					NEXT
+   67					CloseFont
+   68					FREELIST
+   69				FreeRaster
+   70				CloseLibrary
+   71				FREELIST
+   72				NEXT
+   73				free
+   74			exit
+   75			ReqMessage
+   76		LaunchCmd
+   77		Wait
+   78		FlagIsSet
+   79		RxilCheckPort
+   80		ProcessReturns
+   81		RexxReturnUsed
+
+   82	RexxSetVal [rexx.c]
+   83		BuildComLine
+   84		printf
+   85		sscanf
+   86		RXIL_ARGV
+
+   87	funcs [svdfit.c]
+
+   88	main [main.c]
+   89		strcpy
+   90		OpenLibraries [main.c]
+   91			OpenLibrary
+   92			Die
+   93		InitParser [commands.c]
+   94			malloc
+   95			MAKEKEY
+   96		OpenDisplay [main.c]
+   97			OpenScreenTags
+   98			Die
+   99			PubScreenStatus
+  100			OpenScreen
+  101			ShowTitle
+  102			BuildWindow
+  103			OpenWindow
+  104			InitArea
+  105			AllocRaster
+  106			InitTmpRas
+  107			RASSIZE
+  108			BuildAllMenus
+  109			SetMenuStrip
+  110			BuildAllWindows
+  111			SetDrMd
+  112		SetDefaults [main.c]
+  113			Uncheck
+  114			strcpy
+  115			AllocExtraLabel [handlers.c]
+  116				NEXT
+  117				ALLOCNEXTPREV
+  118				ReqMessage
+  119				strcpy
+  120				malloc
+  121			PS2AmigaFont [fonts.c]
+  122				Open
+  123				mygetsbuff
+  124				malloc
+  125				ReqMessage
+  126				sscanf
+  127				sprintf
+  128				ReqMessage2
+  129				Close
+  130				StringToLower
+  131				KillLeadSpaces
+  132				strcpy
+  133				strcmp
+  134				strncat
+  135				strlen
+  136			strlen
+  137			strcmp
+  138			FREELIST
+  139		InitRexx [rexx.c]
+  140			MAKECOM
+  141			SetupREXX
+  142			sprintf
+  143			PortName
+  144			BuildText
+  145			OffMenu
+  146		IDCMPLoop [main.c]
+  147			Wait
+  148			FlagIsSet
+  149			RxilCheckPort
+  150			ProcessReturns
+  151			ReqMessage2
+  152			RexxReturnUsed
+  153			QuitProgram [see line 57]
+  154			ClearWindow [main.c]
+  155				SetAPen
+  156				RectFill
+  157			DoPlot [plots.c]
+  158				WaitPointer
+  159				AMInitPlot [plotting.c]
+  160					ftostr [plotting.c]
+  161						sprintf
+  162						abs
+  163						strchr
+  164						strlen
+  165					strlen
+  166					PSInit [psroutines.c]
+  167						myputs
+  168						sprintf
+  169						time
+  170						localtime
+  171						asctime
+  172				LineGraph [plots.c]
+  173					DrawAxes [plots.c]
+  174						AMSetLineStyle [plotting.c]
+  175							SetDrPt
+  176							PSClearDash [psroutines.c]
+  177								sprintf
+  178								myputs
+  179							PSSetDash [psroutines.c]
+  180								sprintf
+  181								myputs
+  182						AMSetPen [plotting.c]
+  183							SetAPen
+  184							PSThick [psroutines.c]
+  185								sprintf
+  186								myputs
+  187						log10 [see line 39]
+  188						AMMove [plotting.c]
+  189							log10 [see line 39]
+  190							Move
+  191							PSMove [psroutines.c]
+  192								sprintf
+  193								myputs
+  194						alog [see line 36]
+  195						AMDraw [plotting.c]
+  196							log10 [see line 39]
+  197							Draw
+  198							PSDraw [psroutines.c]
+  199								sprintf
+  200								myputs
+  201						AMEndLine [plotting.c]
+  202							PSStroke [psroutines.c]
+  203								sprintf
+  204								myputs
+  205						AMSetFont [plotting.c]
+  206							PS2AmigaFont [see line 121]
+  207							SetAmigaFont [fonts.c]
+  208								infontlist [fonts.c]
+  209									NEXT
+  210									strcmp
+  211								WaitPointer
+  212								GetFontSizes [fonts.c]
+  213									AllocMem
+  214									AvailFonts
+  215									FreeMem
+  216									strcmp
+  217									malloc
+  218								abs
+  219								free
+  220								strcpy
+  221								OpenDiskFont
+  222								strncmp
+  223								ReqMessage2
+  224								Die
+  225								ClearPointer
+  226								NEXT
+  227								ALLOCNEXTPREV
+  228								INITPREV
+  229								SetFont
+  230							CorrectPSCase [fonts.c]
+  231								strncmp
+  232								strncpy
+  233								correctcase [psroutines.c]
+  234									toupper
+  235									strlen
+  236									strncmp
+  237							PSFont [psroutines.c]
+  238								StringToUpper
+  239								strncmp
+  240								strcpy
+  241								sprintf
+  242								correctcase [see line 233]
+  243								myputs
+  244						DrawXTick [plots.c]
+  245							AMLine [plotting.c]
+  246								log10 [see line 39]
+  247								Move
+  248								Draw
+  249								PSMove [see line 191]
+  250								PSDrawRel [psroutines.c]
+  251									sprintf
+  252									myputs
+  253							AMEndLine [see line 201]
+  254							ftostr [see line 160]
+  255							AMCTText [plotting.c]
+  256								SimplifyText [plotting.c]
+  257									strlen
+  258								log10 [see line 39]
+  259								TextLength
+  260								strlen
+  261								Move
+  262								Text
+  263								PSCTText [psroutines.c]
+  264									sprintf
+  265									SimplifyText [see line 256]
+  266									myputs
+  267									PSShowText [see line 4]
+  268						DrawXSub [plots.c]
+  269							AMLine [see line 245]
+  270							AMEndLine [see line 201]
+  271						DrawYTick [plots.c]
+  272							AMLine [see line 245]
+  273							AMEndLine [see line 201]
+  274							ftostr [see line 160]
+  275							AMRText [plotting.c]
+  276								SimplifyText [see line 256]
+  277								log10 [see line 39]
+  278								TextLength
+  279								strlen
+  280								Move
+  281								Text
+  282								PSROffText [psroutines.c]
+  283									sprintf
+  284									myputs
+  285						DrawYSub [plots.c]
+  286							AMLine [see line 245]
+  287							AMEndLine [see line 201]
+  288						XAxisTitle [plots.c]
+  289							AMSetFont [see line 205]
+  290							alog [see line 36]
+  291							log10 [see line 39]
+  292							AMCTText [see line 255]
+  293						YAxisTitle [plots.c]
+  294							AMSetFont [see line 205]
+  295							AMYTitle [plotting.c]
+  296								ftostr [see line 160]
+  297								strlen
+  298								strcpy
+  299								SimplifyText [see line 256]
+  300								AMSetFont [see line 205]
+  301								log10 [see line 39]
+  302								Move
+  303								Text
+  304								strcat
+  305								PSVText [psroutines.c]
+  306									sprintf
+  307									SimplifyText [see line 256]
+  308									myputs
+  309									PSFont [see line 237]
+  310									PSShowText [see line 4]
+  311					NEXT
+  312					AMSetPen [see line 182]
+  313					AMSetLineStyle [see line 174]
+  314					AMMove [see line 188]
+  315					AMDraw [see line 195]
+  316					AMEndLine [see line 201]
+  317					DoDPMarks [plots.c]
+  318						NEXT
+  319						AMSetPen [see line 182]
+  320						AMDPMark [plotting.c]
+  321							log10 [see line 39]
+  322							ScreenMark [plotting.c]
+  323								Move
+  324								Draw
+  325								RectFill
+  326								malloc
+  327								ReqMessage
+  328								sqrt
+  329								free
+  330								AreaMove
+  331								AreaDraw
+  332								AreaEnd
+  333							PSMark [plotting.c]
+  334								PSCross [psroutines.c]
+  335									sprintf
+  336									myputs
+  337								PSBox [psroutines.c]
+  338									sprintf
+  339									myputs
+  340								PSFillBox [psroutines.c]
+  341									sprintf
+  342									myputs
+  343								PSCircle [psroutines.c]
+  344									myputs
+  345									sprintf
+  346								PSFillCircle [psroutines.c]
+  347									myputs
+  348									sprintf
+  349								PSDiamond [psroutines.c]
+  350									sprintf
+  351									myputs
+  352								PSFillDiamond [psroutines.c]
+  353									sprintf
+  354									myputs
+  355							AMEndLine [see line 201]
+  356					DoErrorBars [plots.c]
+  357						NEXT
+  358						AMSetPen [see line 182]
+  359						AMMove [see line 188]
+  360						AMDraw [see line 195]
+  361						AMLine [see line 245]
+  362						AMEndLine [see line 201]
+  363					DoFitting [plots.c]
+  364						DoSVDFit [plots.c]
+  365							AllocMem
+  366							malloc
+  367							Open
+  368							ReqMessage2
+  369							NEXT
+  370							log10 [see line 39]
+  371							svdfit [svdfit.c]
+  372								malloc
+  373								free
+  374								Func
+  375								svdcmp
+  376								svbksb
+  377							sprintf
+  378							ReqMessage3
+  379							ReqMessage
+  380							WriteFitInfo [plots.c]
+  381								AllocMem
+  382								malloc
+  383								svdvar [svdfit.c]
+  384									malloc
+  385								svdcov [svdfit.c]
+  386									malloc
+  387								sprintf
+  388								myputs
+  389								strcat
+  390								FreeMem
+  391								free
+  392								ReqMessage
+  393							AMSetPen [see line 182]
+  394							AMSetLineStyle [see line 174]
+  395							Func
+  396							expand [svdfit.c]
+  397							alog [see line 36]
+  398							AMMove [see line 188]
+  399							CheckIDCMP [plots.c]
+  400								GetMsg
+  401								ReplyMsg
+  402								ReqMessage
+  403							AMDraw [see line 195]
+  404							AMEndLine [see line 201]
+  405							FreeMem
+  406							free
+  407							Close
+  408						DoRobust [plots.c]
+  409							malloc
+  410							ReqMessage
+  411							free
+  412							NEXT
+  413							log10 [see line 39]
+  414							medfit [robust.c]
+  415								malloc
+  416								free
+  417								sqrt
+  418								rofunc [static in robust.c]
+  419									sort [robust.c]
+  420									abs
+  421									sign [static in robust.c]
+  422										fabs
+  423								sign [see line 421]
+  424								abs
+  425							sprintf
+  426							ReqMessage2
+  427							AMSetPen [see line 182]
+  428							AMSetLineStyle [see line 174]
+  429							alog [see line 36]
+  430							AMMove [see line 188]
+  431							AMDraw [see line 195]
+  432							AMEndLine [see line 201]
+  433						DoSmooth [plots.c]
+  434							NEXT
+  435							malloc
+  436							sprintf
+  437							ReqMessage2
+  438							log10 [see line 39]
+  439							smooft [smooth.c]
+  440								realloc
+  441								realft [smooth.c]
+  442									four1 [smooth.c]
+  443										sin
+  444									sin
+  445								max
+  446							AMSetPen [see line 182]
+  447							AMSetLineStyle [see line 174]
+  448							AMMove [see line 188]
+  449							alog [see line 36]
+  450							AMDraw [see line 195]
+  451							AMEndLine [see line 201]
+  452							free
+  453					DoExtraLabels [plots.c]
+  454						AMSetPen [see line 182]
+  455						NEXT
+  456						AMSetFont [see line 205]
+  457						AMText [plotting.c]
+  458							SimplifyText [see line 256]
+  459							log10 [see line 39]
+  460							Move
+  461							Text
+  462							strlen
+  463							PSLText [psroutines.c]
+  464								sprintf
+  465								myputs
+  466								PSShowText [see line 4]
+  467					DoLineKey [plots.c]
+  468						NEXT
+  469						AMSetFont [see line 205]
+  470						alog [see line 36]
+  471						log10 [see line 39]
+  472						AMSetPen [see line 182]
+  473						AMSetLineStyle [see line 174]
+  474						AMMove [see line 188]
+  475						AMDraw [see line 195]
+  476						AMEndLine [see line 201]
+  477						AMDPMark [see line 320]
+  478						AMRect [plotting.c]
+  479							DataToScreen [plotting.c]
+  480								log10 [see line 39]
+  481							SetAfPt
+  482							SetAPen
+  483							SafeRectFill
+  484							AMSetPen [see line 182]
+  485							log10 [see line 39]
+  486							myputs
+  487							PSMove [see line 191]
+  488							PSHatchBox [psroutines.c]
+  489								myputs
+  490								PSMove [see line 191]
+  491								PSDraw [see line 198]
+  492								sprintf
+  493							PSDraw [see line 198]
+  494							AMMove [see line 188]
+  495							AMDraw [see line 195]
+  496							AMEndLine [see line 201]
+  497							abs
+  498							Draw
+  499						AMCText [plotting.c]
+  500							SimplifyText [see line 256]
+  501							log10 [see line 39]
+  502							Move
+  503							Text
+  504							strlen
+  505							PSLCText [psroutines.c]
+  506								sprintf
+  507								myputs
+  508								PSShowText [see line 4]
+  509					DoGraphTitle [plots.c]
+  510						AMSetPen [see line 182]
+  511						AMSetFont [see line 205]
+  512						AMCBText [plotting.c]
+  513							SimplifyText [see line 256]
+  514							log10 [see line 39]
+  515							TextLength
+  516							strlen
+  517							Move
+  518							Text
+  519							PSCBText [psroutines.c]
+  520								sprintf
+  521								SimplifyText [see line 256]
+  522								myputs
+  523								PSShowText [see line 4]
+  524					LaunchCmd
+  525				ScatterGraph [plots.c]
+  526					DrawAxes [see line 173]
+  527					NEXT
+  528					AMSetPen [see line 182]
+  529					AMSetLineStyle [see line 174]
+  530					AMMove [see line 188]
+  531					AMDraw [see line 195]
+  532					DoDPMarks [see line 317]
+  533					DoErrorBars [see line 356]
+  534					DoFitting [see line 363]
+  535					DoExtraLabels [see line 453]
+  536					DoLineKey [see line 467]
+  537					DoGraphTitle [see line 509]
+  538					LaunchCmd
+  539				BarGraph [barchart.c]
+  540					NEXT
+  541					ReqMessage2
+  542					BarGraph <<< recursive >>>
+  543					malloc
+  544					ReqMessage
+  545					DrawAxes [see line 173]
+  546					AMSetPen [see line 182]
+  547					AMSetLineStyle [see line 174]
+  548					AMMove [see line 188]
+  549					AMDraw [see line 195]
+  550					doBar [barchart.c]
+  551						NEXT
+  552						AMRect [see line 478]
+  553					AMEndLine [see line 201]
+  554					DoErrorBars [see line 356]
+  555					DoFitting [see line 363]
+  556					DoExtraLabels [see line 453]
+  557					DoLineKey [see line 467]
+  558					DoGraphTitle [see line 509]
+  559					LaunchCmd
+  560					free
+  561				PieGraph [plots.c]
+  562					LaunchCmd
+  563				AMEndPlot [plotting.c]
+  564					PSEnd [psroutines.c]
+  565						myputs
+  566				DrawAxes [see line 173]
+  567				LaunchCmd
+  568				ClearPointer
+  569			GetMsg
+  570			ReplyMsg
+  571			HandleSTSGadget
+  572			HandleGadget [main.c]
+  573			HandleMenu [main.c]
+  574				ItemAddress
+  575				HandleEvent [main.c]
+  576					OpenFile [handlers.c]
+  577						getcd
+  578						strcpy
+  579						GetAFile
+  580						getenv
+  581						strncpy
+  582						strncat
+  583						strlen
+  584						GetDefaultPubScreen
+  585						SetDefaultPubScreen
+  586						SetPubScreenModes
+  587						WaitPointer
+  588						WBenchToFront
+  589						system
+  590						strncmp
+  591						ClearPointer
+  592						ScreenToFront
+  593						Open
+  594						ReqMessage2
+  595						ClearPlots [fileio.c]
+  596							ReqMessage
+  597							Uncheck
+  598							NEXT
+  599							free
+  600							FREELIST
+  601							SetDefaults [see line 112]
+  602						Close
+  603						ReadData [fileio.c]
+  604							AllocDataset [fileio.c]
+  605								realloc
+  606								malloc
+  607								strcpy
+  608							Close
+  609							Die
+  610							mygetsbuff
+  611							terminate
+  612							isalpha
+  613							process_command [commands.c]
+  614								parse
+  615								RANGECHECK
+  616								Check
+  617								Uncheck
+  618								HandleMXGadget
+  619								OffPieMenus [main.c]
+  620								Select
+  621								fabs
+  622								toggle
+  623								ToggleLogX [handlers.c]
+  624									toggle
+  625									SetScaling [plots.c]
+  626										NEXT
+  627										CalcBounds [axes.c]
+  628											NEXT
+  629											alog [see line 36]
+  630											floor
+  631											log10 [see line 39]
+  632											ceil
+  633											RoundDown [see line 43]
+  634											RoundUp [see line 47]
+  635											malloc
+  636											ReqMessage
+  637											free
+  638										CalcTicks [axes.c]
+  639											sscanf
+  640											log10 [see line 39]
+  641											pow
+  642										log10 [see line 39]
+  643										ceil
+  644										fabs
+  645									NEXT
+  646									Uncheck
+  647								ToggleLogY [handlers.c]
+  648									toggle
+  649									Uncheck
+  650									SetScaling [see line 625]
+  651									NEXT
+  652								strcpy
+  653								sscanf
+  654								Unselect
+  655								NEXT
+  656								ALLOCNEXTPREV
+  657								CLEARLINELABEL
+  658								cos
+  659								sin
+  660								SetMaxMinScale
+  661								printf
+  662								AddToFillList
+  663								AddAngToFillList
+  664							NEXT
+  665							printf
+  666							sscanf
+  667							ReqMessage
+  668							AllocBarLabels [fileio.c]
+  669								NEXT
+  670								free
+  671								malloc
+  672								ReqMessage
+  673								FREELIST
+  674							ReqMessage2
+  675						SetScaling [see line 625]
+  676					SaveAsFile [handlers.c]
+  677						getcd
+  678						GetAFile
+  679						Open
+  680						ReqMessage2
+  681						SaveGraph [fileio.c]
+  682						Close
+  683					SetPaper [handlers.c]
+  684						sprintf
+  685						Select
+  686						Unselect
+  687						DisplayWindowReq
+  688						WaitForEndGadget
+  689						sscanf
+  690						isSET
+  691						RemoveWindowReq
+  692					SetPens [handlers.c]
+  693						sprintf
+  694						DisplayWindowReq
+  695						WaitForEndGadget
+  696						sscanf
+  697						RemoveWindowReq
+  698					About [handlers.c]
+  699						DisplayWindowReq
+  700						WaitForEndGadget
+  701						RemoveWindowReq
+  702					QuitProgram [see line 57]
+  703					PlotPS [handlers.c]
+  704						getcd
+  705						GetAFile
+  706						Open
+  707						ReqMessage2
+  708						DoPlot [see line 157]
+  709						Close
+  710					PlotHPGL [handlers.c]
+  711						getcd
+  712						GetAFile
+  713						Open
+  714						ReqMessage2
+  715						DoPlot [see line 157]
+  716						Close
+  717					PlotDR2D [handlers.c]
+  718						getcd
+  719						GetAFile
+  720						Open
+  721						ReqMessage2
+  722						DoPlot [see line 157]
+  723						Close
+  724					StyleXY [handlers.c]
+  725						SetScaling [see line 625]
+  726					StyleScatter [handlers.c]
+  727						HandleMXGadget
+  728						SetScaling [see line 625]
+  729					StyleBar [handlers.c]
+  730						Uncheck
+  731						SetScaling [see line 625]
+  732					StylePie [handlers.c]
+  733					ToggleErrors [handlers.c]
+  734						toggle
+  735					EjectSlice [handlers.c]
+  736					SetLine [handlers.c]
+  737						HandleMXGadget
+  738						Select
+  739						Unselect
+  740						sprintf
+  741						DisplayWindowReq
+  742						InitArea
+  743						SetAPen
+  744						ScreenMark [see line 322]
+  745						WaitForEndGadget
+  746						MXChoice
+  747						isSET
+  748						sscanf
+  749						RemoveWindowReq
+  750					SetBar [handlers.c]
+  751						fabs
+  752						sprintf
+  753						Select
+  754						Unselect
+  755						HandleMXGadget
+  756						MXChoice
+  757						DisplayWindowReq
+  758						WaitForEndGadget
+  759						sscanf
+  760						isSET
+  761						FREELIST
+  762						SetScaling [see line 625]
+  763						RemoveWindowReq
+  764					SetPie [handlers.c]
+  765						sprintf
+  766						Select
+  767						Unselect
+  768						DisplayWindowReq
+  769						WaitForEndGadget
+  770						sscanf
+  771						isSET
+  772						RemoveWindowReq
+  773					ToggleLogX [see line 623]
+  774					ToggleLogY [see line 647]
+  775					ToggleBoxed [handlers.c]
+  776						toggle
+  777					ToggleGrid [handlers.c]
+  778						toggle
+  779						Check
+  780					SetAxes [handlers.c]
+  781						sprintf
+  782						Select
+  783						Unselect
+  784						DisplayWindowReq
+  785						ActivateGadget
+  786						Wait
+  787						GetMsg
+  788						ReplyMsg
+  789						CalcBounds [see line 627]
+  790						RefreshGList
+  791						CalcTicks [see line 638]
+  792						sscanf
+  793						ReqMessage2
+  794						log10 [see line 39]
+  795						isSET
+  796						RemoveWindowReq
+  797					ToggleFZero [handlers.c]
+  798						toggle
+  799						ReqMessage2
+  800						Uncheck
+  801					SetTitle [handlers.c]
+  802						alog [see line 36]
+  803						log10 [see line 39]
+  804						strcpy
+  805						sprintf
+  806						OpenWindow
+  807						ActivateGadget
+  808						Wait
+  809						GetMsg
+  810						ReplyMsg
+  811						RefreshGList
+  812						ActivateWindow
+  813						ScreenToData [handlers.c]
+  814							alog [see line 36]
+  815							log10 [see line 39]
+  816						sscanf
+  817						CloseWindow
+  818					SetAxTitle [handlers.c]
+  819						strcpy
+  820						sprintf
+  821						DisplayWindowReq
+  822						ActivateGadget
+  823						WaitForEndGadget
+  824						sscanf
+  825						RemoveWindowReq
+  826					SetAxLabel [handlers.c]
+  827						strcpy
+  828						sprintf
+  829						Select
+  830						Unselect
+  831						DisplayWindowReq
+  832						ActivateGadget
+  833						Wait
+  834						GetMsg
+  835						ReplyMsg
+  836						BarLabels [handlers.c]
+  837							strcpy
+  838							sprintf
+  839							DisplayWindowReq
+  840							ActivateGadget
+  841							Wait
+  842							GetMsg
+  843							ReplyMsg
+  844							ChangeBarLab [handlers.c]
+  845								strcpy
+  846								sscanf
+  847								RANGECHECK
+  848								sprintf
+  849								RefreshGList
+  850							RefreshGList
+  851							RemoveWindowReq
+  852							ReqMessage
+  853						RefreshGList
+  854						sscanf
+  855						isSET
+  856						RemoveWindowReq
+  857					SetKey [handlers.c]
+  858						NEXT
+  859						strcpy
+  860						sprintf
+  861						OpenWindow
+  862						ActivateGadget
+  863						Wait
+  864						GetMsg
+  865						ReplyMsg
+  866						ChangeKey [handlers.c]
+  867							NEXT
+  868							strcpy
+  869							sscanf
+  870							RANGECHECK
+  871							sprintf
+  872							RefreshGList
+  873						RefreshGList
+  874						ActivateWindow
+  875						ScreenToData [see line 813]
+  876						ClearAllKeys [handlers.c]
+  877							NEXT
+  878							strcpy
+  879						sscanf
+  880						CloseWindow
+  881						ReqMessage
+  882					SetLabel [handlers.c]
+  883						NEXT
+  884						strcpy
+  885						sprintf
+  886						OpenWindow
+  887						ActivateGadget
+  888						Wait
+  889						GetMsg
+  890						ReplyMsg
+  891						ChangeExtraLabel [handlers.c]
+  892							NEXT
+  893							strcpy
+  894							sscanf
+  895							AllocExtraLabel [see line 115]
+  896							PREV
+  897							free
+  898							sprintf
+  899							RefreshGadgets
+  900						DoPlot [see line 157]
+  901						ActivateWindow
+  902						FREELIST
+  903						AllocExtraLabel [see line 115]
+  904						sscanf
+  905					ChangePen [handlers.c]
+  906						strcpy
+  907						DisplayWindowReq
+  908						ActivateGadget
+  909						WaitForEndGadget
+  910						sscanf
+  911						RANGECHECK
+  912						RemoveWindowReq
+  913						WaitForClick [handlers.c]
+  914							ClickPointer [handlers.c]
+  915							Wait
+  916							GetMsg
+  917							ReplyMsg
+  918							ClearPointer
+  919						FindDataSet [handlers.c]
+  920							DataToScreen [see line 479]
+  921							NEXT
+  922					FillControl [handlers.c]
+  923						sprintf
+  924						HandleMXGadget
+  925						DisplayWindowReq
+  926						WaitForEndGadget
+  927						sscanf
+  928						MXChoice
+  929						RemoveWindowReq
+  930					SetRegress [handlers.c]
+  931						sprintf
+  932						Select
+  933						Unselect
+  934						DisplayWindowReq
+  935						WaitForEndGadget
+  936						isSET
+  937						sscanf
+  938						RANGECHECK
+  939						RemoveWindowReq
+  940					ToggleRobust [handlers.c]
+  941						toggle
+  942					SetFourier [handlers.c]
+  943						sprintf
+  944						DisplayWindowReq
+  945						WaitForEndGadget
+  946						sscanf
+  947						RemoveWindowReq
+  948					RexxFit [handlers.c]
+  949						getcd
+  950						sprintf
+  951						Select
+  952						Unselect
+  953						strcpy
+  954						DisplayWindowReq
+  955						Wait
+  956						GetMsg
+  957						ReplyMsg
+  958						GetAFile
+  959						RefreshGList
+  960						sscanf
+  961						RANGECHECK
+  962						isSET
+  963						RemoveWindowReq
+  964					InstallMacro [handlers.c]
+  965						getcd
+  966						GetAFile
+  967					RunMacro [handlers.c]
+  968						getcd
+  969						GetAFile
+  970						LaunchCmd
+  971					ToggleRexxDeb [handlers.c]
+  972						toggle
+  973					SetLineDash [handlers.c]
+  974						WaitForClick [see line 913]
+  975						FindDataSet [see line 919]
+  976					SetFillType [handlers.c]
+  977						ClickPointer
+  978						WaitForClick [see line 913]
+  979						ScreenToData [see line 813]
+  980						FindBarDataset [barchart.c]
+  981							malloc
+  982							ReqMessage
+  983							NEXT
+  984							free
+  985						INIT
+  986						LAST
+  987						ALLOCNEXT
+  988						ReqMessage
+  989				ClearWindow [see line 154]
+  990				DoPlot [see line 157]
+  991			printf
+  992		Cleanup [see line 58]
+
+  993	sign [static in svdfit.c]
+  994		fabs
+
+  995	svbksb [static in svdfit.c]
+  996		malloc
+  997		free
+
+  998	svdcmp [static in svdfit.c]
+  999		malloc
+ 1000		abs
+ 1001		sign
+ 1002		sqrt
+ 1003		max
+ 1004		printf
+ 1005		free
+Index:
+	AMCBText [plotting.c] [see line 512]
+	AMCTText [plotting.c] [see line 255]
+	AMCText [plotting.c] [see line 499]
+	AMDPMark [plotting.c] [see line 320]
+	AMDraw [plotting.c] [see line 195]
+	AMEndLine [plotting.c] [see line 201]
+	AMEndPlot [plotting.c] [see line 563]
+	AMInitPlot [plotting.c] [see line 159]
+	AMLine [plotting.c] [see line 245]
+	AMMove [plotting.c] [see line 188]
+	AMRText [plotting.c] [see line 275]
+	AMRect [plotting.c] [see line 478]
+	AMSetFont [plotting.c] [see line 205]
+	AMSetLineStyle [plotting.c] [see line 174]
+	AMSetPen [plotting.c] [see line 182]
+	AMText [plotting.c] [see line 457]
+	AMYTitle [plotting.c] [see line 295]
+	About [handlers.c] [see line 698]
+	AllocBarLabels [fileio.c] [see line 668]
+	AllocDataset [fileio.c] [see line 604]
+	AllocExtraLabel [handlers.c] [see line 115]
+	BarGraph [barchart.c] [see line 539]
+	BarLabels [handlers.c] [see line 836]
+	CalcBounds [axes.c] [see line 627]
+	CalcTicks [axes.c] [see line 638]
+	ChangeBarLab [handlers.c] [see line 844]
+	ChangeExtraLabel [handlers.c] [see line 891]
+	ChangeKey [handlers.c] [see line 866]
+	ChangePen [handlers.c] [see line 905]
+	CheckIDCMP [plots.c] [see line 399]
+	Cleanup [main.c] [see line 58]
+	ClearAllKeys [handlers.c] [see line 876]
+	ClearPlots [fileio.c] [see line 595]
+	ClearWindow [main.c] [see line 154]
+	ClickPointer [handlers.c] [see line 914]
+	CorrectPSCase [fonts.c] [see line 230]
+	DataToScreen [plotting.c] [see line 479]
+	DoDPMarks [plots.c] [see line 317]
+	DoErrorBars [plots.c] [see line 356]
+	DoExtraLabels [plots.c] [see line 453]
+	DoFitting [plots.c] [see line 363]
+	DoGraphTitle [plots.c] [see line 509]
+	DoLineKey [plots.c] [see line 467]
+	DoPlot [plots.c] [see line 157]
+	DoRobust [plots.c] [see line 408]
+	DoSVDFit [plots.c] [see line 364]
+	DoSmooth [plots.c] [see line 433]
+	DrawAxes [plots.c] [see line 173]
+	DrawXSub [plots.c] [see line 268]
+	DrawXTick [plots.c] [see line 244]
+	DrawYSub [plots.c] [see line 285]
+	DrawYTick [plots.c] [see line 271]
+	EjectSlice [handlers.c] [see line 735]
+	FillControl [handlers.c] [see line 922]
+	FindBarDataset [barchart.c] [see line 980]
+	FindDataSet [handlers.c] [see line 919]
+	FreeAmigaFonts [fonts.c] [see line 65]
+	GetFontSizes [fonts.c] [see line 212]
+	HandleEvent [main.c] [see line 575]
+	HandleGadget [main.c] [see line 572]
+	HandleMenu [main.c] [see line 573]
+	IDCMPLoop [main.c] [see line 146]
+	InitParser [commands.c] [see line 93]
+	InitRexx [rexx.c] [see line 139]
+	InstallMacro [handlers.c] [see line 964]
+	LineGraph [plots.c] [see line 172]
+	OffPieMenus [main.c] [see line 619]
+	OpenDisplay [main.c] [see line 96]
+	OpenFile [handlers.c] [see line 576]
+	OpenLibraries [main.c] [see line 90]
+	PS2AmigaFont [fonts.c] [see line 121]
+	PSBox [psroutines.c] [see line 337]
+	PSCBText [psroutines.c] [see line 519]
+	PSCTText [psroutines.c] [see line 263]
+	PSCircle [psroutines.c] [see line 343]
+	PSClearDash [psroutines.c] [see line 176]
+	PSCross [psroutines.c] [see line 334]
+	PSDiamond [psroutines.c] [see line 349]
+	PSDraw [psroutines.c] [see line 198]
+	PSDrawRel [psroutines.c] [see line 250]
+	PSEnd [psroutines.c] [see line 564]
+	PSFillBox [psroutines.c] [see line 340]
+	PSFillCircle [psroutines.c] [see line 346]
+	PSFillDiamond [psroutines.c] [see line 352]
+	PSFont [psroutines.c] [see line 237]
+	PSHatchBox [psroutines.c] [see line 488]
+	PSInit [psroutines.c] [see line 166]
+	PSLCText [psroutines.c] [see line 505]
+	PSLTText [psroutines.c] [see line 1]
+	PSLTText2 [psroutines.c] [see line 8]
+	PSLText [psroutines.c] [see line 463]
+	PSLText2 [psroutines.c] [see line 12]
+	PSMark [plotting.c] [see line 333]
+	PSMove [psroutines.c] [see line 191]
+	PSRCText [psroutines.c] [see line 16]
+	PSROffText [psroutines.c] [see line 282]
+	PSRTText [psroutines.c] [see line 19]
+	PSRTText2 [psroutines.c] [see line 22]
+	PSRText [psroutines.c] [see line 25]
+	PSRText2 [psroutines.c] [see line 28]
+	PSSetDash [psroutines.c] [see line 179]
+	PSShowText [psroutines.c] [see line 4]
+	PSStroke [psroutines.c] [see line 202]
+	PSThick [psroutines.c] [see line 184]
+	PSVText [psroutines.c] [see line 305]
+	PieGraph [plots.c] [see line 561]
+	PlotDR2D [handlers.c] [see line 717]
+	PlotHPGL [handlers.c] [see line 710]
+	PlotPS [handlers.c] [see line 703]
+	QuitProgram [handlers.c] [see line 57]
+	ReadData [fileio.c] [see line 603]
+	RexxCBounds [rexx.c] [see line 31]
+	RexxFit [handlers.c] [see line 948]
+	RexxFunc [rexx.c] [see line 51]
+	RexxSetVal [rexx.c] [see line 82]
+	RoundDown [axes.c] [see line 43]
+	RoundUp [axes.c] [see line 47]
+	RunMacro [handlers.c] [see line 967]
+	SaveAsFile [handlers.c] [see line 676]
+	SaveGraph [fileio.c] [see line 681]
+	ScatterGraph [plots.c] [see line 525]
+	ScreenMark [plotting.c] [see line 322]
+	ScreenToData [handlers.c] [see line 813]
+	SetAmigaFont [fonts.c] [see line 207]
+	SetAxLabel [handlers.c] [see line 826]
+	SetAxTitle [handlers.c] [see line 818]
+	SetAxes [handlers.c] [see line 780]
+	SetBar [handlers.c] [see line 750]
+	SetDefaults [main.c] [see line 112]
+	SetFillType [handlers.c] [see line 976]
+	SetFourier [handlers.c] [see line 942]
+	SetKey [handlers.c] [see line 857]
+	SetLabel [handlers.c] [see line 882]
+	SetLine [handlers.c] [see line 736]
+	SetLineDash [handlers.c] [see line 973]
+	SetPaper [handlers.c] [see line 683]
+	SetPens [handlers.c] [see line 692]
+	SetPie [handlers.c] [see line 764]
+	SetRegress [handlers.c] [see line 930]
+	SetScaling [plots.c] [see line 625]
+	SetTitle [handlers.c] [see line 801]
+	SimplifyText [plotting.c] [see line 256]
+	StyleBar [handlers.c] [see line 729]
+	StylePie [handlers.c] [see line 732]
+	StyleScatter [handlers.c] [see line 726]
+	StyleXY [handlers.c] [see line 724]
+	ToggleBoxed [handlers.c] [see line 775]
+	ToggleErrors [handlers.c] [see line 733]
+	ToggleFZero [handlers.c] [see line 797]
+	ToggleGrid [handlers.c] [see line 777]
+	ToggleLogX [handlers.c] [see line 623]
+	ToggleLogY [handlers.c] [see line 647]
+	ToggleRexxDeb [handlers.c] [see line 971]
+	ToggleRobust [handlers.c] [see line 940]
+	WaitForClick [handlers.c] [see line 913]
+	WriteFitInfo [plots.c] [see line 380]
+	XAxisTitle [plots.c] [see line 288]
+	YAxisTitle [plots.c] [see line 293]
+	alog [plots.c] [see line 36]
+	correctcase [psroutines.c] [see line 233]
+	doBar [barchart.c] [see line 550]
+	expand [svdfit.c] [see line 396]
+	four1 [smooth.c] [see line 442]
+	ftostr [plotting.c] [see line 160]
+	funcs [svdfit.c] [see line 87]
+	infontlist [fonts.c] [see line 208]
+	log10 [rexx.c] [see line 39]
+	main [main.c] [see line 88]
+	medfit [robust.c] [see line 414]
+	process_command [commands.c] [see line 613]
+	realft [smooth.c] [see line 441]
+	rofunc [static in robust.c] [see line 418]
+	sign [static in svdfit.c] [see line 993]
+	sign [static in robust.c] [see line 421]
+	smooft [smooth.c] [see line 439]
+	sort [robust.c] [see line 419]
+	svbksb [static in svdfit.c] [see line 995]
+	svdcmp [static in svdfit.c] [see line 998]
+	svdcov [svdfit.c] [see line 385]
+	svdfit [svdfit.c] [see line 371]
+	svdvar [svdfit.c] [see line 383]

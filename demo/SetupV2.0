@@ -1,0 +1,2 @@
+copy amplot.ftrans_V2.0 amplot.ftrans
+echo "Setup 2.0 complete. Please close window."
