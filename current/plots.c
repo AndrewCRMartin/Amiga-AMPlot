@@ -37,6 +37,8 @@
 
    Revision History:
    =================
+   10.12.26 DoGraphTitle(): a title at (0,0) is drawn in the default
+            position, as documented, not at (0,0).
 
 ***************************************************************************/
 /* Define this to use Amiga memory allocation for fitting
@@ -398,15 +400,43 @@ ScatterGraph(int               dest,
    Displays the graph title
    07.04.92 Original
    06.05.92 Added check that there is a title
+   10.12.26 A title at (0,0) (TITLE "text" 0 0, or none given) goes in
+            the default position, as SetTitle() and the manual have it:
+            centred, at 90% of the height (above a pie). It is worked
+            out here each time, so it follows the graph's bounds.
 */
 DoGraphTitle(int                 dest, 
              struct FileHandle   *fh)
 {
+   double x = GTitle.x,
+          y = GTitle.y;
+
    if(GTitle.text[0] != '\0')
    {
+      if(x == 0.0 && y == 0.0)
+      {
+         if(graph.style == STYLE_PIE)
+         {
+            x = 0.0;
+            y = 1.1 * PIESIZE;
+         }
+         else
+         {
+            if(graph.logx)
+               x = alog(log10(graph.xmin)+(log10(graph.xmax)-log10(graph.xmin))/2.0);
+            else
+               x = graph.xmin + (graph.xmax - graph.xmin) / 2.0;
+
+            if(graph.logy)
+               y = alog(log10(graph.ymin)+(log10(graph.ymax)-log10(graph.ymin))*0.9);
+            else
+               y = graph.ymin + (graph.ymax - graph.ymin) * 0.9;
+         }
+      }
+
       AMSetPen(dest, fh, 6);
       AMSetFont(dest, fh, &GTitle);
-      AMCBText(dest, fh, GTitle.x, GTitle.y, GTitle.text);
+      AMCBText(dest, fh, x, y, GTitle.text);
    }
 
    return(0);
