@@ -15,13 +15,21 @@
  *                    uses an installed fixed-width font at that scale.
  *                    The screen must be big enough for it (open the
  *                    screen HostScale() times larger). Ignored where
- *                    HostScale() is 1. */
+ *                    HostScale() is 1.
+ *   TextUp(rp, s, n) Text(), but turned a quarter turn anticlockwise so
+ *                    it reads up the window: the baseline runs up from
+ *                    the pen position (cp_x, cp_y), the tops of the
+ *                    letters to its left. The pen moves up by the
+ *                    text's TextLength(). */
 #ifndef AMIGA_HOST_H
 #define AMIGA_HOST_H
 #include <utility/tagitem.h>
 
 #define WA_HostPixels  (TAG_USER + 0x53480001UL)
 
+#include <graphics/rastport.h>
+
 double HostScale(void);
+LONG   TextUp(struct RastPort *rp, CONST_STRPTR string, ULONG count);
 
 #endif

@@ -979,7 +979,8 @@ AMSetFont(int                 dest,
    16.07.92 Added DR2D support
    17.07.92 Changed buffer and label to [40] --- just in case!
    24.07.92 Added extras parameter to ftostr
-   10.12.26 Linux: the tick length in the desktop's pixels
+   10.12.26 Linux: the tick length in the desktop's pixels. Title drawn
+            turned to read up the screen rather than as stacked letters
 */
 AMYTitle(int dest, 
          struct FileHandle *fh, 
@@ -1058,6 +1059,16 @@ AMYTitle(int dest,
 
       /* Convert to screen coordinates */
       ypos = display.yoff + y * graph.YScale;
+#ifdef __linux__
+      /* 10.12.26 Turned to read up the screen (TextUp(), amiga_host.h),
+         centred on the axis, the bottoms of the letters a character's
+         width short of the labels
+      */
+      height = TextLength(rp, text, strlen(text));
+      Move(rp, xscreen + rp->TxWidth - (rp->TxHeight - 1 - rp->TxBaseline),
+           ypos + height/2);
+      TextUp(rp, text, strlen(text));
+#else
       /* Now offset by half the length of the title */
       for(yscreen = ypos - height/2;
           *ptr;
@@ -1066,6 +1077,7 @@ AMYTitle(int dest,
          Move(rp,xscreen,yscreen);
          Text(rp,ptr,1);
       }
+#endif
       break;
    case DEST_PS:
       strcat(label, "  ");  /* Add a space between the title and the label */

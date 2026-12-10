@@ -56,6 +56,7 @@
 #include <strings.h>
 #include <proto/graphics.h>
 #include <proto/diskfont.h>
+#include <amiga_host.h>
 #include "shim_internal.h"
 
 #ifdef SHIM_HAVE_SYSTEM_FONTS
@@ -623,6 +624,55 @@ int shim_font_length(struct RastPort *rp, const char *s, int n)
    return(w);
 }
 
+/* TextUp() in an installed font: as shim_font_text(), with text-space
+ * pixel (u, v) (u along the baseline from the pen, v down from it) at
+ * (x + v, y - 1 - u). Returns the length drawn, or -1. */
+static int font_text_up(struct RastPort *rp, int x, int y, const char *s,
+                        int n, int fg, int mode)
+{
+   const struct ShimFine *ff;
+   struct ShimFont *f;
+   int i, r, b, u = 0, fx = 1, fy = 1, len;
+
+   if(!rp || !(f = shim_font_of(rp->Font)) || !f->face) return(-1);
+   ff = (mode & COMPLEMENT) ? NULL : shim_fine_rp(rp);
+   if(ff) { fx = ff->fx; fy = ff->fy; }
+   if(fx != fy) ff = NULL;          /* turned, uneven pixels would warp */
+   if((len = shim_font_length(rp, s, n)) < 0) return(-1);
+   if(ff)
+      shim_fine_text_box(rp, x - f->tf.tf_YSize - 2, y - len - 3,
+                         x + f->tf.tf_YSize + 2, y + 2);
+   for(i = 0; i < n; i++)
+   {
+      struct ShimGlyph *g = glyph_of(f, (unsigned char)s[i]);
+      struct ShimGlyph *G = ff ? fine_glyph_of(f, (unsigned char)s[i],
+                                               f->tf.tf_YSize * fy) : NULL;
+      if(!g) continue;
+      for(r = 0; r < g->h; r++)
+         for(b = 0; b < g->w; b++)
+            if(g->bits[r * g->w + b])
+            {
+               int px = x + 1 - g->top + r, py = y - 1 - (u + g->left + b);
+               if(G)                     shim_fine_text_pixel(rp, px, py, fg);
+               else if(mode & COMPLEMENT) shim_rp_pixel(rp, px, py,
+                                                        SHIM_OP_XOR, 0);
+               else                      shim_rp_pixel(rp, px, py,
+                                                       SHIM_OP_PEN, fg);
+            }
+      if(G)
+      {
+         int X = (x + 1) * fx, Y = y * fy - 1 - u * fy;
+         for(r = 0; r < G->h; r++)
+            for(b = 0; b < G->w; b++)
+               if(G->bits[r * G->w + b])
+                  shim_fine_text_cover(rp, X - G->top + r, Y - G->left - b,
+                                       fg, G->bits[r * G->w + b]);
+      }
+      u += g->advance;
+   }
+   return(u);
+}
+
 #else  /* !SHIM_HAVE_SYSTEM_FONTS */
 
 BOOL shim_fine_cell_text(struct RastPort *rp, int x, int top,
@@ -653,7 +703,47 @@ int shim_font_length(struct RastPort *rp, const char *s, int n)
    (void)rp; (void)s; (void)n;
    return(-1);
 }
+static int font_text_up(struct RastPort *rp, int x, int y, const char *s,
+                        int n, int fg, int mode)
+{
+   (void)rp; (void)x; (void)y; (void)s; (void)n; (void)fg; (void)mode;
+   return(-1);
+}
 #endif /* SHIM_HAVE_SYSTEM_FONTS */
+
+/* Text() turned to read up the window (amiga_host.h). The built-in
+ * font's glyphs, scaled to the RastPort's size, go into the bitmap
+ * only. */
+LONG TextUp(struct RastPort *rp, CONST_STRPTR string, ULONG count)
+{
+   int n = (int)count, x, y, ch, cw, base, i, r, b, w;
+   const char *s = (const char *)string;
+
+   if(!rp || !s) return(0);
+   x = rp->cp_x;
+   y = rp->cp_y;
+   w = font_text_up(rp, x, y, s, n, (UBYTE)rp->FgPen, rp->DrawMode);
+   if(w < 0)
+   {
+      ch   = rp->TxHeight ? rp->TxHeight : SHIM_FONT_H;
+      cw   = rp->TxWidth  ? rp->TxWidth  : SHIM_FONT_W;
+      base = rp->TxHeight ? rp->TxBaseline : SHIM_FONT_BASELINE;
+      for(i = 0; i < n; i++)
+      {
+         const UBYTE *g = shim_font_glyph((unsigned char)s[i]);
+         for(r = 0; r < ch; r++)
+            for(b = 0; b < cw; b++)
+               if((g[r * SHIM_FONT_H / ch] >> (7 - b * SHIM_FONT_W / cw)) & 1)
+                  shim_rp_pixel(rp, x - base + r, y - 1 - (i * cw + b),
+                                (rp->DrawMode & COMPLEMENT) ? SHIM_OP_XOR
+                                                            : SHIM_OP_PEN,
+                                (UBYTE)rp->FgPen);
+      }
+      w = n * cw;
+   }
+   rp->cp_y = (WORD)(y - w);
+   return(0);
+}
 
 /* ================================================================ */
 /* graphics.library and diskfont.library                             */
