@@ -96,3 +96,10 @@ commit
 convert testpie.dat PFill angles to degrees
 
 commit
+push
+
+By default, AMPlot should not show the libraries being opened and closed. To display this information, a configuration environment variable should be set. Of course any failed opening of libraries should always be reported.
+
+commit
+
+push

@@ -2,7 +2,10 @@
  *
  * Libraries   OpenLibrary() hands out one shared, zeroed base per library
  *             the shim provides (GfxBase, IntuitionBase, ...), counted by
- *             lib_OpenCnt, and logs every request ("LIB: ..." on stderr).
+ *             lib_OpenCnt. Failures are always reported ("LIB: ..." on
+ *             stderr); successful opens and closes only if the
+ *             environment variable AMIGA_LIBTRACE is set (not "0",
+ *             "no" or "off").
  *             Any other library gives NULL, as on the Amiga, so callers'
  *             fallback paths run (MoG copes without asl.library).
  *             lib_Version is 40 (OS 3.1), or the version asked for if that
@@ -26,6 +29,8 @@
  * Wait() inside Forbid() does not break the Forbid. */
 #include <errno.h>
 #include <stdarg.h>
+#include <stdlib.h>
+#include <strings.h>
 #include <pthread.h>
 #include <unistd.h>
 #include <proto/exec.h>
@@ -722,9 +727,24 @@ static struct ShimLibrary {
 } *opened = NULL;
 static size_t nopened = 0;
 
-static void log_lib(const char *fmt, ...)
+/* Is AMIGA_LIBTRACE set to show successful opens and closes? */
+static int lib_trace(void)
+{
+   static int state = -1;
+   if(state < 0)
+   {
+      const char *env = getenv("AMIGA_LIBTRACE");
+      state = env && *env && strcmp(env, "0") &&
+              strcasecmp(env, "no") && strcasecmp(env, "off");
+   }
+   return(state);
+}
+
+/* Report on stderr: always if `failed`, otherwise only when tracing */
+static void log_lib(int failed, const char *fmt, ...)
 {
    va_list ap;
+   if(!failed && !lib_trace()) return;
    va_start(ap, fmt);
    fputs("LIB: ", stderr);
    vfprintf(stderr, fmt, ap);
@@ -779,7 +799,7 @@ struct Library *OpenLibrary(CONST_STRPTR libName, ULONG version)
 
    if(!libName)
    {
-      log_lib("OpenLibrary(NULL, %lu) -> NULL", (unsigned long)version);
+      log_lib(1, "OpenLibrary(NULL, %lu) -> NULL", (unsigned long)version);
       return(NULL);
    }
    /* "LIBS:foo.library" or "dir/foo.library" -> "foo.library" */
@@ -805,11 +825,11 @@ struct Library *OpenLibrary(CONST_STRPTR libName, ULONG version)
    pthread_mutex_unlock(&exec_lock);
 
    if(!base)
-      log_lib("OpenLibrary(\"%s\", %lu) -> NULL (%s)",
+      log_lib(1, "OpenLibrary(\"%s\", %lu) -> NULL (%s)",
               libName, (unsigned long)version,
               isknown ? "out of memory" : "not provided by the shim");
    else
-      log_lib("OpenLibrary(\"%s\", %lu) -> %p v%u%s, open count %u",
+      log_lib(0, "OpenLibrary(\"%s\", %lu) -> %p v%u%s, open count %u",
               libName, (unsigned long)version, (void *)base,
               base->lib_Version,
               version > SHIM_LIB_VERSION ? " (version faked)" : "",
@@ -824,7 +844,7 @@ void CloseLibrary(struct Library *library)
    int    over = 0;
    UWORD  cnt = 0;
 
-   if(!library) { log_lib("CloseLibrary(NULL): ignored"); return; }
+   if(!library) { log_lib(0, "CloseLibrary(NULL): ignored"); return; }
    pthread_mutex_lock(&exec_lock);
    for(i = 0; i < nopened; i++)
       if(opened[i].base == library) { name = opened[i].name; break; }
@@ -837,9 +857,9 @@ void CloseLibrary(struct Library *library)
    pthread_mutex_unlock(&exec_lock);
 
    if(!name)
-      log_lib("CloseLibrary(%p): not a library base", (void *)library);
+      log_lib(1, "CloseLibrary(%p): not a library base", (void *)library);
    else if(over)
-      log_lib("CloseLibrary(\"%s\"): closed more often than opened", name);
+      log_lib(1, "CloseLibrary(\"%s\"): closed more often than opened", name);
    else
-      log_lib("CloseLibrary(\"%s\"), open count %u", name, cnt);
+      log_lib(0, "CloseLibrary(\"%s\"), open count %u", name, cnt);
 }
