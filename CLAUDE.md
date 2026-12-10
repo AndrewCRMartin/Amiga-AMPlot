@@ -81,3 +81,8 @@ add a section to the LaTex manual titled 'Linux version'. Add information on con
 
 commit
 
+When I move the console 'window' upwards so it is behind the main AMPlot 'window', there is no way to move it back again. Fix the two 'windows' so they can't be moved. Note: I put 'windows' in quote marks to indicate that these are Amiga windows on the Amiga screen, not Linux windows.
+
+commit
+
+The fills in barcharts and pie charts are not working properly. The fill is always solid event though a patterned fill is selected from the 'Lines > Fills' menu.

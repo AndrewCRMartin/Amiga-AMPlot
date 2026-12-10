@@ -365,6 +365,106 @@ void shim_rp_rect(struct RastPort *rp, int x0, int y0, int x1, int y1,
          shim_rp_pixel(rp, x, y, op, pen);
 }
 
+/* ---------------------------------------------------------------- */
+/* Area patterns (SetAfPt): RectFill() and AreaEnd()                 */
+/* ---------------------------------------------------------------- */
+/* As on the Amiga: AreaPtSz n >= 0 is a pattern of 2^n rows of 16
+ * pixels, a 1 bit drawn in FgPen and a 0 bit left alone (JAM1), drawn in
+ * BgPen (JAM2) or, in COMPLEMENT, a 1 bit complements; INVERSVID swaps
+ * 1s and 0s. n < 0 is a multicolour pattern of 2^-n rows a bitplane, one
+ * after another, giving each pixel's pen. The pattern is aligned to the
+ * bitmap, not the window, as the blitter draws it. No pattern (AreaPtrn
+ * NULL): solid FgPen (COMPLEMENT: complemented). */
+static void fill_pixel(struct RastPort *rp, int x, int y)
+{
+   const UWORD *pat = rp->AreaPtrn;
+   int ax = x, ay = y, mode = rp->DrawMode;
+
+   if(!pat)
+   {
+      shim_rp_pixel(rp, x, y, (mode & COMPLEMENT) ? SHIM_OP_XOR : SHIM_OP_PEN,
+                    (UBYTE)rp->FgPen);
+      return;
+   }
+   if(rp->Layer)
+   {
+      ax += rp->Layer->bounds.MinX;
+      ay += rp->Layer->bounds.MinY;
+   }
+   if(rp->AreaPtSz >= 0)
+   {
+      int rows = 1 << (rp->AreaPtSz > 15 ? 15 : rp->AreaPtSz);
+      int bit  = (pat[ay & (rows - 1)] >> (15 - (ax & 15))) & 1;
+      if(mode & INVERSVID) bit = !bit;
+      if(mode & COMPLEMENT)
+      {
+         if(bit) shim_rp_pixel(rp, x, y, SHIM_OP_XOR, 0);
+      }
+      else if(bit)        shim_rp_pixel(rp, x, y, SHIM_OP_PEN, (UBYTE)rp->FgPen);
+      else if(mode & JAM2) shim_rp_pixel(rp, x, y, SHIM_OP_PEN, (UBYTE)rp->BgPen);
+   }
+   else
+   {
+      int n     = -rp->AreaPtSz > 15 ? 15 : -rp->AreaPtSz;
+      int rows  = 1 << n, row = ay & (rows - 1), b = 15 - (ax & 15);
+      int depth = rp->BitMap ? rp->BitMap->Depth : 1, p, pen = 0;
+      for(p = 0; p < depth && p < 8; p++)
+         pen |= ((pat[p * rows + row] >> b) & 1) << p;
+      if(mode & COMPLEMENT)
+      {
+         if(pen) shim_rp_pixel(rp, x, y, SHIM_OP_XOR, 0);
+      }
+      else shim_rp_pixel(rp, x, y, SHIM_OP_PEN, pen);
+   }
+}
+
+static void fill_rect(struct RastPort *rp, int x0, int y0, int x1, int y1)
+{
+   int x, y;
+   if(!rp->AreaPtrn)
+   {
+      shim_rp_rect(rp, x0, y0, x1, y1,
+                   (rp->DrawMode & COMPLEMENT) ? SHIM_OP_XOR : SHIM_OP_PEN,
+                   (UBYTE)rp->FgPen);
+      return;
+   }
+   if(x0 > x1) { x = x0; x0 = x1; x1 = x; }
+   if(y0 > y1) { y = y0; y0 = y1; y1 = y; }
+   if(rp->Layer)
+   {
+      struct Rectangle *b = &rp->Layer->bounds;
+      if(x0 < 0) x0 = 0;
+      if(y0 < 0) y0 = 0;
+      if(x1 > b->MaxX - b->MinX) x1 = b->MaxX - b->MinX;
+      if(y1 > b->MaxY - b->MinY) y1 = b->MaxY - b->MinY;
+   }
+   else if(rp->BitMap)
+   {
+      if(x0 < 0) x0 = 0;
+      if(y0 < 0) y0 = 0;
+      if(x1 >= shim_bm_width(rp->BitMap)) x1 = shim_bm_width(rp->BitMap) - 1;
+      if(y1 >= rp->BitMap->Rows) y1 = rp->BitMap->Rows - 1;
+   }
+   for(y = y0; y <= y1; y++)
+      for(x = x0; x <= x1; x++)
+         fill_pixel(rp, x, y);
+}
+
+/* An area's boundary in the pattern (AreaEnd) */
+static void fill_line(struct RastPort *rp, int x0, int y0, int x1, int y1)
+{
+   int dx = abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+   int dy = -abs(y1 - y0), sy = y0 < y1 ? 1 : -1, err = dx + dy, e2;
+   for(;;)
+   {
+      fill_pixel(rp, x0, y0);
+      if(x0 == x1 && y0 == y1) break;
+      e2 = 2 * err;
+      if(e2 >= dy) { err += dy; x0 += sx; }
+      if(e2 <= dx) { err += dx; y0 += sy; }
+   }
+}
+
 void shim_rp_line(struct RastPort *rp, int x0, int y0, int x1, int y1,
                   int op, int pen)
 {
@@ -659,11 +759,10 @@ LONG ReadPixel(struct RastPort *rp, LONG x, LONG y)
    return(rp ? shim_rp_read(rp, (int)x, (int)y) : -1);
 }
 
+/* In the area pattern, if any (SetAfPt: fill_pixel() above) */
 void RectFill(struct RastPort *rp, LONG xMin, LONG yMin, LONG xMax, LONG yMax)
 {
-   shim_rp_rect(rp, (int)xMin, (int)yMin, (int)xMax, (int)yMax,
-                (rp->DrawMode & COMPLEMENT) ? SHIM_OP_XOR : SHIM_OP_PEN,
-                (UBYTE)rp->FgPen);
+   fill_rect(rp, (int)xMin, (int)yMin, (int)xMax, (int)yMax);
 }
 
 void InitRastPort(struct RastPort *rp)
@@ -918,9 +1017,9 @@ void BltBitMapRastPort(struct BitMap *srcBitMap, LONG xSrc, LONG ySrc,
  * AreaInfo's table (an ellipse takes two: centre, then radii) and
  * AreaEnd fills them all at once, even-odd: where shapes overlap an odd
  * number of times is filled. Each polygon is closed and, as on the
- * Amiga, its boundary pixels are filled too. The fill is solid in FgPen
- * (COMPLEMENT: XOR, without the boundary); patterns and AOlPen outlines
- * are not drawn. */
+ * Amiga, its boundary pixels are filled too. The fill is in the area
+ * pattern (SetAfPt), or solid in FgPen (COMPLEMENT: XOR, without the
+ * boundary); AOlPen outlines are not drawn. */
 #define AREA_MOVE    0
 #define AREA_DRAW    1
 #define AREA_ELLIPSE 2
@@ -1072,14 +1171,14 @@ LONG AreaEnd(struct RastPort *rp)
          else
          {
             if(t[i] > start)
-               shim_rp_rect(rp, start, y, t[i] - 1, y, op, (UBYTE)rp->FgPen);
+               fill_rect(rp, start, y, t[i] - 1, y);
             start = -1;
          }
       }
    }
    free(t);
    /* The Amiga's fill covers its boundary: draw each polygon's edges
-    * too (not when complementing, which would undo them) */
+    * too, in the pattern (not when complementing, which would undo them) */
    if(op == SHIM_OP_PEN)
       for(i = 0; i < n; )
       {
@@ -1090,9 +1189,13 @@ LONG AreaEnd(struct RastPort *rp)
             for(k = i; k < j; k++)
             {
                int k2 = k + 1 < j ? k + 1 : i;
-               shim_rp_line(rp, ai->VctrTbl[2 * k], ai->VctrTbl[2 * k + 1],
-                            ai->VctrTbl[2 * k2], ai->VctrTbl[2 * k2 + 1],
-                            op, (UBYTE)rp->FgPen);
+               if(rp->AreaPtrn)
+                  fill_line(rp, ai->VctrTbl[2 * k], ai->VctrTbl[2 * k + 1],
+                            ai->VctrTbl[2 * k2], ai->VctrTbl[2 * k2 + 1]);
+               else
+                  shim_rp_line(rp, ai->VctrTbl[2 * k], ai->VctrTbl[2 * k + 1],
+                               ai->VctrTbl[2 * k2], ai->VctrTbl[2 * k2 + 1],
+                               op, (UBYTE)rp->FgPen);
             }
             i = j;
          }

@@ -541,6 +541,9 @@ DATASET *AllocDataset(int     ndata,
    10.07.92 Original
    17.07.92 Corrected writing of KEYTEXT (was just writing first keyword)
    04.08.92 Corrected pie slice eject (should be numbered from 1)
+   10.12.26 PFILL angles written in degrees, as PFILL reads them (and
+            as PSTART is written): they were written in radians, so a
+            reloaded pie chart's fills were on the wrong slices.
 */
 SaveGraph(struct FileHandle *fh)
 {
@@ -917,7 +920,8 @@ SaveGraph(struct FileHandle *fh)
       {
          for(f=filllist; f; NEXT(f))
          {
-            sprintf(buffer,"PFILL %d %f\n",f->pattern,f->angle);
+            sprintf(buffer,"PFILL %d %f\n",f->pattern,
+                    f->angle*180.0/PI);              /* 10.12.26 */
             myputs(fh, buffer);
          }
       }
