@@ -1253,6 +1253,7 @@ static void change_box(struct ShimWindow *sw, int nx, int ny, int nw,
    shim_bm_free(&tmp);
    draw_frame(sw);
    if(w->FirstGadget) RefreshGadgets(w->FirstGadget, w, NULL);
+   if(nw != ow || nh != oh) shim_console_window_size(w);
    window_mouse(sw);
    shim_gfx_dirty = 1;
    shim_native_window_size(sw);

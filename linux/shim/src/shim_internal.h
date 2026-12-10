@@ -344,6 +344,8 @@ void  shim_native_window_size(struct ShimWindow *sw);
  * window's whole size, borders included): kept to its limits and the
  * screen, then NEWSIZE (shim_intuition.c) */
 void  shim_input_size(struct ShimWindow *sw, int width, int height);
+/* A window's new size, to a console in it (shim_console.c) */
+void  shim_console_window_size(struct Window *w);
 /* The menu strip was set, cleared or an item en/disabled */
 void  shim_native_menus(struct Window *w);
 /* A gadget was drawn, added, removed or changed state */

@@ -11,7 +11,10 @@
  *   FF  clear the console;
  *   ESC [ ... and CSI ... control sequences are read and ignored.
  * Writing below the last line scrolls the text up. The console keeps its
- * characters, so it redraws them itself when it scrolls.
+ * characters, so it redraws them itself when it scrolls, and when its
+ * window is resized (shim_console_window_size()): it then has as many
+ * columns and lines as fit, keeping the text at the cursor's line and
+ * those above it (lines are not wrapped again).
  *
  * In a host-pixel window (WA_HostPixels: amiga_host.h) the window's
  * font is the Amiga's 8-pixel one, which would be tiny there, so the
@@ -32,6 +35,7 @@
 #include "shim_device.h"
 
 struct ShimConsole {
+   struct ShimConsole *next; /* all open consoles                       */
    struct Window *win;
    int   left, top;          /* inside the borders, in the window       */
    int   cols, rows;
@@ -44,6 +48,8 @@ struct ShimConsole {
 };
 
 #define CON(io) ((struct ShimConsole *)(io)->io_Unit)
+
+static struct ShimConsole *consoles = NULL;
 
 static void con_draw_row(struct ShimConsole *c, int row)
 {
@@ -132,6 +138,49 @@ static void con_write(struct ShimConsole *c, const UBYTE *p, LONG n)
    }
 }
 
+/* The window's size changed: a grid that fits its inside, with the old
+ * one's text, its bottom line the cursor's (or as low as it was) */
+static void con_fit(struct ShimConsole *c)
+{
+   struct Window *w = c->win;
+   int iw = w->Width  - w->BorderLeft - w->BorderRight;
+   int ih = w->Height - w->BorderTop  - w->BorderBottom;
+   int cols = iw / c->cw, rows = ih / c->ch, r, n, drop;
+   char *text;
+
+   if(cols < 1) cols = 1;
+   if(rows < 1) rows = 1;
+   if(cols != c->cols || rows != c->rows)
+   {
+      if(!(text = malloc((size_t)rows * cols))) return;
+      memset(text, ' ', (size_t)rows * cols);
+      drop = c->row - (rows - 1);              /* lines lost at the top  */
+      if(drop < 0) drop = 0;
+      n = cols < c->cols ? cols : c->cols;
+      for(r = drop; r < c->rows && r - drop < rows; r++)
+         memcpy(text + (size_t)(r - drop) * cols,
+                c->text + (size_t)r * c->cols, (size_t)n);
+      free(c->text);
+      c->text = text;
+      c->row -= drop;
+      c->cols = cols;
+      c->rows = rows;
+      if(c->col > cols) c->col = cols;
+   }
+   SetDrMd(w->RPort, JAM2);
+   SetAPen(w->RPort, 0);
+   if(iw > 0 && ih > 0)
+      RectFill(w->RPort, c->left, c->top, c->left + iw - 1, c->top + ih - 1);
+   for(r = 0; r < c->rows; r++) con_draw_row(c, r);
+}
+
+void shim_console_window_size(struct Window *w)
+{
+   struct ShimConsole *c;
+   for(c = consoles; c; c = c->next)
+      if(c->win == w) con_fit(c);
+}
+
 static BYTE con_open(ULONG unit, struct IORequest *io, ULONG flags)
 {
    struct IOStdReq    *std = (struct IOStdReq *)io;
@@ -180,14 +229,18 @@ static BYTE con_open(ULONG unit, struct IORequest *io, ULONG flags)
       return(IOERR_OPENFAIL);
    }
    memset(c->text, ' ', (size_t)c->rows * c->cols);
+   c->next  = consoles;
+   consoles = c;
    io->io_Unit = (struct Unit *)c;
    return(0);
 }
 
 static void con_close(struct IORequest *io)
 {
-   struct ShimConsole *c = CON(io);
+   struct ShimConsole *c = CON(io), **pp;
    if(!c) return;
+   for(pp = &consoles; *pp; pp = &(*pp)->next)
+      if(*pp == c) { *pp = c->next; break; }
    if(c->font)
    {
       if(c->win->RPort->Font == c->font)

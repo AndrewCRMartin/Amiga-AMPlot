@@ -45,9 +45,11 @@
  *                       "dumpdialog <file.png>" writes the open message
  *                       box or file chooser;
  *                       "dumpmenu <Menu>[/<Item>] <file.png>" writes
- *                       what a menu's items show; "size <w> <h>"
- *                       resizes the first window (as the user would)
- *                       to a picture area of w x h host pixels;
+ *                       what a menu's items show; "size <w> <h>
+ *                       [<title>]" resizes the first window, or the
+ *                       one whose title has that text in it (as the
+ *                       user would), to a picture area of w x h host
+ *                       pixels;
  *                       "dump" writes all
  *                       the windows at their places on the screen, at
  *                       the picture scale, as PNG if the name ends in
@@ -106,6 +108,7 @@ struct NWin {
    int                shown;            /* the area's size was set      */
    int                want_w, want_h;   /* the area's size, host px     */
    guint              size_idle;        /* applying want_w x want_h     */
+   int                user_size;        /* in apply_size(): the user's  */
    int                gadgets_dirty;
    int                syncing;          /* setting widgets: no signals  */
    struct NGad       *gads;
@@ -532,9 +535,11 @@ static gboolean apply_size(gpointer data)
    struct NWin   *n = data;
    struct Window *w = &n->sw->window;
    n->size_idle = 0;
+   n->user_size = 1;
    shim_input_size(n->sw,
                    n->want_w / n->sx + w->BorderLeft + w->BorderRight,
                    n->want_h / n->sy + w->BorderTop + w->BorderBottom);
+   n->user_size = 0;
    return(G_SOURCE_REMOVE);
 }
 
@@ -609,7 +614,8 @@ void shim_native_window_size(struct ShimWindow *sw)
    }
    if(!n->resizable)
       gtk_widget_set_size_request(n->area, iw * n->sx, ih * n->sy);
-   else if(n->shown && (n->want_w / n->sx != iw || n->want_h / n->sy != ih))
+   else if(n->shown && !n->user_size &&
+           (n->want_w / n->sx != iw || n->want_h / n->sy != ih))
    {
       /* not the user's size (the program's, or a limit) */
       int tw, th;
@@ -617,7 +623,8 @@ void shim_native_window_size(struct ShimWindow *sw)
       gtk_window_resize(GTK_WINDOW(n->top), tw + iw * n->sx - n->want_w,
                         th + ih * n->sy - n->want_h);
    }
-   if(n != root) place(n);
+   /* where the user has a window, it stays */
+   if(n != root && !n->user_size) place(n);
    n->gadgets_dirty = 1;
    compose(n);
 }
@@ -2460,16 +2467,29 @@ static void script_step(BOOL idle)
       if(!strcmp(cmd, "quit")) exit(atoi(arg));
       if(!strcmp(cmd, "size"))
       {
-         int sw = 0, sh = 0, tw, th;
+         int sw = 0, sh = 0, tw, th, used = 0;
+         struct NWin *t = root;
          GtkAllocation a;
-         if(!root || sscanf(arg, "%d %d", &sw, &sh) != 2)
+         if(!root || sscanf(arg, "%d %d%n", &sw, &sh, &used) != 2)
          {
             script_fail("bad size", line);
             continue;
          }
-         gtk_widget_get_allocation(root->area, &a);
-         gtk_window_get_size(GTK_WINDOW(root->top), &tw, &th);
-         gtk_window_resize(GTK_WINDOW(root->top), tw + sw - a.width,
+         arg += used;
+         while(*arg == ' ' || *arg == '\t') arg++;
+         if(*arg)
+            for(t = windows; t; t = t->next)
+               if(t->sw->window.Title &&
+                  strstr((const char *)t->sw->window.Title, arg))
+                  break;
+         if(!t)
+         {
+            script_fail("no such window", line);
+            continue;
+         }
+         gtk_widget_get_allocation(t->area, &a);
+         gtk_window_get_size(GTK_WINDOW(t->top), &tw, &th);
+         gtk_window_resize(GTK_WINDOW(t->top), tw + sw - a.width,
                            th + sh - a.height);
          continue;
       }

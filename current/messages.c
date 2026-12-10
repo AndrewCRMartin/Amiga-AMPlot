@@ -80,6 +80,8 @@ static struct IOStdReq  *ConMsg        = NULL;  /* I/O request block       */
             behind the main window, it could not be got back (the
             Linux version's windows have no depth gadgets).
    10.12.26 On Linux, drawn in the desktop's pixels, as the main window
+   10.12.26 On Linux, it can be resized (the console then shows as many
+            columns and lines as fit), down to half its first size
 */
 CreateMessageWindow(struct Screen   *scrn,
                     char            *title,
@@ -108,6 +110,10 @@ CreateMessageWindow(struct Screen   *scrn,
 #ifdef __linux__
    /* Stop us from dragging the window (10.12.26) */
    nw->Flags &= ~WFLG_DRAGBAR;
+   /* It can be resized (10.12.26) */
+   nw->Flags     |= WFLG_SIZEGADGET;
+   nw->MinWidth   = width  / 2;
+   nw->MinHeight  = height / 2;
 #endif
    
    /* Open the window               */

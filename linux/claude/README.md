@@ -106,3 +106,15 @@ By default, AMPlot should not show the libraries being opened and closed. To dis
 commit
 
 push
+
+
+
+TODO:
+
+'Project > Set Pens' - the pen thickness isn't working on screen
+
+'Project > Screen Palette' - the colour range should be 0-255 for Linux rather than 0-16. Implement a proper palette selector rather than only being able to put in the numbers. Also in 'Project > Set Pens' - allow coloured lines using the same palette selector.
+
+Modify the PostScript and DR2D plotting code to use the actual colours specified for pens.
+
+

@@ -436,7 +436,8 @@ OpenLibraries(void)
    17.07.92 Added OffMenu() for DR2D if no iffparse.library
    22.07.92 Added setting of display.shanghai if public screen opened
    10.12.26 Linux: sizes in the desktop's pixels (display.ppt). Main
-            window can be resized; smaller message window
+            window can be resized; smaller message window (a third of
+            the width), which can be resized
 */
 OpenDisplay(void)
 {
@@ -590,9 +591,10 @@ OpenDisplay(void)
       RemoveMessageWindow();
 #else
 #ifdef __linux__
-   /* 10.12.26 in desktop pixels; smaller */
+   /* 10.12.26 in desktop pixels; smaller: a third of the main window's
+      width */
    if(CreateMessageWindow(MyScreen,"AMPlot2: Messages","AMPlot.con",
-                          0,ConTop,display.WXSize,MsgHeight))
+                          0,ConTop,display.WXSize/3,MsgHeight))
       RemoveMessageWindow();
 #else
    if(CreateMessageWindow(MyScreen,"AMPlot2: Messages","AMPlot.con",
