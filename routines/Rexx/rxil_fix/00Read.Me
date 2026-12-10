@@ -1,0 +1,15 @@
+
+   This directory contains fixes to the rxil library (Fish #299).
+   
+   Check_port.c      contains a fix to memory allocation.
+   handle_return.c   contains a change to RxilHandleReturn() which
+                     now has a new parameter and has a return value.
+                     Changed call to AutoRequest() to use MyAutoRequest().
+   rxil.h            Reflects changes to RxilHandleReturn() and 
+                     has prototypes for rxil_shell.c routines.
+   init.c            Changed unique_name() to match CBM suggested standard.
+
+
+   Check_port.c      Changed parse_inplace() to use both ' and " as string 
+                     delimiters. Balancing must be done by the ARexx
+                     programmer!

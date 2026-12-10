@@ -1,0 +1,122 @@
+   svdfit(x,y,sig,ndata,a,ma,u,v,w,mp,np,chisq)
+   Input:   float    *x       X data
+                     *y       Y data
+                     *sig     Standard deviations (1.0 if unknown)
+                              = (float *)malloc(MAXPOINTS * sizeof(float));
+            int      ndata    Number of data points
+                     ma       Polynomial degree
+                     mp       Max number of points (MAXPOINTS)
+                     np       Max polynomial degree (MAXPOLY)
+   Output:  float    *a       Array of multipliers for powers of x
+                              = (float *)malloc(MAXPOLY * sizeof(float));
+            float    *chisq   Returned Chi^2
+            float    **u      U matrix
+                              = (float **)malloc(MAXPOINTS * sizeof(float *));
+                              for(j=0;j<MAXPOINTS;j++)
+                                 u[j]=(float *)malloc(MAXPOLY*sizeof(float));
+                     **v      V matrix
+                              = (float **)malloc(MAXPOLY * sizeof(float *));
+                              for(j=0;j<MAXPOLY;j++)
+                                 v[j]=(float *)malloc(MAXPOLY*sizeof(float));
+                     *w       W array
+                              = (float *)malloc(MAXPOLY * sizeof(float));
+
+   Performs linear regression of polynomials by Singular Value Decomposition
+
+****************************************************************************
+   funcs(x,p,np)
+   Input:   float    x        Value of x
+            int      np       Polynomial degree
+   Output:  float    *p       Array of returned values
+   
+   Sets up an array p for the function over np polynomial degrees
+   The function is y = a + bx + cx^2 + dx^3 + ... 
+   so p contains 1,x,x^2,x^3,...
+   This routine may be changed to evaluate different functions
+
+   expand(p,a,n,z)
+   Input:   float    *p       Array of polynomial functions from funcs()
+                     *a       Array of multipliers from svdfit()
+            int      n        Polynomial degree
+   Output:           *z       Returned estimate for y from evaluating the function
+   
+   Expands the function defined by the array of values in p
+****************************************************************************
+   medfit(X,Y,ndata,a,b,abdev)
+   Input:   float    *X          X data
+                     *Y          Y data
+            int      ndata       Number of data points
+   Input:   float    *a          Parameter a
+                     *b          Parameter b
+                     *abdev      Mean absolute deviation in y
+                     
+   Fits y = a+bx by the criterion of least absolute deviations.
+   X and Y are input data of length ndata.
+   Parimeters a and b are output with abdev, the mean absolute
+   deviation (in y) of the input points from the fitted line.
+   Communicates with rofunc() via global variables.
+****************************************************************************
+   float rofunc(b)
+   Input:   float    b           Parameter b
+   
+   Evaluates the rhs of the equation:
+   $$ 0=\sum_{i=1}^N x_i mbox{sgn}(y_i - a - bx_i) $$
+   Communicates with medfit() via global variables.
+****************************************************************************
+   float sign(a,b)
+   Input:   float    a,b
+   
+   Returns the absolute value of a with the sign of b.
+****************************************************************************
+   sort(n,arrin)
+   Input:   int      n           Length of the array
+   I/O:     float    *arrin      Array to be sorted
+   
+   Sorts array arrin of length n by Heapsort.
+****************************************************************************
+   float trueangle(opp,adg)
+   Input:      float  opp           Opposite length
+               float  adj           Adjacent length
+   Returns:    float                The true angle between 0 and 2PI
+   
+   This routine returns the true angle give opp and adj, taking account of
+   positive and negative distances
+****************************************************************************
+   CheckForLog(arr,n)
+   Inputs:  float    *arr     Pointer to the start of a float array
+            int      n        Number of items in the array.
+   Returns: int               1: All items in the array are > 0.0;
+                              0: An item was found <= 0.0
+   This routine checks an array for zero or negative values, so you won't
+   crash when taking logs.
+****************************************************************************
+   float alog(x)
+   Inputs:  float    x        A floating point value
+   Returns: float             The alog() (base 10) of the input value
+                              
+   This routine calculates and anti-log to base 10
+****************************************************************************
+   smooft(y,n,pts)
+   Input:   float    pts      Smoothing factor
+            int      n        Length of array
+   I/O:     float    *y       Y values
+   Returns:                   1: OK
+                              0: A problem
+
+   Smooths an array y[] of length n by performing an FFT, filtering out high
+   frequencies and performing the inverse FFT. The smoothing window has
+   full width of order pts neighbouring points, a user supplied value.
+   y[] is modified.
+
+****************************************************************************
+   indexf(n,arrin,indx)
+   Input:  n      int      Number of elements in array
+           arrin  *float   Array to be indexed
+   Output: indx   *int     Index array
+
+   This routine uses a heapsort to index a floating point array
+   such that arrin[indx[j]] is in ascending order with j.
+   It is modified from the FORTRAN version in 'Numerical Recipes'
+   Page 233. This version correctly sorts from array element 0
+   as opposed to 1 in the FORTRAN version.
+****************************************************************************

@@ -1,0 +1,6 @@
+FROM LIB:c.o+test.o+LIB:rexxglue.o
+TO  test
+LIB LIB:lcm.lib
+    LIB:lc.lib LIB:amiga.lib /rxil.lib m:amlib.lib m:amihelp.lib
+ADDSYM
+

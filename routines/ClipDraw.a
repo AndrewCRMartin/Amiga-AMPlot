@@ -1,0 +1,394 @@
+****************************************************************************
+*
+*  Program:    
+*  File:       ClipDraw.a
+*  
+*  Version:    V1.1
+*  Date:       15.02.91
+*  Function:   Clips a line to fit within a box
+*  
+*  Copyright:  SciTech Software 1991
+*  Author:     Andrew C. R. Martin
+*  Address:    SciTech Software
+*              23, Stag Leys,
+*              Ashtead,
+*              Surrey,
+*              KT21 2TD.
+*  Phone:      +44 (0372) 275775
+*  EMail:      UUCP: cbmuk!cbmuka!scitec!amartin
+*              JANET: andrew@uk.ac.ox.biop
+*              
+*  Adapted from Clip() routine by Mike Nelson in AUI Jan 1991, p38--40
+*              
+****************************************************************************
+*
+*  This program is not in the public domain, but it may be freely copied
+*  and distributed for no charge providing this header is included.
+*  The code may be modified as required, but any modifications must be
+*  documented so that the person responsible can be identified. If someone
+*  else breaks this code, I don't want to be blamed for code that does not
+*  work! The code may not be sold commercially without prior permission from
+*  the author, although it may be given away free with commercial products,
+*  providing it is made clear that this program is free and that the source
+*  code is provided with the program.
+*
+****************************************************************************
+*
+*  Description:
+*  ============
+*  ClipDraw() implements Cohen-Sutherland line clipping and draws a line
+*  to fit within the clipping limits.
+*
+*  Note: There is a bug in Lattice C V5.10a, making > of ints unreliable,
+*  #define LATTICE_BUG to use a float comparison in Quadrant() and 
+*  compile with FPU support.
+*
+****************************************************************************
+*
+*  Usage:
+*  ======
+*  ClipDraw(rp,x1,y1,x2,y2,left,up,right,down)
+*  Input:   struct   RastPort *rp         Rastport into which to draw.
+*           int               x1,y1,x2,y2 Line to draw.
+*           int               left,up,    Clip box limits
+*                             right,down
+*****************************************************************************
+*
+*  Revision History:
+*  =================
+*  V1.1 14.02.91
+*  Assembler version---optimised by hand from the OMD listing of the C
+*  version
+****************************************************************************/
+
+            include "intuition/intuition.i"
+
+*           #define  SPECIAL 255
+
+SPECIAL     EQU   $FF
+
+            CSECT text
+            XDEF _ClipDraw
+
+            XREF _GfxBase
+            XREF _LVOMove
+            XREF _LVODraw
+
+*************************************************
+* ClipDraw(rp,x0,y0,x1,y1,left,up,right,down)   *
+* struct   RastPort    *rp;                     *
+* register SHORT       x0,y0,x1,y1,             *
+*                      left,up,right,down;      *
+*************************************************
+
+_ClipDraw   MOVE.L      A7,A0                ;Save current stack in A0
+            MOVEM.L     D2-D7/A3,-(A7)       ;Save D2-D7 and A3 on processor stack
+* Get parameters from local stack 
+            MOVEA.L     $0004(A0),A3         ;rp
+            MOVE.L      $0008(A0),D7         ;x0
+            MOVE.L      $000C(A0),D6         ;y0
+            MOVE.L      $0010(A0),D5         ;x1
+            MOVE.L      $0014(A0),D4         ;y1
+
+* Make copies of the input line coordinates
+*           CLP_LineX1 = x1temp = x1;
+            MOVE.W      D5,x1temp
+            MOVE.W      D5,CLP_LineX1
+
+*           CLP_LineY1 = y1temp = y1;
+            MOVE.W      D4,y1temp
+            MOVE.W      D4,CLP_LineY1
+
+*           CLP_LineX0 = x0temp = x0;   
+            MOVE.W      D7,x0temp
+            MOVE.W      D7,CLP_LineX0
+
+*           CLP_LineY0 = y0temp = y0;
+            MOVE.W      D6,y0temp
+            MOVE.W      D6,CLP_LineY0
+
+*  Find the quadrants for the ends of the lines.
+*  We don't bother with all the stack pushing crap...
+*           CLP_CodeP1 = Quadrant(CLP_LineX0,CLP_LineY0,left,up,right,down);
+            MOVE.W      CLP_LineX0,D1
+            MOVE.W      CLP_LineY0,D2
+            BSR.W       Quadrant             ; Returns its value in D0
+            MOVE.B      D0,CLP_CodeP1
+
+*           CLP_CodeP2 = Quadrant(CLP_LineX1,CLP_LineY1,left,up,right,down);
+            MOVE.W      CLP_LineX1,D1
+            MOVE.W      CLP_LineY1,D2
+            BSR.W       Quadrant             ; Returns its value in D0
+            MOVE.B      D0,CLP_CodeP2
+
+* If one of these was set, then we need to do some clipping
+*           if(CLP_CodeP1||CLP_CodeP2)       ; CLP_CodeP2 already moved into D0
+            BNE.B     DoClipping
+            TST.B     CLP_CodeP1
+            BEQ.W     NoClipping
+
+* If we've got to do some clipping
+*           if(CLP_CodeP1 & CLP_CodeP2) If both in same quadrant, we can ignore it
+DoClipping: MOVE.B    CLP_CodeP1,D0
+            MOVE.B    CLP_CodeP2,D1
+            AND.B     D0,D1
+            TST.B     D1
+            BEQ.B     NotInSame
+
+*           return(1);
+            MOVEQ     #01,D0
+            BRA.W     GetOut
+
+* They're not in the same quadrant, we need to do some work
+*           if(!CLP_CodeP2)               See if this end is in the window
+NotInSame:  MOVE.B    CLP_CodeP2,D0
+            BNE.B     P2Set
+*           x1 = CLP_LineX1;
+            MOVE.W    CLP_LineX1,D5
+*           y1 = CLP_LineY1;
+            MOVE.W    CLP_LineY1,D4
+            BRA.B       P2NotSet
+*           else                          It wasn't, so we must clip it
+*           CLP_NewCodeP1 = CLP_CodeP1;
+P2Set:      MOVE.B    CLP_CodeP1,CLP_NewCodeP1
+*           CLP_NewCodeP2 = CLP_CodeP2;
+            MOVE.B    CLP_CodeP2,CLP_NewCodeP2
+
+*  Clip the edge.
+*  We don't bother with all the stack pushing crap...
+*           ClipEdge(left,up,right,down);
+            BSR.W     ClipEdge
+
+*           if(CLP_NewCodeP1 == SPECIAL)  Special case error condition
+            MOVEQ     #00,D0
+            MOVE.B    CLP_NewCodeP1,D0
+            MOVEQ     #00,D1
+            NOT.B     D1
+            CMP.L     D1,D0
+            BNE.B     NotSpecial
+*           return(1);
+            MOVEQ     #01,D0
+            BRA.W     GetOut
+*           else                          Keep these clipped points
+*           x1 = CLP_LineX0;
+NotSpecial: MOVE.W    CLP_LineX0,D5
+*           y1 = CLP_LineY0;
+            MOVE.W    CLP_LineY0,D4
+
+* Sort out the other point, swapping the coordinates round
+*           CLP_LineX1 = x0temp;
+P2NotSet:   MOVE.W    x0temp,CLP_LineX1
+*           CLP_LineX0 = x1temp;
+            MOVE.W    x1temp,CLP_LineX0
+*           CLP_LineY1 = y0temp;
+            MOVE.W    y0temp,CLP_LineY1
+*           CLP_LineY0 = y1temp;
+            MOVE.W    y1temp,CLP_LineY0
+*           CLP_NewCodeP1 = CLP_CodeP2;
+            MOVE.B    CLP_CodeP2,CLP_NewCodeP1
+*           CLP_NewCodeP2 = CLP_CodeP1;
+            MOVE.B    CLP_CodeP1,CLP_NewCodeP2
+*           if(!CLP_NewCodeP2)            See if this end is in the window
+*                                         We've just moved CLP_NewCodeP2,
+*                                         so just test
+            BNE.B     P2Set2
+*           x0 = CLP_LineX1;
+            MOVE.W    CLP_LineX1,D7
+*           y0 = CLP_LineY1;
+            MOVE.W    CLP_LineY1,D6
+*           else                          It wasn't, so we must clip it
+            BRA.B     NoClipping
+
+*  Clip the edge.
+*  We don't bother with all the stack pushing crap...
+*           ClipEdge(left,up,right,down);
+P2Set2:
+            BSR.W     ClipEdge
+*           x0 = CLP_LineX0;
+            MOVE.W    CLP_LineX0,D7
+*           y0 = CLP_LineY0;
+            MOVE.W    CLP_LineY0,D6
+
+* O.K, we should now have our required coordinates,
+* so we can draw the line
+*           Move(rp,x0,y0);
+NoClipping: MOVE.L    D7,D0
+            EXT.L     D0
+            MOVE.L    D6,D1
+            EXT.L     D1
+            MOVEA.L    A3,A1
+            MOVE.L   _GfxBase,A6
+            JSR       _LVOMove(A6)
+*           Draw(rp,x1,y1);
+            MOVE.L    D5,D0
+            EXT.L     D0
+            MOVE.L    D4,D1
+            EXT.L     D1
+            MOVEA.L    A3,A1
+            JSR       _LVODraw(A6)
+
+*           return(0);
+            MOVEQ     #00,D0
+GetOut:     MOVEM.L   (A7)+,D2-D7/A3         ; Restore the registers
+            RTS
+
+
+
+****************************************************************************
+* BYTE Quadrant(x,y,left,up,right,down)
+* register SHORT x,y,
+*                left,up,right,down;
+****************************************************************************
+*           UBYTE code = 0;
+Quadrant:   MOVEQ     #00,D0
+*           if(x<left)  code |= 1;
+            CMP.L     $0018(A0),D1
+            BGE.B     Quad1
+            BSET      #$0000,D0
+            
+*           if(x>right) code |= 2;
+Quad1:      CMP.L     $0020(A0),D1
+            BLE.B     Quad2
+            BSET      #$0001,D0
+            
+*           if(y>down)  code |= 4;
+Quad2:      CMP.L     $0024(A0),D2
+            BLE.B     Quad3
+            BSET      #$0002,D0
+            
+*           if(y<up)    code |= 8;
+Quad3:      CMP.L     $001C(A0),D2
+            BGE.B     Quad4
+            BSET      #$0003,D0
+            
+Quad4:      RTS
+
+****************************************************************************
+* ClipEdge(left,up,right,down)
+* register SHORT left,up,right,down;
+****************************************************************************
+*           flag = 0;                  Store this in D3
+ClipEdge:   CLR.L    D3
+*           LineCentreX = (CLP_LineX0 + CLP_LineX1) >> 1;    divide by 2
+            MOVE.W    CLP_LineX0,D0
+            MOVE.W    CLP_LineX1,D1
+            ADD.W     D1,D0
+            ASR.W     #01,D0
+            MOVE.W    D0,LineCentreX
+            
+*           LineCentreY = (CLP_LineY0 + CLP_LineY1) >> 1;    divide by 2
+            MOVE.W    CLP_LineY0,D0
+            MOVE.W    CLP_LineY1,D1
+            ADD.W     D1,D0
+            ASR.W     #01,D0
+            MOVE.W    D0,LineCentreY
+
+*           while(!flag)
+Repeat:     TST.B     D3
+            BNE.W     FlagSet
+            
+* Check quadrant for middle of line */
+*           code = Quadrant(LineCentreX,LineCentreY,left,up,right,down);
+            MOVE.W LineCentreX,D1
+            MOVE.W LineCentreY,D2
+            BSR.W  Quadrant            ;Ends up with code in D0
+            MOVE.B D0,D2               ;Save it for testing special case
+
+*           if(!(code & CLP_NewCodeP2))      Are these in different quads?
+            MOVE.B    CLP_NewCodeP2,D1
+            AND.B     D0,D1
+            TST.B     D1
+            BNE.B     CodeSet
+            
+*           CLP_LineX0 = LineCentreX;        Move point 0 to the midpoint
+            MOVE.W    LineCentreX,CLP_LineX0
+            
+*           CLP_LineY0 = LineCentreY;
+            MOVE.W    LineCentreY,CLP_LineY0
+            BRA.B     CodeNotSet
+            
+*           else
+*           CLP_LineX1 = LineCentreX;        Move point 1 to the midpoint
+CodeSet:    MOVE.W    LineCentreX,CLP_LineX1
+
+*           CLP_LineY1 = LineCentreY;
+            MOVE.W    LineCentreY,CLP_LineY1
+
+* Recalculate the midpoint
+*           LineCentreX = (CLP_LineX0 + CLP_LineX1) >> 1;    divide by 2
+CodeNotSet: MOVE.W    CLP_LineX0,D0
+            MOVE.W    CLP_LineX1,D1
+            ADD.W     D1,D0
+            ASR.W     #01,D0
+            MOVE.W    D0,LineCentreX
+            
+*           LineCentreY = (CLP_LineY0 + CLP_LineY1) >> 1;    divide by 2
+            MOVE.W    CLP_LineY0,D0
+            MOVE.W    CLP_LineY1,D1
+            ADD.W     D1,D0
+            ASR.W     #01,D0
+            MOVE.W    D0,LineCentreY
+            
+* Check if we've finished
+*           if((LineCentreX == CLP_LineX0)&&(LineCentreY == CLP_LineY0)) flag = 1;
+            MOVE.W    LineCentreX,D0
+            MOVE.W    CLP_LineX0,D1
+            CMP.W     D1,D0
+            BNE.B     NotDone1
+            MOVE.W    LineCentreY,D0
+            MOVE.W    CLP_LineY0,D1
+            CMP.W     D1,D0
+            BNE.B     NotDone1
+            MOVEQ     #01,D3
+            
+*           if((LineCentreX == CLP_LineX1)&&(LineCentreY == CLP_LineY1)) flag = 1;
+NotDone1:   MOVE.W    LineCentreX,D0
+            MOVE.W    CLP_LineX1,D1
+            CMP.W     D1,D0
+            BNE.B     NotDone2
+            MOVE.W    LineCentreY,D0
+            MOVE.W    CLP_LineY1,D1
+            CMP.W     D1,D0
+            BNE.B     NotDone2
+            MOVEQ     #01,D3
+
+* Check for the special case
+*           if((code & CLP_NewCodeP1)&&(code & CLP_NewCodeP2))
+NotDone2:   MOVE.B    CLP_NewCodeP1,D0
+            AND.B     D2,D0
+            TST.B     D0
+            BEQ.W     Repeat
+            MOVE.B    CLP_NewCodeP2,D0
+            AND.B     D2,D0
+            TST.B     D0
+            BEQ.W     Repeat
+            
+*           flag = 1;
+            MOVEQ     #01,D3
+*           CLP_NewCodeP1 = SPECIAL;
+
+            MOVE.B    #$FF,CLP_NewCodeP1
+
+*  End of while loop
+            BRA.W     Repeat
+FlagSet:    RTS
+
+*********************************************************************************
+
+                  CSECT data,1,,0,4
+x1temp:           DC.W 00,00,00,00
+x0temp:           DC.W 00,00,00,00
+y1temp:           DC.W 00,00,00,00
+y0temp:           DC.W 00,00,00,00
+CLP_LineX0:       DC.W 00,00,00,00
+CLP_LineY0:       DC.W 00,00,00,00
+CLP_LineX1:       DC.W 00,00,00,00
+CLP_LineY1:       DC.W 00,00,00,00
+LineCentreX:      DC.W 00,00,00,00
+LineCentreY:      DC.W 00,00,00,00
+CLP_CodeP1:       DC.B 00,00,00,00
+CLP_CodeP2:       DC.B 00,00,00,00
+CLP_NewCodeP1:    DC.B 00,00,00,00
+CLP_NewCodeP2:    DC.B 00,00,00,00
+
+            END

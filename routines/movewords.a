@@ -1,0 +1,28 @@
+* This routine from ILBM2C (Fish 173)
+* P.D. by Tim Kemp, P.O. 23101, Columbus, OH 43223
+*
+****************************************************************************
+*  movewords(a,b,n)
+*  
+*  Inputs:  UWORD *a                   Pointer to a block of UWORD's
+*           int   n                    Number of words to move
+*  Output:  UWORD *b                   Pointer to a memory area
+*        
+*  Moves a block of unsigned long words from one memory area to another
+*  using an assembler routine for speed
+****************************************************************************
+            CSECT text
+            XDEF    _movewords
+
+_movewords  move.l  4(a7),a0
+            move.l  8(a7),a1
+            move.l  12(a7),d0
+            bra.s   mwend
+mwtop       swap    d0
+mwmid       move    (a0)+,(a1)+
+mwend       dbra    d0,mwmid
+            swap    d0
+            dbra    d0,mwtop
+            rts
+            
+            end

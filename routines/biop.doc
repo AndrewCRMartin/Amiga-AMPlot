@@ -1,0 +1,161 @@
+   ReadPDB(fp,pdb,natom) - This subroutine will read a .PDB file
+   Input:   FILE     *fp      A pointer to type FILE in which the
+                              .PDB file is stored.
+            PDB      *pdb     A pointer to the first allocated item of
+                              the PDB linked list
+   Output:  int      *natom   Number of atoms read.
+
+   ReadPDB(fp,pdb,natom) - This subroutine will read a .PDB file
+   of any size and form a linked list of the protein structure.
+   This list is contained in a linked set of structures of type
+   pdb_entry. The strucure is set up by including the file
+   "pdb.h". For details of the structure, see this file.
+
+   To free the space created by this routine, call unlink_pdb(pdb).
+
+   The parameters passed to the subroutine are:
+   fp    - A pointer to type FILE in which the .PDB file is stored.
+   pdb   - A pointer to type PDB.
+   natom - A pointer to type integer in which the number of atoms
+           found is stored.
+
+   To define a structure list in which to store the protein, the
+   user need only include the file "pdb.h", declare a pointer to a
+   structure of type PDB using the statement:
+       PDB *mypdb;
+   and allocate space for the structure using the macro:
+       init_pdb(mypdb);
+
+NOTE:  Although some of the fields are represented by a single character,
+       they are still stored in character arrays.
+
+BUGS:  The subroutine cannot read files with Fortran carriage control!
+       It just sits there and page faults like crazy.
+****************************************************************************
+   IndexPDB(pdb,natom,indx)
+   Input:    PDB   *pdb        Pointer to the start of a PDB linked list.
+             int   natom       Number of atoms in the PDB linked list.
+   Output:   PDB   **indx      An array of pointers to the PDB records.
+
+   IndexPDB() creates an array of pointers to each PDB record in a linked
+   list. This allows random access to atoms without having to step through
+   the PDB linked list.
+   The calling code must define indx as:    PDB **indx;
+   and allocate space for the index with:   init_index(indx,natoms);
+   
+   pdb.h must be included before using this routine.
+
+****************************************************************************
+   float angle(xi,yi,zi,xj,yj,zj,xk,yk,zk)
+   Input:   float    xi,yi,zi    Input coordinates
+                     xj,yj,zj
+                     xk,yk,zk
+   Returns: float                The angle between the 3 atoms
+
+****************************************************************************
+   float phi(xi,yi,zi,xj,yj,zj,xk,yk,zk,xl,yl,zl)
+   Input:   float    xi,yi,zi    Input coordinates
+                     xj,yj,zj
+                     xk,yk,zk
+                     xl,yl,zl
+   Returns: float                The torsion angle between the 4 atoms
+
+****************************************************************************
+   matfit(x1,x2,rm,n,iw,wt1)
+   Input:   COOR  *x1         First array of coordinates
+            COOR  *x2         Second array of coordinates
+            int   n           Number of coordinates
+            int   iw          1: Use weights array
+                              0: Ignore weights array
+            int   flag        1: Issue internal messages
+                              0: Don't give internal messages
+            int   column      1: Output a column-wise matrix (often used
+                                 by FORTRAN)
+                              0: Output a standard row-wise matrix.
+   Output:  float rm[3][3]    Returned rotation matrix
+
+   Passed two coordinate arrays both centred around the origin and,
+   optionally, an array of weights, returns a rotation matrix.
+
+   Include fit.h before using
+****************************************************************************
+   ReadCSSR(fp,cssr,natom,name,title)
+   Input:   FILE     *fp      A pointer to type FILE in which the
+                              CSSR file is stored.
+            CSSR     *cssr    A pointer to the first allocated item of
+                              the CSSR linked list
+   Output:  int      *natom   Number of atoms read.
+            char     *name    The molecule's name.
+            char     *title   Title on the molecule.
+   This subroutine will read a CSSR file of any size and form a linked list
+   of the structure.
+   This list is contained in a linked set of structures of type cssr_entry. 
+   The strucure is set up by including the file "cssr.h". For details of 
+   the structure, see this file.
+
+   To define a structure list in which to store the protein, the
+   user need only include the file "cssr.h", declare a pointer to a
+   structure of type CSSR using the statement:
+       CSSR *mycssr;
+   and allocate space for the structure using the macro:
+       init_cssr(mycssr);
+   Include cssr.h before using.
+
+****************************************************************************
+   ReadCSSRasPDB(fp,cssr,natom)
+   Input:   FILE     *fp      A pointer to type FILE in which the
+                              CSSR file is stored.
+            PDB      *pdb     A pointer to the first allocated item of
+                              the PDB linked list
+   Output:  int      *natom   Number of atoms read.
+   As ReadCSSR(), but reads the structure into a PDB type linked list.
+   Atom connection information is ignored, and charges are placed into the
+   B-val column.
+   Include pdb.h before using.
+
+****************************************************************************
+   NormaliseCSSR(cssr,cell,alpha,beta,gamma)
+   I/O:     CSSR     *cssr    Pointer to CSSR linked list
+   Input:   float    cell[3]  Unit cell dimensions
+                     alpha    Unit cell angles
+                     beta
+                     gamma
+   Given the unit cell dimensions, converts CSSR to orthonormal coordinates.
+   Include cssr.h before using.
+
+****************************************************************************
+   NormalisePDB(pdb,cell,alpha,beta,gamma)
+   I/O:     PDB      *pdb     Pointer to PDB linked list
+   Input:   float    cell[3]  Unit cell dimensions
+                     alpha    Unit cell angles
+                     beta
+                     gamma
+   Given the unit cell dimensions, converts PDB to orthonormal coordinates.
+   Include pdb.h before using.
+
+****************************************************************************
+   ortho(cell,alpha,beta,gamma,amatrx,isw,ncode)
+   Input:   float    cell[3]  Unit cell dimensions
+                     alpha    Unit cell angles
+                     beta
+                     gamma
+   Output:  float    amatrx[3][3]   Returned conversion matrix
+   Input:   int      isw      0: Frac-->Ortho,  1: Ortho-->Frac
+            int      ncode    Orientation of reciprocal axes wrt true axes.
+                              1: a || xo,          c* || zo
+                              2: b || xo,          a* || zo
+                              3: c || xo,          b* || zo
+                              4: hex a & b || xo,  c* || zo
+                              5: a* || xo,         c  || zo
+
+   Calculates the 3x3 matrix required to convert between fractional and
+   orthonormal coordinates given the unit cell dimensions.
+   Include cssr.h before using.
+
+****************************************************************************
+   invert33(s,ss)
+   Input:   float    s[3][3]  Input matrix
+   Output:  float    ss[3][3] Ouput inverted matrix
+   Simple matrix inversion of a 3x3 matrix.
+   Include cssr.h before using.
+

@@ -1,0 +1,252 @@
+
+   SafeRectFill(rastport,x1,y1,x2,y2)
+   Input:   struct RastPort   *rastport      A rastport into which to draw
+            int               x1,y1,x2,y2    Coordinates
+
+   This routine calls RectFill having checked the coordinates are in the
+   correct order. Also doesn't bother if the rectangle has zero size
+   in either direction.
+
+****************************************************************************
+   APTR WaitForReq(Wind)
+   Input:   struct Window     *Wind    Window on which the requester appears.
+   Return:  APTR                       Message address from requester
+
+   This routine waits until a requester gadget with the REQCLEAR flag set
+   has been clicked. It returns the address of the gadget clicked. All the
+   requester's gadgets may then be examined to find out what the user has
+   done.
+
+****************************************************************************
+   CreateIText(str,left,top,mesg)
+   Output:  struct IntuiText  *str     Pointer to IntuiText structure
+                                       (Must have been allocated)
+   Input:   SHORT             left     Position of string
+                              top
+            UBYTE             *mesg    Character string
+
+   Creates an IntuiText structure from a character string using Topaz80
+   and JAM1 drawing mode.
+
+****************************************************************************
+   HandleMenu(firstcode,Menu1)
+   Input:   USHORT      firstcode   Menu code from IntuiMessage
+            struct Menu *Menu1      Pointer to first menu in the list
+
+   This routine handles chains of menu codes from multiselection, getting the
+   Menu Item address for each and passing it to a routine called HandleEvent()
+   which does the work of processing menu events.
+****************************************************************************
+   Check(item)
+   Uncheck(item)
+   
+   Input:   struct menuItem   *item       A pointer to a menu item
+   
+   Puts or removes a check mark by a menu item.
+****************************************************************************
+   Select(item)
+   Unselect(item)
+   
+   Input:   struct Gadget     *item       A pointer to a gadget
+   
+   Selects or unselects a gadget.
+
+****************************************************************************
+   disptype(GfxBase,pal,GenLock)
+   Input:   GfxBase  *gbase   Pointer to structure of type GfxBase from opening
+                              the graphics library.
+   Output:  USHORT   *pal     1 if display is PAL, 0 if NTSC
+            USHORT   *GenLock 1 if display is genlocked, 0 otherwise
+
+   Routine to find what type of machine one has---PAL or NTSC and whether
+   the display is genlocked.
+
+****************************************************************************
+   ClearWindow(wind)
+   Inputs:    Window  *wind     Pointer to a window structure
+
+   Clears an Intuition window using RectFill()
+****************************************************************************
+   mygets(file,string,maxl)
+   Input:   struct FileHandle    *file       An AmigaDOS file handle
+            int                  maxl        Max length of string
+   Output:  char                 *string     A pointer to a string
+   Return:  int                              Length of string (including '\0')
+                                             0 if EOF
+                                             -1 if error
+   
+   myputs(file,string)
+   Input:   struct FileHandle    *file       An AmigaDOS file handle
+            char                 *string     A pointer to a string
+   Return:  int                              Number of characters written
+
+
+   These routines to replace the Lattice gets and puts so direct AmigaDOS i/o
+   routines may be used. Note that the string returned by mygets() has
+   a '\n' before the '\0' (as with gets()) so it is necessary to call
+   terminate() before you can do anything useful.
+
+****************************************************************************
+   SetUpFont(RPort,fontname,size)
+   Input:   struct RastPort   *RPort      Pointer to rastport
+            char              *fontname   Name of the font
+            int               size        Size of font
+
+   Calls StringToLower() and KillLeadSpaces() from general.c
+
+   This routine should be called rather than OpenDiskFont() to load a font
+   from disk. It maintains a list of fonts which have already been loaded
+   thus avoiding disk access for fonts which we've already got in memory.
+   The routine also builds the equivalent PostScript font name should it
+   be required.
+   If you give the routine a fontname without the .font suffix, it will
+   be added. Similarly, if you specify any PostScript type suffixes
+   (e.g. -Roman, -Italic, -Oblique, -Bold, etc.) these will be removed from
+   the name before setting the Amiga font name, but will be kept for the
+   PostScript name. Additionally, if you specify the name Times, the suffix
+   -Roman will be added for PostScript.
+
+   If you compile with SETSIZE defined, the Amiga font sizes will be limited
+   to one of the sizes specified in the amsize[] array.
+   
+   
+****************************************************************************
+   WaitPointer(window)
+   Input:   struct Window     *window     Pointer to a window structure
+
+   ClickPointer(window)
+   Input:   struct Window     *window     Pointer to a window structure
+
+
+   Routines to change the mouse pointer to `WAIT' and `CLICK'
+
+****************************************************************************
+   GetAFile(AslBase,Wind,Scr,prompt,fname,fdir,fbuff)
+   
+   Inputs:  (struct Library *)AslBase  A pointer to the asl.library base from
+                                       OpenLibrary(). If NULL uses the Heath
+                                       file requester
+            (struct Window *) Wind     A pointer to the Window on which the 
+                                       requester is to open
+            (struct Screen *) Scr      A pointer to the Screen on which the
+                                       requester is to open
+            char              *prompt  A pointer to a prompt string
+   I/O:     char              *fname   A pointer to a default filename (or NULL).
+                                       The chosen filename will be returned here
+            char              *fdir    A pointer to a default directory (or NULL).
+                                       The chosen directory will be returned here
+   Output:  char              *fbuff   Returns a pointer to the complete path and
+         
+   Returns: int                        1 if a file was selected
+                                       0 if the CANCEL gadget was chosen
+
+
+   This routine attempts to open and use the asl library and V2.0 file
+   requester.
+   If unavailable, it uses Charlie Heath's file requester.
+
+   Must be linked with the Heath file requester.
+
+****************************************************************************
+      PSRoutines (AMIGA)
+      ==================
+
+      These routines supply rudimentry PostScript support with
+      simple commands from C.
+      You should #include "PS.h" in your program and assign
+      values to the global variables PSxpicsize,PSypicsize,PSxoffset
+      and PSyoffset. All these values are in inches. Your plot should
+      then run between 0.0 and 1.0 (you need to look after scaling
+      to fit within these boundaries yourself).
+
+   Usage:
+   
+      Expects the following globals to be set:
+      1. An Amiga FileHandle:       PSFile.
+      2. A global flag:             EPSF
+
+      You should start, having opened your PostScript output file
+      with a call to PSInit which will set up the scaling and other
+      routines within the PostScript program.
+
+      Functions then available are:
+      PSCross(X,Y,size)          Draws a cross of size at X,Y
+      PSMove(X,Y)                Move to X,Y
+      PSDraw(X,Y)                Draw to X,Y
+      PSDrawRel(X,Y)             Draw X,Y in relative units
+                                        (measured in points)
+      PSStroke()                 Actually draw what you've just done
+                                        onto the paper
+      PSFont(fontname,size)      Select font and pointsize
+      PSRText(X,Y,label)         Right justify text
+      PSLText(X,Y,label)         Left justify text
+      PSCTText(X,Y,Offset,label) Centre bottom justify text
+      PSCBText(X,Y,Offset,label) Centre top justify text
+      PSSetDash(linepatt)        Set dashed lines
+      PSClearDash()              Clear dashed lines
+      PSThick(thickness)         Set line thickness
+      PSEnd()                    End of page
+
+****************************************************************************
+   Double Buffering Routines
+   =========================
+>  RastPort = (struct RastPort *)InitDBuff(GfxBase,Screen,depth,Window)
+   --------------------------------------------------------------------
+   Given the GfxBase, Screen and Window, this routine returns the
+   second RastPort
+
+>  SetView1()
+   ----------
+>  SetView2()
+   ----------
+   Sets the required view ready for drawing. SetView1() sets the Intuition
+   view, SetView2() sets the alternate view.
+   
+>  SwapView(Screen)
+   ----------------
+   Displays the new view (after drawing)
+   
+>  FreeDBuff(screen,depth,RastPort)
+   --------------------------------
+   Frees up the memory, etc. for the second view.
+
+   Notes:
+   ======
+   1. Assumes both graphics and intuition libraries are open
+   2. The window should be NOBORDER and have a null title
+****************************************************************************
+   movewords(a,b,n)
+   
+   Inputs:  UWORD *a                   Pointer to a block of UWORD's
+            int   n                    Number of words to move
+   Output:  UWORD *b                   Pointer to a memory area
+         
+   Moves a block of unsigned long words from one memory area to another
+   using an assembler routine for speed
+****************************************************************************
+   ClipDraw(rp,x1,y1,x2,y2,left,up,right,down)
+   Input:   struct   RastPort *rp         Rastport into which to draw.
+            int               x1,y1,x2,y2 Line to draw.
+            int               left,up,    Clip box limits
+                              right,down
+
+   ClipDraw() implements Cohen-Sutherland line clipping and draws a line
+   to fit within the clipping limits.
+
+   Adapted from Clip() routine by Mike Nelson in AUI Jan 1991, p38--40
+   Now Version 1.1 in assembler
+****************************************************************************
+   CSClip(x1,y1,x2,y2,left,up,right,down)
+   Input:   int               left,up     Clip box limits
+                              right,down
+   I/O:     int               *x1,*y1     Line to draw. Returns clipped
+                              *x2,*y2     values.
+   Returns: int               1           Nothing to draw
+                              0           Draw something
+
+
+   CSClip() implements Cohen-Sutherland line clipping and returns coordinates
+   to fit within the clipping limits in the input pointers, so may be
+   used for PostScript clipping, etc.
+
+****************************************************************************

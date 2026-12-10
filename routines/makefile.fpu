@@ -1,0 +1,52 @@
+#
+#  Makefile to build FPU versions of the SciTech Amiga support libraries
+#
+#  N.B. There is no FPU version of the AmigaSupp.lib library since there
+#  are no maths routines in this library
+#
+
+# Compile flags
+COPT = math=8 cpu=68030 define=FPU precision=double ignore=217 
+
+# Files for maths
+MFILES = indexf.o smooth.o svdfit.o robust.o generalmaths.o
+
+# Files for biop
+BFILES = angle.o fit.o indexpdb.o readpdb.o writepdb.o readcssr.o \
+writecssr.o ReadPIR.o 
+
+# Files for general
+GFILES = pad.o general.o array.o chresize.o csclip.o parse.o 
+
+# Files for plotting
+PFILES = hpgl.o psroutines.o 
+
+#
+#  Key for building all libraries
+#
+all : mathsfpu.lib biopfpu.lib generalfpu.lib plottingfpu.lib 
+
+
+
+#
+#  Build each library
+#
+mathsfpu.lib : $(MFILES)
+   oml mathsfpu.lib r $(MFILES)
+
+biopfpu.lib : $(BFILES)
+   oml biopfpu.lib r $(BFILES)
+
+generalfpu.lib : $(GFILES)
+   oml generalfpu.lib r $(GFILES)
+
+plottingfpu.lib : $(PFILES)
+   oml plottingfpu.lib r $(PFILES)
+
+#
+#  Build objects from source
+#
+.c.o:
+   sc $(COPT) $*
+
+

@@ -1,0 +1,155 @@
+   StringToLower(string1,string2)
+   Input:      char  *string1       A character string
+   Output:     char  *string2       A second string
+
+   This routine converts an upper or mixed case string to lower case
+****************************************************************************
+   StringToUpper(string1,string2)
+   Input:      char  *string1       A character string
+   Output:     char  *string2       A second string
+   
+   This routine converts a lower or mixed case string to upper case
+****************************************************************************
+   char *KillLeadSpaces(string)
+   Input:      char  *string        A character string
+   Returns:   *char                 A pointer to the string with the leading
+                                    spaces removed
+   This routine strips leading spaces from a string.
+****************************************************************************
+parse(comline,nkeys,keywords,floatparam,strparam)
+Input:      char  *comline       A command line string to parse
+            int   nkeys          Number of keywords
+            KeyWd *keywords      Array of keyword structures
+Output:     float *floatparam    Array of returned strings
+            char  **strparam     Array of pointers to returned strings
+Returns:    int                  Index of found command or error flag
+
+      parse() is a command line parser which will accept upper or
+      lower case commands and abbreviations. Comment lines may be
+      indicated using a !. The keyword structure aray and returned
+      string array are defined thus:
+              KeyWd keywords[NCOMM];
+              char  *strparam[MAXSTRPARAM];
+      The returned float parameters are defined thus:
+              float floatparam[MAXFLOATPARAM];
+      Space for the returned strings must be allocated thus:
+              strparam[n] = (char *)malloc(MAXSTRLEN * sizeof(char));
+      and repeated for each parameter.
+
+      The keyword list with type and numbers of returned parameters
+      is constructed using the MAKEKEY macros:
+              MAKEKEY(keywords[0],"RANGE",NUMBER,2);
+              MAKEKEY(keywords[1],"STRING",STRING,1);
+      Here, the keywords must be defined in upper case.
+
+
+****************************************************************************
+match()
+Input:      char  *comstring     A character string
+            char  *string2       A second string
+Output:     int   *nletters      Number of letters matched
+Returns:    int                  0 String mismatch
+                                 1 First string finished first
+                                 2 Second string finished first
+
+This routine matches two strings, but stops the comparison as soon
+as a space or NULL is found in either string. Th returned value
+indicates which string finished first or 0 if the letters before the
+space or NULL have a mismatch. The routine calls String ToUpper()
+on `comstring' before the comparison.
+****************************************************************************
+GetString()
+Input:      char  *command       A character string
+Output:     char  *strparam      Returned character string
+Returns:    int                  Number of characters pulled out
+                                 of the command string
+
+This routine returns the first space-delimited group of characters
+from character string `command'
+****************************************************************************
+GetParam()
+Input:      char  *command       A character string
+Output:     float *value         Returned float value
+            int   *nletters      Number of charcters pulled out
+                                 of the command string
+Returns:    int                  0 If error
+                                 1 If OK
+
+This routine extracts the first space-delimited number from the
+`command' character string.
+****************************************************************************
+terminate(string)
+Input/Output:   char  *string       A character string
+
+This routine terminates a string at the first '\n'
+****************************************************************************
+   KillLine(fp)
+   Input:      FILE  *fp            A file pointer
+   
+   This routine reads characters from a file till it reaches a '\n' or 
+   the end of file.
+****************************************************************************
+   setextn(file,extn)
+   Input:      char  *extn          The extension to be forced
+   I/O:        char  *file          The filename to be modified
+
+   This routine modifies a string to force a particular extension
+****************************************************************************
+   index(string,ch)
+   Input:      char  *string        A string
+                     ch             A character for which to search
+   Returns:    int                  The offset of ch in string.
+   
+   Returns the offset of a character in a string. -1 if not found.
+****************************************************************************
+   Word(string1,string2)
+   Input:      char  *string1       A string
+   Output:     char  *string2       A new string
+   
+   Removes leading spaces and kills the string at the first space.
+****************************************************************************
+     ReadPDB(fp,pdb,natom) - This subroutine will read a .PDB file
+     of any size and form a linked list of the protein structure.
+     This list is contained in a linked set of structures of type
+     pdb_entry. The strucure is set up by including the file
+     "pdb.h". For details of the structure, see this file.
+
+     To free the space created by this routine, call unlink_pdb(pdb).
+
+     The parameters passed to the subroutine are:
+     fp    - A pointer to type FILE in which the .PDB file is stored.
+     pdb   - A pointer to type PDB.
+     natom - A pointer to type integer in which the number of atoms
+             found is stored.
+
+     To define a structure list in which to store the protein, the
+     user need only include the file "pdb.h", declare a pointer to a
+     structure of type PDB using the statement:
+
+         PDB *mypdb;
+
+     and allocate space for the structure using the macro:
+
+         init_pdb(mypdb);
+
+NOTE:    Although some of the fields are represented by a single character,
+         they are still stored in character arrays.
+
+BUGS:    The subroutine cannot read files with Fortran carriage control!
+         It just sits there and page faults like crazy.
+****************************************************************************
+   pad(string,length)
+   I/O:     char     *string     String to be padded
+   Input:   int      length      Length to which to pad
+
+   Pads a string to length with spaces
+****************************************************************************
+   padterm(string,length)
+   I/O:     char     *string     String to be padded
+   Input:   int      length      Length to which to pad
+
+   Pads a string to length with spaces and puts a null in the next position.
+
+****************************************************************************
+
+

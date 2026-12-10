@@ -1,0 +1,15 @@
+; Libraries
+list >ram:copylist  *.lib     since today lformat="copy %s Support:lib clone quiet"
+; Documentation
+list >>ram:copylist *.doc     since today lformat="copy %s Support:doc clone quiet"
+; Makefile & backup
+list >>ram:copylist makefile  since today lformat="copy %s Support:    clone quiet"
+list >>ram:copylist backup    since today lformat="copy %s Support:    clone quiet"
+; Source files
+list >>ram:copylist *.(a|c|h) since today lformat="copy %s Support:    clone quiet"
+;
+; O.K. Do it...
+;
+type ram:copylist
+execute ram:copylist
+delete ram:copylist quiet
