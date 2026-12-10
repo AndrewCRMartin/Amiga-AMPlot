@@ -94,3 +94,5 @@ I have just generated  OldExamples/out5.ps and it is causing an error in ghostsc
 commit
 
 convert testpie.dat PFill angles to degrees
+
+commit

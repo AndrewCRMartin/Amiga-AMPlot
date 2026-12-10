@@ -32,9 +32,9 @@ Label 4 "11-14"  -36.7353    1.0389 Times-Roman 10
 Label 5 "19-25"  -23.6028  -28.1686 Times-Roman 10
 Label 6 "15-18"   22.7064  -28.8961 Times-Roman 10
 Label 7 "56+"   36.4745   -4.4914 Times-Roman 10
-PFill 6    0.0792
-PFill 6    5.5809
-PFill 1    2.0881
-PFill 3    6.1535
-PFill 5    3.1933
-PFill 3    3.8248
+PFill 6      4.5378
+PFill 6    319.7620
+PFill 1    119.6393
+PFill 3    352.5696
+PFill 5    182.9626
+PFill 3    219.1449
