@@ -263,6 +263,163 @@ processed by the PixelScript PostScript interpreter is provided in the {\bf Samp
 drawer.
 
 
+\section{Linux version}
+\label{sec:linux}\index{Linux}
+\amplot\ also runs on Linux. The original source is compiled against a
+compatibility layer which provides the parts of AmigaOS that \amplot\
+uses, drawing its screen in a window on your desktop. \amplot\ itself
+looks and behaves as it does on the Amiga; this section describes the
+differences.
+
+\subsection{Building and running}
+\amplot\ is built with CMake, from the top directory of the source:
+\begin{verbatim}
+      cmake -S linux -B build
+      cmake --build build
+\end{verbatim}
+This needs a C compiler, CMake and SDL2. If FreeType and fontconfig are
+also installed, \amplot\ can use the fonts installed on your system for
+its screen text (Section~\ref{sec:linuxfonts}); if not, it uses a
+built-in font. The program is {\tt build/amplot}. Start it from a
+shell, optionally giving a datafile:
+\begin{verbatim}
+      build/amplot mygraph.dat
+\end{verbatim}
+Menus work as on the Amiga: hold down the right mouse button over the
+window and release it over the item you want.
+
+\subsection{Differences from the Amiga version}
+\begin{description}
+\item[ARexx] There is no ARexx on Linux. The {\bf Rexx} menu and the
+   {\bf Fit/Rexx fit} item are disabled (shown ghosted), as they are on
+   an Amiga without ARexx. A datafile command which would run an ARexx
+   macro displays a requester saying that ARexx is not available.
+\item[Icon Tooltypes] \amplot\ is always started from a shell, so the
+   tooltypes of Chapter~\ref{ch:tooltypes} are not read.
+\item[File names] Amiga-style names may still be used, and are
+   translated into Linux paths: {\tt RAM:}\ and {\tt T:}\ are your
+   temporary directory, and other devices and assigns, such as {\tt S:},
+   are directories (see below). Ordinary Linux paths may be used too.
+   Upper and lower case are treated as the same, as on the Amiga, when
+   the exact name does not exist.
+\item[Printing] There are no {\tt SER:}\ or {\tt PAR:}\ devices. Save
+   PostScript or HPGL output to a file and print it in the usual way
+   (for example with {\tt lpr}), or send it to the {\tt PLT:}\ device,
+   which passes it unchanged to a file or command of your choice (see
+   {\bf AMIGA\_PLT} below). {\tt PLT:}\ does not interpret HPGL.
+\item[Screen text] Text in the graph is drawn in fonts installed on
+   your system (Section~\ref{sec:linuxfonts}). Menus, requesters and
+   gadgets always use the built-in font.
+\end{description}
+
+\subsection{Configuration with environment variables}
+\index{environment variables}
+The Linux version is configured with environment variables, set in
+the shell before starting \amplot, for example:
+\begin{verbatim}
+      export AMPLOT_EDITOR="gedit --wait"
+      build/amplot
+\end{verbatim}
+To set one permanently, add the {\tt export} line to your shell's
+start-up file (such as {\tt \~{}/.bashrc}).
+
+\begin{description}
+\item[AMPLOT\_EDITOR]\index{environment variables, AMPLOT\_EDITOR}
+   The editor run by {\bf Project/Edit} (Section~\ref{sec:edit}),
+   with the datafile name added to the end of the command. If it is
+   not set, {\bf EDITOR} is used, and if that is not set either,
+   {\tt C:ED}, which does not exist on Linux, so you should set one of
+   them. \amplot\ waits for the editor to finish, so choose an editor,
+   or an option (such as {\tt --wait}), that does not return until you
+   have closed the file; a terminal editor such as {\tt vi} works only
+   if \amplot\ was started from a terminal.
+\item[EDITOR]\index{environment variables, EDITOR}
+   As on the Amiga: the editor to use if {\bf AMPLOT\_EDITOR} is not
+   set.
+\item[AMIGA\_SYSTEM\_FONTS]\index{environment variables, AMIGA\_SYSTEM\_FONTS}
+   Set to {\tt 0} to draw all screen text in the built-in font instead
+   of the fonts installed on your system.
+\item[AMIGA\_ROOT]\index{environment variables, AMIGA\_ROOT}
+   The directory in which Amiga devices and assigns are found: {\tt
+   S:}\ is the directory {\tt S} in it, and so on. The default is
+   {\tt \~{}/.config/amiga}, so, for example, \amplot's font translation
+   table, {\tt S:amplot.ftrans}, is
+   {\tt \~{}/.config/amiga/S/amplot.ftrans}.
+\item[AMIGA\_ASSIGN\_{\em name}]\index{environment variables, AMIGA\_ASSIGN}
+   The directory for one device or assign, overriding {\bf AMIGA\_ROOT}:
+   for example, {\tt AMIGA\_ASSIGN\_S=\$HOME/amplot} makes {\tt S:}\
+   that directory. The name is in upper case. Several directories may be
+   given, separated by colons, to be searched in turn.
+\item[TMPDIR]\index{environment variables, TMPDIR}
+   The directory used for {\tt RAM:}\ and {\tt T:}; the default is
+   {\tt /tmp}. The datafile {\bf Project/Edit} first offers,
+   {\tt RAM:AMPlot.dat}, is kept here.
+\item[AMIGA\_PLT]\index{environment variables, AMIGA\_PLT}
+   Where output sent to {\tt PLT:}\ goes. A file name writes it to that
+   file; a {\tt |} followed by a command sends it to that command, for
+   example {\tt AMIGA\_PLT="|lpr"} to print it. If it is not set, each
+   plot goes to a new file in the current directory named
+   {\tt plot-}{\em date}{\tt -}{\em time}{\tt .hpgl}.
+\item[AMIGA\_SCALE]\index{environment variables, AMIGA\_SCALE}
+   Shows the \amplot\ screen enlarged, by a whole number from 1 (the
+   default) to 16: {\tt AMIGA\_SCALE=2} doubles its size, which suits
+   a high-resolution monitor.
+\item[AMIGA\_FINE]\index{environment variables, AMIGA\_FINE}
+   When the screen is enlarged, the lines of the graph are drawn finer
+   than the screen's own pixels, to look smoother. This sets their width
+   in desktop pixels; {\tt 0} turns it off, so lines are as on the Amiga.
+\item[AMIGA\_DISPLAY]\index{environment variables, AMIGA\_DISPLAY}
+   {\tt PAL} (the default) or {\tt NTSC}: the Amiga display the screen
+   size is based on.
+\end{description}
+
+\subsection{Using Linux fonts}
+\label{sec:linuxfonts}\index{Linux, fonts}\index{font translation}
+On Linux, the screen fonts are the fonts installed on your system. They
+are found by name in the same way as the {\tt fc-match} command finds
+them, so you can try a name with {\tt fc-match} first to see which font
+it gives. Text is drawn at the size given for it, as on the Amiga, and
+in the pens set for it.
+
+The font translation table, {\tt amplot.ftrans}, works as described in
+Section~\ref{sec:fonttrans}. \amplot\ looks for it in the current
+directory and then in {\tt S:}, which on Linux is normally
+{\tt \~{}/.config/amiga/S} (see {\bf AMIGA\_ROOT} above). Without a
+table, the usual PostScript fonts already find suitable installed fonts:
+\amplot\ turns {\tt Times-Roman} into the screen font {\tt times}, which
+gives a Times, and similarly for {\tt Helvetica} and {\tt Courier}. The
+table lets you choose any installed font, and a style, for each
+PostScript font. In the screen font column:
+\begin{itemize}
+\item Give the font's family name, as {\tt fc-list} lists it. A name in
+   the table may not contain spaces, so write each space as an
+   underscore: {\tt DejaVu\_Serif}.
+\item Give a style after a hyphen ({\tt -}): {\tt helvetica-bold},
+   {\tt courier-boldoblique}. The words {\tt bold}, {\tt italic},
+   {\tt oblique}, {\tt light}, {\tt medium}, {\tt black},
+   {\tt condensed} and {\tt narrow} are understood; others, such as
+   {\tt roman}, are ignored.
+\item For anything else, give a fontconfig pattern, which is any name
+   containing a colon: {\tt DejaVu\_Sans:weight=bold:slant=italic}.
+\item {\tt topaz} gives the built-in screen font.
+\end{itemize}
+As on the Amiga, the screen names are given without {\tt .font}. For
+example:
+\begin{verbatim}
+      Times-Roman      DejaVu_Serif            0
+      Helvetica        helvetica               0
+      Helvetica-Bold   helvetica-bold          0
+      Courier-Oblique  courier-oblique         0
+      Fancy            URW_Chancery_L-italic   0
+      Alternate        Symbol                  1
+\end{verbatim}
+The HPGL font numbers and the {\tt Alternate} entry are used as on the
+Amiga.
+
+If no installed font has the name given (for instance the Amiga's
+{\tt CGTimes}), the Times font is used, as on the Amiga, so a table
+written for the Amiga can be used unchanged. To use the built-in font
+for all screen text, set {\bf AMIGA\_SYSTEM\_FONTS} to {\tt 0}.
 
 
 
@@ -343,6 +500,7 @@ starting \amplot, for example:
 \end{verbatim}
 \amplot\ waits for the editor to finish, so use an editor, or an option
 (such as {\tt --wait}), that does not return until you have closed the file.
+(See Section~\ref{sec:linux}.)
 
 \subsection{Plot}
 \subsubsection{PostScript}
@@ -1493,6 +1651,7 @@ will also recognise these names.}
 \end{table}
 
 \section{Font Translation}
+\label{sec:fonttrans}
 \amplot\ provides a font translation table\index{font translation} for specifying 
 screen fonts and HPGL\index{HPGL}
 fonts. Two examples of the translation table are provided: {\tt amplot.ftrans.V2.0} 
@@ -1526,24 +1685,8 @@ If a font is not found in the translation table, a simple translation scheme is
 applied which just drops any part of the font name after a {\bf .}, or {\bf --}.
 If no Amiga font is found with this name, the Times font is used.
 
-On Linux\index{Linux, fonts}, the screen fonts are the fonts installed on
-your system, found by name as {\tt fc-match} finds them. The usual
-PostScript names already find suitable fonts: {\tt times} gives a Times,
-{\tt helvetica} a Helvetica, {\tt courier} a Courier. In the translation
-table you may name any installed font; since a name may not contain
-spaces, write each space as an underscore, and give a style after a
-{\bf --}:
-\begin{verbatim}
-      Times-Roman      DejaVu_Serif           0
-      Helvetica-Bold   helvetica-bold         0
-      Fancy            URW_Chancery_L-italic  0
-\end{verbatim}
-A name containing a colon is passed to {\tt fc-match} as it stands (for
-example {\tt DejaVu\_Sans:weight=bold}). If no installed font has the
-name, the Times font is used, as above, so a table written for the Amiga
-still works. {\tt topaz} gives the built-in screen font. Setting the
-environment variable {\bf AMIGA\_SYSTEM\_FONTS} to {\tt 0} uses the
-built-in font for all screen text.
+On Linux, the screen fonts are the fonts installed on your system, and
+the table may name any of them; see Section~\ref{sec:linuxfonts}.
 
 
 \section{Special Characters}
