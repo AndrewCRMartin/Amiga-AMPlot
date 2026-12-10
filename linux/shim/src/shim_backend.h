@@ -1,10 +1,11 @@
-/* Internal interface between the AmigaOS shim calls and the SDL2 backend.
+/* Internal interface between the AmigaOS shim calls and the display
+ * backend (amiga_gtk.c or amiga_sdl.c).
  * Nothing in the original MoG sources includes this. */
 #ifndef SHIM_BACKEND_H
 #define SHIM_BACKEND_H
 #include "amiga_compat.h"
 
-/* Bring SDL2 up and down. shim_backend_init() returns FALSE on failure. */
+/* Bring the backend up and down. shim_backend_init() returns FALSE on failure. */
 BOOL shim_backend_init(void);
 void shim_backend_quit(void);
 

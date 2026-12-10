@@ -3,8 +3,10 @@
  *
  * Draw modes: JAM1 draws the foreground pen only, JAM2 foreground and
  * background, COMPLEMENT inverts the bits of the planes in rp->Mask,
- * INVERSVID swaps a glyph's set and clear pixels. Area patterns, line
- * patterns and fonts other than the built-in 8x8 one are not supported.
+ * INVERSVID swaps a glyph's set and clear pixels. Draw() follows the
+ * line pattern (SetDrPt): pixels for its 0 bits are left alone, or in
+ * JAM2 drawn in BgPen, and the pattern carries on from one Draw() to the
+ * next (rp->linpatcnt), as on the Amiga.
  *
  * Text uses the 8x8 font of the SDL2 test library (zlib licence), taken
  * from it once at start-up, in place of Topaz 8. Baseline is row 6. */
@@ -105,11 +107,13 @@ struct ShimFine *shim_fine_attach(struct BitMap *bm, int fx, int fy,
    if(!(f = calloc(1, sizeof(*f)))) return(NULL);
    f->bm = bm; f->w = w; f->h = h; f->fx = fx; f->fy = fy;
    f->width = width < 1 ? 1 : width;
-   f->cell = calloc((size_t)w * h, 1);
-   f->pix  = calloc((size_t)w * fx * h * fy, 1);
-   if(!f->cell || !f->pix)
+   f->cell  = calloc((size_t)w * h, 1);
+   f->pix   = calloc((size_t)w * fx * h * fy, 1);
+   f->mix   = calloc((size_t)w * fx * h * fy, 1);
+   f->under = calloc((size_t)w * fx * h * fy, 1);
+   if(!f->cell || !f->pix || !f->mix || !f->under)
    {
-      free(f->cell); free(f->pix); free(f);
+      free(f->cell); free(f->pix); free(f->mix); free(f->under); free(f);
       return(NULL);
    }
    f->next = fines;
@@ -124,7 +128,7 @@ void shim_fine_detach(const struct BitMap *bm)
       if(f->bm == bm)
       {
          *pp = f->next;
-         free(f->cell); free(f->pix); free(f);
+         free(f->cell); free(f->pix); free(f->mix); free(f->under); free(f);
          shim_gfx_dirty = 1;
          return;
       }
@@ -142,12 +146,15 @@ static void fine_coarsen(const struct BitMap *bm, int x, int y)
  * fine pixels start as `pen` all over */
 static void fine_begin(struct ShimFine *f, int x, int y, int pen)
 {
-   size_t W = (size_t)f->w * f->fx;
-   UBYTE *p;
+   size_t W = (size_t)f->w * f->fx, o;
    int    j;
    if(f->cell[(size_t)y * f->w + x]) return;
-   p = f->pix + (size_t)y * f->fy * W + (size_t)x * f->fx;
-   for(j = 0; j < f->fy; j++, p += W) memset(p, pen, (size_t)f->fx);
+   o = (size_t)y * f->fy * W + (size_t)x * f->fx;
+   for(j = 0; j < f->fy; j++, o += W)
+   {
+      memset(f->pix + o, pen, (size_t)f->fx);
+      memset(f->mix + o, 0, (size_t)f->fx);
+   }
    f->cell[(size_t)y * f->w + x] = 1;
 }
 
@@ -167,9 +174,13 @@ static void fine_copy(const struct BitMap *src, int sx, int sy,
    SW = (size_t)sf->w * sf->fx;
    DW = (size_t)df->w * df->fx;
    for(j = 0; j < sf->fy; j++)
-      memcpy(df->pix + ((size_t)dy * df->fy + j) * DW + (size_t)dx * df->fx,
-             sf->pix + ((size_t)sy * sf->fy + j) * SW + (size_t)sx * sf->fx,
-             (size_t)sf->fx);
+   {
+      size_t d = ((size_t)dy * df->fy + j) * DW + (size_t)dx * df->fx;
+      size_t o = ((size_t)sy * sf->fy + j) * SW + (size_t)sx * sf->fx;
+      memcpy(df->pix + d, sf->pix + o, (size_t)sf->fx);
+      memcpy(df->mix + d, sf->mix + o, (size_t)sf->fx);
+      memcpy(df->under + d, sf->under + o, (size_t)sf->fx);
+   }
    df->cell[(size_t)dy * df->w + dx] = 1;
 }
 
@@ -275,6 +286,12 @@ static void screen_put(struct ShimScreen *s, int z, int x, int y, int op,
    if(bm) plane_op(bm, x, y, op, pen, mask);
 }
 
+struct BitMap *shim_screen_source(struct ShimScreen *s, int z, int *x,
+                                  int *y)
+{
+   return(screen_target(s, z, x, y));
+}
+
 int shim_screen_get(struct ShimScreen *s, int z, int x, int y)
 {
    struct ShimCover *c = s->covers ? cover_at(s, z, x, y) : NULL;
@@ -287,6 +304,40 @@ int shim_screen_get(struct ShimScreen *s, int z, int x, int y)
 void shim_screen_put(struct ShimScreen *s, int z, int x, int y, int pen)
 {
    screen_put(s, z, x, y, SHIM_OP_PEN, pen, 0xFF);
+}
+
+BOOL shim_screen_save(struct ShimScreen *s, int z, int x, int y,
+                      struct BitMap *bm, int w, int h)
+{
+   struct ShimFine *sf = fines ? shim_fine_of(&s->screen.BitMap) : NULL;
+   int i, j;
+   if(!shim_bm_alloc(bm, s->screen.BitMap.Depth, w, h)) return(FALSE);
+   if(sf) shim_fine_attach(bm, sf->fx, sf->fy, sf->width);
+   for(j = 0; j < h; j++)
+      for(i = 0; i < w; i++)
+      {
+         int sx = x + i, sy = y + j;
+         struct BitMap *from = screen_target(s, z, &sx, &sy);
+         if(!from) continue;
+         shim_bm_put(bm, i, j, shim_bm_get(from, sx, sy), 0xFF);
+         fine_copy(from, sx, sy, bm, i, j);
+      }
+   return(TRUE);
+}
+
+void shim_screen_restore(struct ShimScreen *s, int z, int x, int y,
+                         const struct BitMap *bm)
+{
+   int i, j;
+   for(j = 0; j < bm->Rows; j++)
+      for(i = 0; i < shim_bm_width(bm); i++)
+      {
+         int dx = x + i, dy = y + j;
+         struct BitMap *to = screen_target(s, z, &dx, &dy);
+         if(!to) continue;
+         plane_op(to, dx, dy, SHIM_OP_PEN, shim_bm_get(bm, i, j), 0xFF);
+         fine_copy(bm, i, j, to, dx, dy);
+      }
 }
 
 /* The bitmap that a RastPort's pixel (x, y) is written to (the layer's
@@ -481,6 +532,17 @@ void shim_rp_line(struct RastPort *rp, int x0, int y0, int x1, int y1,
    }
 }
 
+/* The line pattern (SetDrPt) for pixel k of a Draw(): FALSE if it is not
+ * drawn, else TRUE with *pen the pen for it */
+static BOOL pattern_pen(const struct RastPort *rp, int k, int op, int *pen)
+{
+   int cnt = ((rp->linpatcnt - k) % 16 + 16) % 16;
+   if((rp->LinePtrn >> cnt) & 1) return(TRUE);
+   if(op == SHIM_OP_XOR || (rp->DrawMode & 0x03) != JAM2) return(FALSE);
+   *pen = (UBYTE)rp->BgPen;
+   return(TRUE);
+}
+
 /* Draw() on a bitmap with a fine picture: the line goes into the bitmap
  * as shim_rp_line() draws it, and into the fine picture as a thin line
  * between the centres of its end pixels. Pixels the thin line crosses
@@ -508,6 +570,72 @@ static void fine_plot(struct RastPort *rp, int fx, int fy, int X, int Y,
        (size_t)x * fx + sx;
    if(op == SHIM_OP_XOR) *p ^= m;
    else                  *p = (UBYTE)((*p & ~m) | (pen & m));
+   f->mix[p - f->pix] = 0;
+   shim_gfx_dirty = 1;
+}
+
+/* ---------------------------------------------------------------- */
+/* Fine text (see shim_internal.h)                                   */
+/* ---------------------------------------------------------------- */
+const struct ShimFine *shim_fine_rp(struct RastPort *rp)
+{
+   return(fines && rp && rp->BitMap ? shim_fine_of(rp->BitMap) : NULL);
+}
+
+void shim_fine_text_box(struct RastPort *rp, int x0, int y0, int x1, int y1)
+{
+   int x, y;
+   for(y = y0; y <= y1; y++)
+      for(x = x0; x <= x1; x++)
+      {
+         int bx = x, by = y;
+         struct BitMap   *bm = rp_target(rp, &bx, &by);
+         struct ShimFine *f = bm ? shim_fine_of(bm) : NULL;
+         if(f) fine_begin(f, bx, by, shim_bm_get(bm, bx, by));
+      }
+}
+
+void shim_fine_text_pixel(struct RastPort *rp, int x, int y, int pen)
+{
+   struct BitMap   *bm = rp_target(rp, &x, &y);
+   struct ShimFine *f;
+   int was;
+   if(!bm) return;
+   f = shim_fine_of(bm);
+   was = f && f->cell[(size_t)y * f->w + x];
+   plane_op(bm, x, y, SHIM_OP_PEN, pen, rp->Mask);
+   if(was) f->cell[(size_t)y * f->w + x] = 1;
+}
+
+void shim_fine_text_cover(struct RastPort *rp, int X, int Y, int pen,
+                          int cov)
+{
+   const struct ShimFine *rf = shim_fine_rp(rp);
+   struct BitMap   *bm;
+   struct ShimFine *f;
+   int    x, y;
+   size_t o;
+
+   if(!rf || cov <= 0) return;
+   x = floor_div(X, rf->fx);
+   y = floor_div(Y, rf->fy);
+   X -= x * rf->fx;
+   Y -= y * rf->fy;
+   if(!(bm = rp_target(rp, &x, &y)) || !(f = shim_fine_of(bm)) ||
+      f->fx != rf->fx || f->fy != rf->fy) return;
+   fine_begin(f, x, y, shim_bm_get(bm, x, y));
+   o = ((size_t)y * f->fy + Y) * ((size_t)f->w * f->fx) +
+       (size_t)x * f->fx + X;
+   pen &= rp->Mask;
+   if(cov >= 255)        f->mix[o] = 0;
+   else if(!f->mix[o])
+   {
+      f->under[o] = f->pix[o];
+      f->mix[o]   = (UBYTE)(255 - cov);
+   }
+   else                  /* over an edge already: less of what is under */
+      f->mix[o] = (UBYTE)(f->mix[o] * (255 - cov) / 255);
+   f->pix[o] = (UBYTE)pen;
    shim_gfx_dirty = 1;
 }
 
@@ -524,12 +652,15 @@ static void fine_line(struct RastPort *rp, const struct ShimFine *rf,
    int err = dx + dy, e2;
    int x = x0, y = y0, cdx = abs(x1 - x0), csx = x0 < x1 ? 1 : -1;
    int cdy = -abs(y1 - y0), csy = y0 < y1 ? 1 : -1, cerr = cdx + cdy;
+   int k = 0, steps = cdx > -cdy ? cdx : -cdy, n = dx > -dy ? dx : -dy;
+   int fpen = pen, s;
 
    /* The bitmap, as on the Amiga; pixels already fine stay fine */
-   for(;;)
+   for(;; k++)
    {
       int bx = x, by = y;
-      struct BitMap *bm = rp_target(rp, &bx, &by);
+      struct BitMap *bm = (pen = fpen, pattern_pen(rp, k, op, &pen))
+                          ? rp_target(rp, &bx, &by) : NULL;
       if(bm)
       {
          struct ShimFine *f = shim_fine_of(bm);
@@ -547,12 +678,14 @@ static void fine_line(struct RastPort *rp, const struct ShimFine *rf,
       if(e2 >= cdy) { cerr += cdy; x += csx; }
       if(e2 <= cdx) { cerr += cdx; y += csy; }
    }
-   /* The thin line */
-   for(;;)
+   /* The thin line, in the pattern of the bitmap's pixel it is beside */
+   for(s = 0;; s++)
    {
-      for(j = 0; j < wd; j++)
-         for(i = 0; i < wd; i++)
-            fine_plot(rp, fx, fy, X0 - lo + i, Y0 - lo + j, op, pen);
+      pen = fpen;
+      if(pattern_pen(rp, n ? (s * steps + n / 2) / n : 0, op, &pen))
+         for(j = 0; j < wd; j++)
+            for(i = 0; i < wd; i++)
+               fine_plot(rp, fx, fy, X0 - lo + i, Y0 - lo + j, op, pen);
       if(X0 == X1 && Y0 == Y1) break;
       e2 = 2 * err;
       if(e2 >= dy) { err += dy; X0 += sx; }
@@ -583,6 +716,8 @@ void shim_rp_text_sized(struct RastPort *rp, int x, int top, const char *s,
    int i, r, b;
    if(cw <= 0) cw = SHIM_FONT_W;
    if(ch <= 0) ch = SHIM_FONT_H;
+   if(fines && shim_fine_cell_text(rp, x, top, s, n, fg, bg, mode, cw, ch))
+      return;
    for(i = 0; i < n; i++)
    {
       const UBYTE *g = shim_font_glyph((unsigned char)s[i]);
@@ -712,12 +847,29 @@ void Draw(struct RastPort *rp, LONG x, LONG y)
    const struct ShimFine *f = fines && rp->BitMap ? shim_fine_of(rp->BitMap)
                                                   : NULL;
    int op = (rp->DrawMode & COMPLEMENT) ? SHIM_OP_XOR : SHIM_OP_PEN;
+   int x0 = rp->cp_x, y0 = rp->cp_y, x1 = (int)x, y1 = (int)y;
+   int dx = abs(x1 - x0), dy = abs(y1 - y0);
    if(f)
-      fine_line(rp, f, rp->cp_x, rp->cp_y, (int)x, (int)y, op,
-                (UBYTE)rp->FgPen);
+      fine_line(rp, f, x0, y0, x1, y1, op, (UBYTE)rp->FgPen);
+   else if(rp->LinePtrn == 0xFFFF)
+      shim_rp_line(rp, x0, y0, x1, y1, op, (UBYTE)rp->FgPen);
    else
-      shim_rp_line(rp, rp->cp_x, rp->cp_y, (int)x, (int)y, op,
-                   (UBYTE)rp->FgPen);
+   {
+      int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+      int err = dx - dy, e2, k, pen;
+      for(k = 0;; k++)
+      {
+         pen = (UBYTE)rp->FgPen;
+         if(pattern_pen(rp, k, op, &pen)) shim_rp_pixel(rp, x0, y0, op, pen);
+         if(x0 == x1 && y0 == y1) break;
+         e2 = 2 * err;
+         if(e2 >= -dy) { err -= dy; x0 += sx; }
+         if(e2 <= dx)  { err += dx; y0 += sy; }
+      }
+   }
+   /* the pattern goes on from here in the next Draw() */
+   rp->linpatcnt = (BYTE)(((rp->linpatcnt - ((dx > dy ? dx : dy) + 1)) % 16
+                           + 16) % 16);
    rp->cp_x = (WORD)x;
    rp->cp_y = (WORD)y;
 }

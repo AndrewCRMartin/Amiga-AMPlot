@@ -28,7 +28,9 @@
  * Sizes are Amiga sizes: ta_YSize is the font's height in pixels,
  * ascent plus descent, so a font is scaled until that fits. Glyphs are
  * drawn one bit deep (no antialiasing), in the RastPort's pens and
- * draw mode, as Amiga bitmap fonts are. Text() and TextLength() use the
+ * draw mode, as Amiga bitmap fonts are; when the screen is shown
+ * enlarged, an antialiased copy at that size is shown over them
+ * (shim_font_text()). Text() and TextLength() use the
  * real, proportional advances; tf_XSize (so TxWidth) is the width of a
  * '0'. Characters are Latin-1, which is Unicode's first 256.
  *
@@ -59,13 +61,15 @@
 #ifdef SHIM_HAVE_SYSTEM_FONTS
 #include <ft2build.h>
 #include FT_FREETYPE_H
+#include FT_SIZES_H
 #include <fontconfig/fontconfig.h>
 #endif
 
 #define SHIM_FONT_NAME "topaz.font"
 #define SHIM_FONT_MAX  255             /* tallest size given            */
 
-/* A glyph of an installed font, one byte a pixel (0 or 1) */
+/* A glyph of an installed font, one byte a pixel (0 or 1; a fine
+ * glyph's: coverage, 0 to 255) */
 struct ShimGlyph {
    int    w, h;                        /* bitmap size                   */
    int    left, top;                   /* bitmap offset from the pen    */
@@ -82,6 +86,11 @@ struct ShimFont {
    FT_Face           face;             /* NULL: the built-in font       */
    int               ascent;           /* rows above the baseline       */
    struct ShimGlyph *glyph[256];       /* made as first drawn           */
+   FT_Size           size;             /* the font's own size           */
+   FT_Size           fsize;            /* fy times it, for fine text    */
+   int               fy;               /* fsize's size (0: none yet)    */
+   int               fdescent;         /* fsize's rows below baseline   */
+   struct ShimGlyph *fglyph[256];      /* antialiased, at fsize         */
 #endif
 };
 
@@ -312,6 +321,73 @@ static struct ShimGlyph *glyph_of(struct ShimFont *f, unsigned char c)
    return(g);
 }
 
+/* A glyph at `size` (the font's size times fy, in fine pixels),
+ * antialiased, for fine text */
+static void free_fine_glyphs(struct ShimFont *f)
+{
+   int i;
+   for(i = 0; i < 256; i++)
+      if(f->fglyph[i])
+      {
+         free(f->fglyph[i]->bits);
+         free(f->fglyph[i]);
+         f->fglyph[i] = NULL;
+      }
+}
+
+static struct ShimGlyph *fine_glyph_of(struct ShimFont *f, unsigned char c,
+                                       int size)
+{
+   struct ShimGlyph *g;
+   FT_GlyphSlot      slot;
+   int               r, b;
+
+   if(size != f->fy)
+   {
+      free_fine_glyphs(f);
+      if(!f->fsize && FT_New_Size(f->face, &f->fsize)) return(NULL);
+      FT_Activate_Size(f->fsize);
+      if(!FT_IS_SCALABLE(f->face) ||
+         size_face(f->face, size) < 0)
+      {
+         FT_Activate_Size(f->size);
+         return(NULL);
+      }
+      f->fdescent = (int)((-f->face->size->metrics.descender + 32) >> 6);
+      FT_Activate_Size(f->size);
+      f->fy = size;
+   }
+   if(f->fglyph[c]) return(f->fglyph[c]);
+   if(!(g = calloc(1, sizeof(*g)))) return(NULL);
+   FT_Activate_Size(f->fsize);
+   if(!FT_Load_Char(f->face, c, FT_LOAD_RENDER | FT_LOAD_TARGET_LIGHT))
+   {
+      FT_Bitmap *bm = &(slot = f->face->glyph)->bitmap;
+      g->w       = (int)bm->width;
+      g->h       = (int)bm->rows;
+      g->left    = slot->bitmap_left;
+      g->top     = slot->bitmap_top;
+      g->advance = (int)((slot->advance.x + 32) >> 6);
+      if(g->w > 0 && g->h > 0 &&
+         (g->bits = malloc((size_t)g->w * (size_t)g->h)) != NULL)
+      {
+         for(r = 0; r < g->h; r++)
+         {
+            const unsigned char *row = bm->buffer + (long)r * bm->pitch;
+            for(b = 0; b < g->w; b++)
+               g->bits[r * g->w + b] =
+                  (UBYTE)(bm->pixel_mode == FT_PIXEL_MODE_MONO
+                          ? ((row[b >> 3] >> (7 - (b & 7))) & 1) * 255
+                          : row[b]);
+         }
+      }
+      else g->w = g->h = 0;
+   }
+   FT_Activate_Size(f->size);
+   f->fglyph[c] = g;
+   return(g);
+}
+
 /* Open an installed font for `name`, into f. 1 if it was; 0 if the
  * caller should use the built-in font (installed fonts are off, it is
  * "topaz", or the font would not load); -1 if there is no such font. */
@@ -332,6 +408,7 @@ static int open_system_font(struct ShimFont *f, const char *name, int size)
    }
    free(file);
    FT_Select_Charmap(f->face, FT_ENCODING_UNICODE);
+   f->size = f->face->size;
    if((ascent = size_face(f->face, size)) < 0)
    {
       FT_Done_Face(f->face);
@@ -356,6 +433,7 @@ static void close_system_font(struct ShimFont *f)
 {
    int i;
    if(!f->face) return;
+   free_fine_glyphs(f);
    for(i = 0; i < 256; i++)
       if(f->glyph[i])
       {
@@ -366,35 +444,169 @@ static void close_system_font(struct ShimFont *f)
    f->face = NULL;
 }
 
+/* Fine text: where the RastPort's bitmap has a fine picture (the screen
+ * is shown enlarged), the text is also drawn there from glyphs made at
+ * the enlarged size, antialiased, so it is as sharp as the desktop's;
+ * the bitmap still gets the Amiga-sized glyphs, for anything that reads
+ * it back. Each glyph is placed where its Amiga-sized one is. */
 int shim_font_text(struct RastPort *rp, int x, int y, const char *s, int n,
                    int fg, int bg, int mode)
 {
+   const struct ShimFine *ff;
    struct ShimFont *f;
-   int i, r, b, pen = x;
+   int i, r, b, pen = x, fx = 1, fy = 1;
 
    if(!rp || !(f = shim_font_of(rp->Font)) || !f->face) return(-1);
    if(mode & INVERSVID) { int t = fg; fg = bg; bg = t; }
+   ff = (mode & COMPLEMENT) ? NULL : shim_fine_rp(rp);
+   if(ff) { fx = ff->fx; fy = ff->fy; }
    for(i = 0; i < n; i++)
    {
       struct ShimGlyph *g = glyph_of(f, (unsigned char)s[i]);
+      struct ShimGlyph *G = ff ? fine_glyph_of(f, (unsigned char)s[i],
+                                               f->tf.tf_YSize * fy) : NULL;
       if(!g) continue;
       /* JAM2: the character's cell in the background pen first */
       if((mode & JAM2) && !(mode & COMPLEMENT) && g->advance > 0)
          shim_rp_rect(rp, pen, y - f->tf.tf_Baseline, pen + g->advance - 1,
                       y - f->tf.tf_Baseline + f->tf.tf_YSize - 1,
                       SHIM_OP_PEN, bg);
-      /* Row `top - 1` of the bitmap is the one on the baseline (y) */
-      for(r = 0; r < g->h; r++)
-         for(b = 0; b < g->w; b++)
-            if(g->bits[r * g->w + b])
-            {
-               int px = pen + g->left + b, py = y + 1 - g->top + r;
-               if(mode & COMPLEMENT) shim_rp_pixel(rp, px, py, SHIM_OP_XOR, 0);
-               else                  shim_rp_pixel(rp, px, py, SHIM_OP_PEN, fg);
-            }
+      if(G)
+      {
+         /* every bitmap pixel either glyph touches, from the fine picture */
+         int x0 = pen, x1 = pen + (g->advance > 0 ? g->advance : 1) - 1;
+         int y0 = y - f->tf.tf_Baseline;
+         int y1 = y0 + f->tf.tf_YSize - 1;
+         int X = pen * fx, Y = (y + 1) * fy;
+         if(g->h)
+         {
+            if(pen + g->left < x0)              x0 = pen + g->left;
+            if(pen + g->left + g->w - 1 > x1)   x1 = pen + g->left + g->w - 1;
+            if(y + 1 - g->top < y0)             y0 = y + 1 - g->top;
+            if(y - g->top + g->h > y1)          y1 = y - g->top + g->h;
+         }
+         if(G->h)
+         {
+            int gx0 = (X + G->left) / fx - 1, gx1 = (X + G->left + G->w) / fx;
+            int gy0 = (Y - G->top) / fy - 1,  gy1 = (Y - G->top + G->h) / fy;
+            if(gx0 < x0) x0 = gx0;
+            if(gx1 > x1) x1 = gx1;
+            if(gy0 < y0) y0 = gy0;
+            if(gy1 > y1) y1 = gy1;
+         }
+         shim_fine_text_box(rp, x0, y0, x1, y1);
+         for(r = 0; r < g->h; r++)
+            for(b = 0; b < g->w; b++)
+               if(g->bits[r * g->w + b])
+                  shim_fine_text_pixel(rp, pen + g->left + b,
+                                       y + 1 - g->top + r, fg);
+         for(r = 0; r < G->h; r++)
+            for(b = 0; b < G->w; b++)
+               if(G->bits[r * G->w + b])
+                  shim_fine_text_cover(rp, X + G->left + b, Y - G->top + r,
+                                       fg, G->bits[r * G->w + b]);
+      }
+      else
+         /* Row `top - 1` of the bitmap is the one on the baseline (y) */
+         for(r = 0; r < g->h; r++)
+            for(b = 0; b < g->w; b++)
+               if(g->bits[r * g->w + b])
+               {
+                  int px = pen + g->left + b, py = y + 1 - g->top + r;
+                  if(mode & COMPLEMENT) shim_rp_pixel(rp, px, py, SHIM_OP_XOR, 0);
+                  else                  shim_rp_pixel(rp, px, py, SHIM_OP_PEN, fg);
+               }
       pen += g->advance;
    }
    return(pen - x);
+}
+
+/* The built-in font's fine copy: the desktop's monospace font, one for
+ * each cell height used (Intuition's 8, and scaled sizes) */
+#define MONO_SIZES 8
+static struct ShimFont *mono[MONO_SIZES];
+static int              mono_state = 0;   /* 0 untried, 1 ok, -1 none */
+
+static struct ShimFont *mono_font(int ch)
+{
+   static char *file = NULL;
+   static int   index = 0;
+   int i;
+
+   if(mono_state < 0) return(NULL);
+   if(!mono_state)
+   {
+      FcPattern *pat;
+      mono_state = -1;
+      if(!system_fonts() || !(pat = FcNameParse((const FcChar8 *)
+                                                "monospace:bold")))
+         return(NULL);
+      file = match_file(pat, &index);
+      FcPatternDestroy(pat);
+      if(!file) return(NULL);
+      mono_state = 1;
+   }
+   for(i = 0; i < MONO_SIZES && mono[i]; i++)
+      if(mono[i]->tf.tf_YSize == ch) return(mono[i]);
+   if(i == MONO_SIZES) return(NULL);
+   if(!(mono[i] = calloc(1, sizeof(struct ShimFont)))) return(NULL);
+   if(FT_New_Face(ft_lib, file, index, &mono[i]->face))
+   {
+      free(mono[i]);
+      mono[i] = NULL;
+      mono_state = -1;
+      return(NULL);
+   }
+   FT_Select_Charmap(mono[i]->face, FT_ENCODING_UNICODE);
+   mono[i]->size = mono[i]->face->size;
+   mono[i]->tf.tf_YSize = (UWORD)ch;
+   return(mono[i]);
+}
+
+BOOL shim_fine_cell_text(struct RastPort *rp, int x, int top,
+                         const char *s, int n, int fg, int bg, int mode,
+                         int cw, int ch)
+{
+   const struct ShimFine *ff = shim_fine_rp(rp);
+   struct ShimFont *f;
+   int i, r, b, fx, fy, base;
+
+   if(!ff || (mode & (COMPLEMENT | INVERSVID)) || !(f = mono_font(ch)))
+      return(FALSE);
+   fx = ff->fx;
+   fy = ff->fy;
+   for(i = 0; i < n; i++)
+   {
+      const UBYTE *g = shim_font_glyph((unsigned char)s[i]);
+      /* capitals about as tall as the built-in font's 7 rows */
+      struct ShimGlyph *G = fine_glyph_of(f, (unsigned char)s[i],
+                                          (ch * fy * 5 + 2) / 4);
+      int cx = x + i * cw;
+      if(!G) return(i > 0);
+      /* the baseline as low as lets descenders end in the cell: a line
+         below, drawn later, clears its cells; what reaches up into the
+         line above, drawn earlier, stays */
+      base = ch * fy - f->fdescent;
+      if(mode & JAM2)
+         shim_rp_rect(rp, cx, top, cx + cw - 1, top + ch - 1, SHIM_OP_PEN,
+                      bg);
+      shim_fine_text_box(rp, cx, top, cx + cw - 1, top + ch - 1);
+      for(r = 0; r < ch; r++)
+         for(b = 0; b < cw; b++)
+            if((g[r * SHIM_FONT_H / ch] >> (7 - b * SHIM_FONT_W / cw)) & 1)
+               shim_fine_text_pixel(rp, cx + b, top + r, fg);
+      {
+         /* centred across the cell */
+         int X = cx * fx + (cw * fx - G->advance) / 2;
+         int Y = top * fy + base;
+         for(r = 0; r < G->h; r++)
+            for(b = 0; b < G->w; b++)
+               if(G->bits[r * G->w + b])
+                  shim_fine_text_cover(rp, X + G->left + b, Y - G->top + r,
+                                       fg, G->bits[r * G->w + b]);
+      }
+   }
+   return(TRUE);
 }
 
 int shim_font_length(struct RastPort *rp, const char *s, int n)
@@ -412,6 +624,15 @@ int shim_font_length(struct RastPort *rp, const char *s, int n)
 }
 
 #else  /* !SHIM_HAVE_SYSTEM_FONTS */
+
+BOOL shim_fine_cell_text(struct RastPort *rp, int x, int top,
+                         const char *s, int n, int fg, int bg, int mode,
+                         int cw, int ch)
+{
+   (void)rp; (void)x; (void)top; (void)s; (void)n; (void)fg; (void)bg;
+   (void)mode; (void)cw; (void)ch;
+   return(FALSE);
+}
 
 static int open_system_font(struct ShimFont *f, const char *name, int size)
 {

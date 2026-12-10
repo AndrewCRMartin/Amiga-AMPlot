@@ -1,15 +1,18 @@
 /* intuition.library: screens, windows, IDCMP input, requesters and text.
  * Gadgets are in shim_gadgets.c, menus in shim_menus.c, the display in
- * amiga_sdl.c; the drawing model is described in shim_internal.h.
+ * amiga_gtk.c or amiga_sdl.c; the drawing model is described in
+ * shim_internal.h.
  *
  * Look: Intuition 2.0-like, drawn with the screen's DrawInfo pens
- * (SA_Pens) and the built-in 8x8 font.
+ * (SA_Pens) and the built-in 8x8 font. With the GTK backend
+ * (shim_native()), windows, menus, the gadgets it knows and
+ * AutoRequest() are the desktop's own instead (amiga_gtk.c).
  *
  * Differences from the Amiga that a program could notice:
  *  - Windows have drag bars and close gadgets but no depth or sizing
  *    gadgets; windows can not be resized.
  *  - AutoRequest() sizes its window to fit its text and centres it on
- *    the screen; like 2.0 it draws the texts in the screen's TEXTPEN,
+ *    the screen (a desktop message box with the GTK backend); like 2.0 it draws the texts in the screen's TEXTPEN,
  *    whatever pens the IntuiTexts give.
  *  - GIMMEZEROZERO, SUPER_BITMAP and custom screen bitmaps are not
  *    supported (no program here uses them).
@@ -603,7 +606,8 @@ void ScreenToBack(struct Screen *screen)
    struct ShimScreen *s = screen_of(screen);
    if(!s) return;
    relink_screen(s, FALSE);
-   if(shim_screens) shim_display_raise(shim_screens);
+   shim_display_lower(s);
+   if(shim_screens && shim_screens != s) shim_display_raise(shim_screens);
 }
 
 void ScreenToFront(struct Screen *screen)
@@ -628,7 +632,7 @@ LONG MakeScreen(struct Screen *screen)
 }
 
 /* There is no Workbench to move: the host desktop is there. */
-/* The Workbench screen (and its SDL window) in front of or behind the
+/* The Workbench screen (and its host window) in front of or behind the
  * others. CPK puts it in front to show its control window again after a
  * picture. FALSE if it is not open: no window has been opened on it. */
 BOOL WBenchToBack(void)
@@ -741,8 +745,20 @@ static void set_active(struct ShimWindow *sw)
       sw->window.Flags |= WINDOWACTIVE;
       draw_frame(sw);
       show_pointer(sw);
+      shim_native_window_activate(sw);
       shim_idcmp(&sw->window, ACTIVEWINDOW, 0, 0, NULL);
    }
+}
+
+struct ShimWindow *shim_active_window(void)
+{
+   return(active);
+}
+
+/* A host window was given the focus */
+void shim_input_activate(struct ShimWindow *sw)
+{
+   if(sw && sw != active) set_active(sw);
 }
 
 static void window_mouse(struct ShimWindow *sw)
@@ -847,6 +863,7 @@ struct Window *OpenWindow(struct NewWindow *nw)
    shim_rp_rect(&sw->rp, 0, 0, wd - 1, ht - 1, SHIM_OP_PEN, 0);
    draw_frame(sw);
    if(w->FirstGadget) RefreshGadgets(w->FirstGadget, w, NULL);
+   shim_native_window_open(sw);
    if(nw->Flags & ACTIVATE) set_active(sw);
    return(w);
 }
@@ -1012,6 +1029,7 @@ void CloseWindow(struct Window *w)
 
    if(!w) return;
    s = screen_of(w->WScreen);
+   shim_native_window_close(sw);
    shim_menu_cancel_window(w);
    shim_gadget_deactivate(w);
    for(g = w->FirstGadget; g; g = g->NextGadget) shim_gadget_forget(g);
@@ -1136,13 +1154,9 @@ static void move_window(struct ShimWindow *sw, int nx, int ny)
    if(ny < 0) ny = 0;
    if((nx == w->LeftEdge && ny == w->TopEdge) || !sw->cover || w->FirstRequest)
       return;
-   if(!shim_bm_alloc(&tmp, s->screen.BitMap.Depth, w->Width, w->Height))
+   if(!shim_screen_save(s, z, w->LeftEdge, w->TopEdge, &tmp, w->Width,
+                        w->Height))
       return;
-   for(j = 0; j < w->Height; j++)
-      for(i = 0; i < w->Width; i++)
-         shim_bm_put(&tmp, i, j,
-                     shim_screen_get(s, z, w->LeftEdge + i, w->TopEdge + j),
-                     0xFF);
    shim_cover_remove(s, sw->cover);
    w->LeftEdge = (WORD)nx;
    w->TopEdge  = (WORD)ny;
@@ -1151,9 +1165,7 @@ static void move_window(struct ShimWindow *sw, int nx, int ny)
    sw->layer.layer.bounds.MaxX = (WORD)(nx + w->Width - 1);
    sw->layer.layer.bounds.MaxY = (WORD)(ny + w->Height - 1);
    sw->cover = shim_cover_add(s, nx, ny, w->Width, w->Height, z);
-   for(j = 0; j < w->Height; j++)
-      for(i = 0; i < w->Width; i++)
-         shim_screen_put(s, z, nx + i, ny + j, shim_bm_get(&tmp, i, j));
+   shim_screen_restore(s, z, nx, ny, &tmp);
    shim_bm_free(&tmp);
    window_mouse(sw);
 }
@@ -1173,17 +1185,11 @@ static void restack_window(struct ShimWindow *sw, int nz)
    int i, j, x = w->LeftEdge, y = w->TopEdge, z = sw->layer.z;
 
    if(!s || !sw->cover || w->FirstRequest || nz == z) return;
-   if(!shim_bm_alloc(&tmp, s->screen.BitMap.Depth, w->Width, w->Height))
-      return;
-   for(j = 0; j < w->Height; j++)
-      for(i = 0; i < w->Width; i++)
-         shim_bm_put(&tmp, i, j, shim_screen_get(s, z, x + i, y + j), 0xFF);
+   if(!shim_screen_save(s, z, x, y, &tmp, w->Width, w->Height)) return;
    shim_cover_remove(s, sw->cover);
    sw->layer.z = nz;
    sw->cover = shim_cover_add(s, x, y, w->Width, w->Height, nz);
-   for(j = 0; j < w->Height; j++)
-      for(i = 0; i < w->Width; i++)
-         shim_screen_put(s, nz, x + i, y + j, shim_bm_get(&tmp, i, j));
+   shim_screen_restore(s, nz, x, y, &tmp);
    shim_bm_free(&tmp);
    window_mouse(sw);
    shim_gfx_dirty = 1;
@@ -1313,6 +1319,7 @@ BOOL Request(struct Requester *req, struct Window *w)
       if(req->ReqText)   PrintIText(&r->rp, req->ReqText, 0, 0);
    }
    if(req->ReqGadget) RefreshGadgets(req->ReqGadget, w, req);
+   shim_native_window_state(w);
    shim_idcmp(w, REQSET, 0, 0, req);
    return(TRUE);
 }
@@ -1336,6 +1343,7 @@ void shim_end_request(struct Requester *req, struct Window *w)
    req->Flags &= (UWORD)~REQACTIVE;
    if(w->ReqCount > 0) w->ReqCount--;
    if(!w->FirstRequest) w->Flags &= ~INREQUEST;
+   shim_native_window_state(w);
    shim_idcmp(w, REQCLEAR, 0, 0, req);
 }
 
@@ -1474,6 +1482,34 @@ BOOL AutoRequest(struct Window *window, struct IntuiText *body,
    BOOL temp_wb = FALSE;
 
    (void)pFlag; (void)nFlag; (void)width; (void)height;
+   if(shim_native())
+   {
+      /* a desktop message box: the body's lines in order */
+      char  text[2048];
+      struct IntuiText *t, *lines[64];
+      int   n = 0, i, j;
+      BOOL  r;
+      size_t len = 0;
+      for(t = body; t && n < 64; t = t->NextText)
+         if(t->IText) lines[n++] = t;
+      for(i = 1; i < n; i++)
+         for(j = i; j > 0 && lines[j - 1]->TopEdge > lines[j]->TopEdge; j--)
+         {
+            t = lines[j]; lines[j] = lines[j - 1]; lines[j - 1] = t;
+         }
+      text[0] = 0;
+      for(i = 0; i < n; i++)
+         len += (size_t)snprintf(text + len, len < sizeof(text)
+                                             ? sizeof(text) - len : 0,
+                                 "%s%s", i ? "\n" : "",
+                                 (const char *)lines[i]->IText);
+      if(shim_native_auto_request(window, text,
+                                  posText && posText->IText
+                                  ? (const char *)posText->IText : NULL,
+                                  negText && negText->IText
+                                  ? (const char *)negText->IText : NULL, &r))
+         return(r);
+   }
    if(!s) s = shim_front_screen();
    if(!s)
    {
@@ -1599,10 +1635,24 @@ void FreeRemember(struct Remember **key, BOOL reallyForget)
 /* ================================================================ */
 /* Input from the display                                            */
 /* ================================================================ */
+/* The host window the next input event came from (native windows) */
+static struct ShimWindow *input_target = NULL;
+
+void shim_input_target(struct ShimWindow *sw)
+{
+   input_target = sw;
+}
+
 /* The window under a screen position, front-most first */
 static struct ShimWindow *window_at(struct ShimScreen *s, int x, int y)
 {
    struct ShimWindow *sw, *best = NULL;
+   if(input_target)
+   {
+      for(sw = shim_windows; sw; sw = sw->next)
+         if(sw == input_target) return(sw);
+      input_target = NULL;
+   }
    for(sw = shim_windows; sw; sw = sw->next)
    {
       struct Window *w = &sw->window;
@@ -1651,7 +1701,8 @@ void shim_input_button(struct ShimScreen *s, int button, BOOL down, int x,
       }
       if(!active) return;
       w = &active->window;
-      if(down && w->MenuStrip && !(w->Flags & RMBTRAP) && !w->FirstRequest &&
+      if(down && !shim_native() && w->MenuStrip && !(w->Flags & RMBTRAP) &&
+         !w->FirstRequest &&
          !shim_gadget_tracking() && !drag)
       {
          shim_menu_start(s, w, x, y);
@@ -1727,7 +1778,7 @@ void shim_input_key(struct ShimScreen *s, UWORD rawkey, UBYTE ascii,
       shim_idcmp(w, RAWKEY, rawkey, qual, NULL);
 }
 
-/* The SDL window (s) or the whole display (s NULL: SDL_QUIT) is being
+/* The host window (s) or the whole display (s NULL: quit) is being
  * closed: CLOSEWINDOW to the active window if it takes it, else to the
  * frontmost window on that screen that does. Only if none does is the
  * program ended. */

@@ -64,6 +64,7 @@ BOOL SetMenuStrip(struct Window *window, struct Menu *menu)
 {
    if(!window) return(FALSE);
    window->MenuStrip = menu;
+   shim_native_menus(window);
    return(TRUE);
 }
 
@@ -72,6 +73,7 @@ void ClearMenuStrip(struct Window *window)
    if(!window) return;
    shim_menu_cancel_window(window);
    window->MenuStrip = NULL;
+   shim_native_menus(window);
 }
 
 static void on_off(struct Window *w, UWORD num, BOOL on)
@@ -82,12 +84,14 @@ static void on_off(struct Window *w, UWORD num, BOOL on)
    if(ITEMNUM(num) == NOITEM)
    {
       if(on) mu->Flags |= MENUENABLED; else mu->Flags &= (UWORD)~MENUENABLED;
+      shim_native_menus(w);
       return;
    }
    if(!(it = item_n(mu->FirstItem, ITEMNUM(num)))) return;
    if(SUBNUM(num) != NOSUB && it->SubItem)
       if(!(it = item_n(it->SubItem, SUBNUM(num)))) return;
    if(on) it->Flags |= ITEMENABLED; else it->Flags &= (UWORD)~ITEMENABLED;
+   shim_native_menus(w);
 }
 
 void OnMenu(struct Window *window, UWORD menuNumber)
@@ -480,4 +484,35 @@ BOOL shim_menu_shortcut(struct Window *w, UBYTE ascii, UWORD qual)
                   (mu->Flags & MENUENABLED) != 0))
          return(TRUE);
    return(FALSE);
+}
+
+/* A pick from a host menu bar */
+void shim_menu_select(struct Window *w, struct Menu *mu,
+                      struct MenuItem *item, struct MenuItem *sub,
+                      UWORD qual)
+{
+   struct Menu *p;
+   int mn;
+   UWORD code;
+
+   if(!w || !mu || !item) return;
+   for(p = w->MenuStrip, mn = 0; p && p != mu; p = p->NextMenu) mn++;
+   if(!p || !(mu->Flags & MENUENABLED) || !(item->Flags & ITEMENABLED))
+      return;
+   if(sub)
+   {
+      if(!(sub->Flags & ITEMENABLED)) return;
+      code = (UWORD)FULLMENUNUM(mn, index_of(mu->FirstItem, item),
+                                index_of(item->SubItem, sub));
+      apply_check(item->SubItem, sub);
+      sub->NextSelect = MENUNULL;
+   }
+   else
+   {
+      if(item->SubItem) return;
+      code = (UWORD)FULLMENUNUM(mn, index_of(mu->FirstItem, item), NOSUB);
+      apply_check(mu->FirstItem, item);
+      item->NextSelect = MENUNULL;
+   }
+   shim_idcmp(w, MENUPICK, code, qual, NULL);
 }

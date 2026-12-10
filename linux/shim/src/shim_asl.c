@@ -23,6 +23,10 @@
  * Keys: Return (no gadget active) is OK, Esc is Cancel, cursor up/down
  * and the mouse wheel scroll the list.
  *
+ * With native windows (amiga_gtk.c) the desktop's file chooser is used
+ * instead, starting in the same drawer; the drawer it returns is a
+ * Linux path.
+ *
  * Not provided: font and screen-mode requesters (AllocAslRequest()
  * returns NULL for them), multi-select (one file is returned, rf_NumArgs
  * 0), ASL_HookFunc (accepted, never called). Patterns (FILF_PATGAD)
@@ -712,12 +716,59 @@ static BOOL list_click(struct UI *u, int i, ULONG secs, ULONG micros)
    return(FALSE);
 }
 
+/* Does s contain w, case ignored? */
+static int has_word(const char *s, const char *w)
+{
+   size_t n = strlen(w);
+   for(; *s; s++)
+      if(!strncasecmp(s, w, n)) return(1);
+   return(0);
+}
+
 static int run(struct AslFR *r)
 {
    struct UI u;
    struct Screen *scr = NULL;
    struct Screen *locked = NULL;
    int ww, wh, result = -1;
+
+   if(shim_native())
+   {
+      /* The desktop's own file chooser. Its Open layout cannot name a file
+         that is not there yet, so a request for a file to write is shown
+         as a Save one: in save mode, or one whose title says so (AMPlot
+         asks for every file the same way: "Save Data File", "PostScript
+         Plot File"). Its "Select" button is then "Save". */
+      static const char *const writes[] = { "save", "write", "export",
+                                            "output", "plot file", NULL };
+      char dir[DIR_MAX_ASL], file[NAME_MAX_ASL];
+      BOOL ok = FALSE, save = (r->flags1 & FILF_SAVE) != 0;
+      const char *oktext = r->oktext;
+      int  i;
+      for(i = 0; !save && r->hail && writes[i]; i++)
+         if(has_word(r->hail, writes[i])) save = TRUE;
+      if(save && !(r->flags1 & FILF_SAVE) && oktext &&
+         !strcasecmp(oktext, "Select"))
+         oktext = NULL;
+      if(!host_dir(r->dir, dir, sizeof(dir)))
+         copy_buf(dir, sizeof(dir), ".");
+      copy_buf(file, sizeof(file), r->file);
+      if(shim_native_file_request(r->window,
+                                  r->hail ? r->hail : "Select a file",
+                                  oktext, save,
+                                  (r->flags2 & FIL1F_NOFILES) != 0,
+                                  dir, sizeof(dir), file, sizeof(file),
+                                  r->pat[0] ? r->pat : NULL, &ok))
+      {
+         if(ok)
+         {
+            copy_buf(r->dir, sizeof(r->dir), dir);
+            copy_buf(r->file, sizeof(r->file), file);
+         }
+         if(r->window) ActivateWindow(r->window);
+         return(ok ? 1 : 0);
+      }
+   }
 
    memset(&u, 0, sizeof(u));
    u.r = r;

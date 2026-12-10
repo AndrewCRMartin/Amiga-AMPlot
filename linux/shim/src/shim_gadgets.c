@@ -79,6 +79,74 @@ static struct ShimScreen *scr(struct Window *w)
 }
 
 /* ================================================================ */
+/* Host widgets (native windows)                                     */
+/* ================================================================ */
+/* STSLib's marks in GadgetID (STSLib/GadgetLib.h) */
+#define STS_GADGET 0x8000
+#define STS_MXGADG 0x4000
+#define STS_CYCLE  0x2000
+#define STS_DUMMY  0x1000
+
+int shim_gadget_kind(struct Window *w, struct Requester *req,
+                     struct Gadget *g)
+{
+   int x, y, wd, ht;
+   if(!w || req || !g || (g->GadgetType & REQGADGET)) return(SHIM_GK_NONE);
+   shim_gadget_box(w, req, g, &x, &y, &wd, &ht);
+   switch(gtype(g))
+   {
+   case STRGADGET:
+      return(g->SpecialInfo && wd > 0 && ht > 0 ? SHIM_GK_STRING
+                                                : SHIM_GK_NONE);
+   case PROPGADGET:
+   {
+      struct PropInfo *pi = g->SpecialInfo;
+      /* sliders, not scroll bars (whose knob size means something) */
+      if(!pi || wd <= 0 || ht <= 0) return(SHIM_GK_NONE);
+      if((pi->Flags & FREEHORIZ) && (pi->Flags & FREEVERT))
+         return(SHIM_GK_NONE);
+      if((pi->Flags & FREEHORIZ) && pi->HorizBody > MAXBODY / 4)
+         return(SHIM_GK_NONE);
+      if((pi->Flags & FREEVERT) && pi->VertBody > MAXBODY / 4)
+         return(SHIM_GK_NONE);
+      return(SHIM_GK_PROP);
+   }
+   case BOOLGADGET:
+      break;
+   default:
+      return(SHIM_GK_NONE);
+   }
+   if(wd <= 0 || ht <= 0)
+      return(g->GadgetText || (g->GadgetRender && !(g->Flags & GADGIMAGE))
+             ? SHIM_GK_LABEL : SHIM_GK_NONE);
+   if(g->Flags & GADGIMAGE) return(SHIM_GK_NONE);
+   if((g->GadgetID & (STS_GADGET | STS_CYCLE)) == (STS_GADGET | STS_CYCLE))
+   {
+      struct { int current, ntext; char **text; } *c = g->UserData;
+      if(c && c->ntext > 0 && c->text && g->GadgetText)
+         return(SHIM_GK_CYCLE);
+      return(SHIM_GK_BUTTON);
+   }
+   if((g->GadgetID & (STS_GADGET | STS_MXGADG)) == (STS_GADGET | STS_MXGADG))
+      return(SHIM_GK_RADIO);
+   if((g->Activation & TOGGLESELECT) &&
+      (g->Flags & GADGHIGHBITS) == GADGHIMAGE && g->SelectRender)
+      return(SHIM_GK_CHECK);
+   if(g->GadgetText && g->GadgetText->IText) return(SHIM_GK_BUTTON);
+   return(SHIM_GK_NONE);
+}
+
+/* Shown by a host widget: the shim draws none of it */
+static BOOL native_gadget(struct Window *w, struct Requester *req,
+                          struct Gadget *g)
+{
+   int k;
+   if(!shim_native()) return(FALSE);
+   k = shim_gadget_kind(w, req, g);
+   return(k != SHIM_GK_NONE && k != SHIM_GK_LABEL);
+}
+
+/* ================================================================ */
 /* Proportional gadgets                                              */
 /* ================================================================ */
 struct PropGeom { int ax, ay, aw, ah, kx, ky, kw, kh; };
@@ -281,6 +349,16 @@ void shim_gadget_render(struct Window *w, struct Requester *req,
    APTR render;
 
    if(!rp) return;
+   if(shim_native() && w && !req)
+   {
+      int k = shim_gadget_kind(w, req, g);
+      if(k != SHIM_GK_NONE)
+      {
+         /* the host shows it (a label's texts and frames too) */
+         shim_native_gadget(w, g);
+         return;
+      }
+   }
    shim_gadget_box(w, req, g, &x, &y, &wd, &ht);
    sel = (g->Flags & SELECTED) != 0;
    switch(gtype(g))
@@ -316,6 +394,7 @@ static void set_selected(struct Window *w, struct Requester *req,
    int x, y, wd, ht;
    if(((g->Flags & SELECTED) != 0) == (on != 0) || !rp) return;
    if(on) g->Flags |= SELECTED; else g->Flags &= (UWORD)~SELECTED;
+   if(native_gadget(w, req, g)) { shim_native_gadget(w, g); return; }
    shim_gadget_box(w, req, g, &x, &y, &wd, &ht);
    if((g->Flags & GADGHIGHBITS) == GADGHIMAGE) shim_gadget_render(w, req, g);
    else highlight(rp, g, x, y, wd, ht);
@@ -358,6 +437,7 @@ UWORD AddGList(struct Window *window, struct Gadget *gadget, UWORD position,
    for(pp = head; *pp && pos < position; pp = &(*pp)->NextGadget) pos++;
    last->NextGadget = *pp;
    *pp = gadget;
+   if(window && !requester) shim_native_gadget(window, NULL);
    return(pos);
 }
 
@@ -376,6 +456,7 @@ UWORD RemoveGList(struct Window *remPtr, struct Gadget *gadget, WORD numGad)
    }
    *pp = g->NextGadget;
    g->NextGadget = NULL;
+   shim_native_gadget(remPtr, NULL);
    return(pos);
 }
 
@@ -501,6 +582,8 @@ BOOL ActivateGadget(struct Gadget *gadgets, struct Window *window,
       (gadgets->Flags & GADGDISABLED) || !gadgets->SpecialInfo)
       return(FALSE);
    if(requester && !shim_req_of(requester)) return(FALSE);
+   if(native_gadget(window, requester, gadgets))
+      return(shim_native_activate_string(window, gadgets));
    str_start(window, requester, gadgets, -1);
    return(TRUE);
 }
@@ -592,6 +675,9 @@ void shim_gadget_forget(struct Gadget *g)
    if(edit.g == g) { edit.g = NULL; edit.w = NULL; edit.req = NULL; }
 }
 
+static BOOL press_gadget(struct Window *w, struct Requester *req,
+                         struct Gadget *g, int x, int y);
+
 BOOL shim_gadget_press(struct Window *w, struct Requester *req, int x,
                        int y, UWORD qual)
 {
@@ -606,6 +692,13 @@ BOOL shim_gadget_press(struct Window *w, struct Requester *req, int x,
    }
    if(edit.g && edit.g != g) str_finish(FALSE);
    if(!g) return(req != NULL);            /* a requester eats its clicks */
+   return(press_gadget(w, req, g, x, y));
+}
+
+/* Press on gadget g at (x, y) in its list's coordinates */
+static BOOL press_gadget(struct Window *w, struct Requester *req,
+                         struct Gadget *g, int x, int y)
+{
    if(g->Flags & GADGDISABLED) return(TRUE);
 
    switch(gtype(g))
@@ -710,4 +803,80 @@ void shim_gadget_release(int sx, int sy, UWORD qual)
    if(!(g->Activation & TOGGLESELECT)) set_selected(w, req, g, 0);
    if(in && (g->Activation & RELVERIFY)) shim_idcmp(w, GADGETUP, 0, qual, g);
    if(in && (g->Activation & ENDGADGET) && req) shim_end_request(req, w);
+}
+
+/* ================================================================ */
+/* Host widgets                                                      */
+/* ================================================================ */
+void shim_gadget_click(struct Window *w, struct Gadget *g, UWORD qual)
+{
+   int x, y, wd, ht;
+   if(!w || !g || (g->Flags & GADGDISABLED)) return;
+   shim_gadget_box(w, NULL, g, &x, &y, &wd, &ht);
+   x += wd / 2;
+   y += ht / 2;
+   if(edit.g) str_finish(FALSE);
+   w->MouseX = (WORD)x;
+   w->MouseY = (WORD)y;
+   press_gadget(w, NULL, g, x, y);
+   shim_gadget_release(w->LeftEdge + x, w->TopEdge + y, qual);
+}
+
+void shim_gadget_string_set(struct Gadget *g, const char *text)
+{
+   struct StringInfo *si = g ? g->SpecialInfo : NULL;
+   int n;
+   if(!si || !si->Buffer || si->MaxChars < 1) return;
+   n = (int)strlen(text);
+   if(n > si->MaxChars - 1) n = si->MaxChars - 1;
+   memcpy(si->Buffer, text, (size_t)n);
+   si->Buffer[n] = 0;
+   si->NumChars  = (WORD)n;
+   si->BufferPos = (WORD)n;
+   si->DispPos   = 0;
+   if(g->Activation & LONGINT)
+   {
+      long v = strtol((const char *)si->Buffer, NULL, 10);
+      si->LongInt = v > 0x7FFFFFFFL ? 0x7FFFFFFF
+                  : v < -0x7FFFFFFFL - 1 ? (LONG)(-0x7FFFFFFFL - 1) : (LONG)v;
+   }
+}
+
+void shim_gadget_string_done(struct Window *w, struct Gadget *g)
+{
+   if(!w || !g || (g->Flags & GADGDISABLED)) return;
+   if(g->Activation & RELVERIFY) shim_idcmp(w, GADGETUP, 0, 0, g);
+}
+
+void shim_gadget_prop_set(struct Window *w, struct Gadget *g, UWORD pot,
+                          int state)
+{
+   struct PropInfo *pi = g ? g->SpecialInfo : NULL;
+   if(!w || !pi || (g->Flags & GADGDISABLED)) return;
+   if(state != 0)
+   {
+      if(pi->Flags & FREEHORIZ) pi->HorizPot = pot;
+      else                      pi->VertPot  = pot;
+   }
+   switch(state)
+   {
+   case 0:
+      g->Flags |= SELECTED;
+      pi->Flags |= KNOBHIT;
+      if(g->Activation & GADGIMMEDIATE) shim_idcmp(w, GADGETDOWN, 0, 0, g);
+      break;
+   case 1:
+      if(g->Activation & FOLLOWMOUSE) shim_idcmp(w, MOUSEMOVE, 0, 0, g);
+      break;
+   case 2:
+      g->Flags &= (UWORD)~SELECTED;
+      pi->Flags &= (UWORD)~KNOBHIT;
+      if(g->Activation & RELVERIFY) shim_idcmp(w, GADGETUP, 0, 0, g);
+      break;
+   default:                    /* a change not made by dragging */
+      if(g->Activation & GADGIMMEDIATE) shim_idcmp(w, GADGETDOWN, 0, 0, g);
+      if(g->Activation & FOLLOWMOUSE)   shim_idcmp(w, MOUSEMOVE, 0, 0, g);
+      if(g->Activation & RELVERIFY) shim_idcmp(w, GADGETUP, 0, 0, g);
+      break;
+   }
 }

@@ -1,5 +1,5 @@
-/* Internals shared by the graphics, intuition and SDL2 display parts of
- * the shim. Nothing in the original MoG sources includes this.
+/* Internals shared by the graphics, intuition and display (amiga_gtk.c
+ * or amiga_sdl.c) parts of the shim. Nothing in the original MoG sources includes this.
  *
  * Model
  * -----
@@ -7,7 +7,7 @@
  * BytesPerRow * Rows bytes, the first byte of a row holding its leftmost
  * 8 pixels (bit 7 = leftmost). The original code fills and copies planes
  * itself (movewords, BltBitMap, the double buffer, the IFF writer), so
- * this is the representation it expects. The SDL2 backend turns the
+ * this is the representation it expects. The display backend turns the
  * displayed bitmap (screen->ViewPort.RasInfo->BitMap) into 32-bit pixels
  * through the screen's 12-bit palette when it presents a frame.
  *
@@ -59,7 +59,7 @@ struct ShimScreen {
    int                next_z;
    int                next_backdrop_z;
    int                xunit, yunit;       /* display pixel aspect      */
-   void              *display;            /* SDL backend data          */
+   void              *display;            /* display backend data      */
    struct ShimScreen *next;
 };
 
@@ -72,6 +72,7 @@ struct ShimWindow {
    UWORD             *ptr_data;           /* SetPointer() sprite       */
    int                ptr_h, ptr_w, ptr_x, ptr_y;
    unsigned long      active_seq;         /* when last activated; 0: never */
+   void              *native;             /* host window (amiga_gtk.c) */
    struct ShimWindow *next;               /* all windows, any screen   */
 };
 
@@ -149,6 +150,12 @@ int   shim_font_text(struct RastPort *rp, int x, int y, const char *s,
                      int n, int fg, int bg, int mode);
 /* The width of the same, or -1 */
 int   shim_font_length(struct RastPort *rp, const char *s, int n);
+/* Built-in font text of cw x ch cells, top row at `top`, where the rp's
+ * bitmap has a fine picture: drawn there in the desktop's monospace
+ * font (and the built-in glyphs into the bitmap). FALSE if not done. */
+BOOL  shim_fine_cell_text(struct RastPort *rp, int x, int top,
+                          const char *s, int n, int fg, int bg, int mode,
+                          int cw, int ch);
 void  shim_rp_image(struct RastPort *rp, struct Image *image, int x, int y);
 /* The pen seen at (x, y) through a RastPort, or -1 outside it */
 int   shim_rp_read(struct RastPort *rp, int x, int y);
@@ -159,6 +166,13 @@ const UBYTE *shim_font_glyph(unsigned char c);
 /* A screen pixel as seen by something at depth z (reads or writes the
  * saved copy of a cover in front of z where there is one). */
 int   shim_screen_get(struct ShimScreen *s, int z, int x, int y);
+/* A screen's pixels w x h at (x, y), as seen from depth z, with their
+ * fine pixels, into bm (allocated here; free with shim_bm_free()), and
+ * back to (x, y) */
+BOOL  shim_screen_save(struct ShimScreen *s, int z, int x, int y,
+                       struct BitMap *bm, int w, int h);
+void  shim_screen_restore(struct ShimScreen *s, int z, int x, int y,
+                          const struct BitMap *bm);
 void  shim_screen_put(struct ShimScreen *s, int z, int x, int y, int pen);
 
 /* Fine lines. A screen shown k times larger (AMIGA_SCALE, or MoG's
@@ -179,11 +193,41 @@ struct ShimFine {
    int                  width;      /* line width, fine pixels         */
    UBYTE               *cell;       /* w*h: 1 = shown from the fine one */
    UBYTE               *pix;        /* (w*fx)*(h*fy) pens               */
+   /* Antialiased text: a fine pixel shows pix over `under`, mix/255 of
+    * `under` showing through (0: pix alone, as drawing other than text
+    * leaves it) */
+   UBYTE               *mix;
+   UBYTE               *under;
 };
 struct ShimFine *shim_fine_attach(struct BitMap *bm, int fx, int fy,
                                   int width);
 struct ShimFine *shim_fine_of(const struct BitMap *bm);
 void  shim_fine_detach(const struct BitMap *bm);   /* shim_bm_free does */
+/* Fine text (shim_fonts.c). The fine picture behind rp's drawing, if
+ * any (its fx, fy); shim_fine_text_box() shows the rp's pixels x0..x1,
+ * y0..y1 from the fine picture (as they are now), before the text is
+ * drawn into it with shim_fine_text_pixel() (a bitmap pixel, which
+ * stays shown from the fine picture) and shim_fine_text_cover() (fine
+ * pixel X, Y of the rp, counted from its origin times fx, fy: pen at
+ * coverage cov of 255 over what is there). */
+const struct ShimFine *shim_fine_rp(struct RastPort *rp);
+void  shim_fine_text_box(struct RastPort *rp, int x0, int y0, int x1,
+                         int y1);
+void  shim_fine_text_pixel(struct RastPort *rp, int x, int y, int pen);
+void  shim_fine_text_cover(struct RastPort *rp, int X, int Y, int pen,
+                           int cov);
+/* A fine pixel's colour: pix over under by mix (0xRRGGBB values) */
+static inline unsigned int shim_fine_blend(unsigned int fg, unsigned int bg,
+                                           int mix)
+{
+   unsigned int r = (((fg >> 16) & 0xFF) * (255u - (unsigned)mix) +
+                     ((bg >> 16) & 0xFF) * (unsigned)mix) / 255u;
+   unsigned int g = (((fg >> 8) & 0xFF) * (255u - (unsigned)mix) +
+                     ((bg >> 8) & 0xFF) * (unsigned)mix) / 255u;
+   unsigned int b = ((fg & 0xFF) * (255u - (unsigned)mix) +
+                     (bg & 0xFF) * (unsigned)mix) / 255u;
+   return((fg & 0xFF000000u) | (r << 16) | (g << 8) | b);
+}
 
 /* Cover management: put/remove a cover (saves or restores pixels). */
 struct ShimCover *shim_cover_add(struct ShimScreen *s, int x, int y,
@@ -191,7 +235,7 @@ struct ShimCover *shim_cover_add(struct ShimScreen *s, int x, int y,
 void  shim_cover_remove(struct ShimScreen *s, struct ShimCover *c);
 
 /* ---------------------------------------------------------------- */
-/* SDL2 display (amiga_sdl.c)                                        */
+/* Display (amiga_gtk.c, or amiga_sdl.c: AMIGA_BACKEND in CMake)    */
 /* ---------------------------------------------------------------- */
 BOOL  shim_display_open(struct ShimScreen *s);
 void  shim_display_close(struct ShimScreen *s);
@@ -206,7 +250,7 @@ void  shim_display_raise(struct ShimScreen *s);
 /* Write the displayed image of the front screen as a PPM (P6) file. */
 BOOL  shim_display_dump(const char *path);
 void  shim_display_set_scale(int scale);  /* default window multiplier */
-/* Can a display be opened at all (SDL video initialised)? */
+/* Can a display be opened at all (the backend initialised)? */
 BOOL  shim_display_available(void);
 
 /* ---------------------------------------------------------------- */
@@ -263,4 +307,79 @@ void  shim_menu_move(int x, int y);
 void  shim_menu_end(int x, int y, UWORD qual);
 BOOL  shim_menu_active(void);
 BOOL  shim_menu_shortcut(struct Window *w, UBYTE ascii, UWORD qual);
+/* An item (or sub-item, sub NULL for none) picked from a host menu bar:
+ * checks it as Intuition would and sends MENUPICK. */
+void  shim_menu_select(struct Window *w, struct Menu *mu,
+                       struct MenuItem *item, struct MenuItem *sub,
+                       UWORD qual);
+
+/* ---------------------------------------------------------------- */
+/* Native windows (amiga_gtk.c; the SDL backend has none)            */
+/* ---------------------------------------------------------------- */
+/* With native windows, every Intuition window is a host window with
+ * the desktop's title bar, its menu strip is a host menu bar, and the
+ * gadgets shim_gadget_kind() recognises are host widgets: the shim
+ * draws none of these into the bitmap. Pictures are still drawn into
+ * the screen bitmap as before; each host window shows its part of it,
+ * as seen from the window's depth (covers in front of it left out). */
+BOOL  shim_native(void);
+void  shim_native_window_open(struct ShimWindow *sw);
+void  shim_native_window_close(struct ShimWindow *sw);
+void  shim_native_window_activate(struct ShimWindow *sw);
+/* A requester was put up or taken down: input to it blocked or not */
+void  shim_native_window_state(struct Window *w);
+/* The menu strip was set, cleared or an item en/disabled */
+void  shim_native_menus(struct Window *w);
+/* A gadget was drawn, added, removed or changed state */
+void  shim_native_gadget(struct Window *w, struct Gadget *g);
+/* ActivateGadget() on a string gadget shown as a host widget */
+BOOL  shim_native_activate_string(struct Window *w, struct Gadget *g);
+/* The file requester (shim_asl.c): TRUE if the host one was used, with
+ * *ok set if a file was chosen (dir and file then hold it). */
+BOOL  shim_native_file_request(struct Window *parent, const char *title,
+                               const char *oktext, BOOL save, BOOL drawers,
+                               char *dir, size_t dirsize, char *file,
+                               size_t filesize, const char *pattern,
+                               BOOL *ok);
+/* AutoRequest(): TRUE if the host showed it, with *result set (TRUE for
+ * the positive choice). body: its lines; pos/neg: button texts, either
+ * NULL. Latin-1. */
+BOOL  shim_native_auto_request(struct Window *w, const char *body,
+                               const char *pos, const char *neg,
+                               BOOL *result);
+void  shim_display_lower(struct ShimScreen *s);
+/* Input from a host window (the event lands in that window, whatever
+ * else covers that place in the screen bitmap) */
+void  shim_input_target(struct ShimWindow *sw);
+void  shim_input_activate(struct ShimWindow *sw);
+/* The window that is active (keyboard input), or NULL */
+struct ShimWindow *shim_active_window(void);
+
+/* What a gadget is shown as when it is a host widget */
+enum {
+   SHIM_GK_NONE = 0,     /* drawn by the shim (images, list areas...)  */
+   SHIM_GK_BUTTON,       /* a boolean gadget with text                 */
+   SHIM_GK_CHECK,        /* toggle-select gadget drawn with borders    */
+   SHIM_GK_RADIO,        /* STSLib mutual-exclude gadget               */
+   SHIM_GK_CYCLE,        /* STSLib cycle gadget (choices in UserData)  */
+   SHIM_GK_STRING,
+   SHIM_GK_PROP,
+   SHIM_GK_LABEL         /* zero-sized: its texts and frames (STSLib)  */
+};
+int   shim_gadget_kind(struct Window *w, struct Requester *req,
+                       struct Gadget *g);
+/* A host widget was clicked: as a press and release on the gadget */
+void  shim_gadget_click(struct Window *w, struct Gadget *g, UWORD qual);
+/* A host string widget: its text changed (into Buffer) or it ended */
+void  shim_gadget_string_set(struct Gadget *g, const char *latin1);
+void  shim_gadget_string_done(struct Window *w, struct Gadget *g);
+/* A host slider moved (pot 0..MAXPOT); state 0: press, 1: move,
+ * 2: release, 3: a single change (keyboard) */
+void  shim_gadget_prop_set(struct Window *w, struct Gadget *g, UWORD pot,
+                           int state);
+/* A screen pixel as seen by something at depth z: the bitmap it comes
+ * from (the screen's, or the saved copy of a cover in front of z) with
+ * (x, y) made relative to it; NULL outside the screen. */
+struct BitMap *shim_screen_source(struct ShimScreen *s, int z, int *x,
+                                  int *y);
 #endif

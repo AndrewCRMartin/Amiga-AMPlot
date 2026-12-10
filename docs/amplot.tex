@@ -267,9 +267,11 @@ drawer.
 \label{sec:linux}\index{Linux}
 \amplot\ also runs on Linux. The original source is compiled against a
 compatibility layer which provides the parts of AmigaOS that \amplot\
-uses, drawing its screen in a window on your desktop. \amplot\ itself
-looks and behaves as it does on the Amiga; this section describes the
-differences.
+uses. Each of \amplot's windows and requesters is a window on your
+desktop, with the desktop's own title bar, menu bar, buttons, text
+boxes, check boxes, sliders, message boxes and file chooser; the graph
+is drawn as on the Amiga. \amplot\ otherwise behaves as it does on the
+Amiga; this section describes the differences.
 
 \subsection{Building and running}
 \amplot\ is built with CMake, from the top directory of the source:
@@ -277,7 +279,14 @@ differences.
       cmake -S linux -B build
       cmake --build build
 \end{verbatim}
-This needs a C compiler, CMake and SDL2. If FreeType and fontconfig are
+This needs a C compiler, CMake, SDL2 and GTK~3 (on many distributions,
+the packages {\tt libsdl2-dev} and {\tt libgtk-3-dev}, or
+{\tt SDL2-devel} and {\tt gtk3-devel}). Without GTK~3, \amplot\ is
+built to look exactly as on the Amiga instead, its whole screen drawn
+in one window, with Amiga menus and requesters; to build it that way
+even when GTK~3 is installed, add {\tt -DAMIGA\_BACKEND=SDL} to the
+first {\tt cmake} command (use a new build directory, or delete the old
+one first). If FreeType and fontconfig are
 also installed, \amplot\ can use the fonts installed on your system for
 its screen text (Section~\ref{sec:linuxfonts}); if not, it uses a
 built-in font. The program is {\tt build/amplot}. Start it from a
@@ -285,8 +294,15 @@ shell, optionally giving a datafile:
 \begin{verbatim}
       build/amplot mygraph.dat
 \end{verbatim}
-Menus work as on the Amiga: hold down the right mouse button over the
-window and release it over the item you want.
+Menus are in the menu bar at the top of the main window, as in other
+desktop programs. The keyboard shortcuts shown with the Right Amiga key
+on the Amiga are Ctrl with the same key (Ctrl+O for {\bf Project/Open}),
+shown beside each item; the Windows (Super) key or Alt also works as the
+Amiga key. Requesters open as separate windows above the main window.
+
+In the Amiga-look build ({\tt -DAMIGA\_BACKEND=SDL}), menus work as on
+the Amiga instead: hold down the right mouse button over the window and
+release it over the item you want.
 
 \subsection{Differences from the Amiga version}
 \begin{description}
@@ -308,8 +324,16 @@ window and release it over the item you want.
    which passes it unchanged to a file or command of your choice (see
    {\bf AMIGA\_PLT} below). {\tt PLT:}\ does not interpret HPGL.
 \item[Screen text] Text in the graph is drawn in fonts installed on
-   your system (Section~\ref{sec:linuxfonts}). Menus, requesters and
-   gadgets always use the built-in font.
+   your system (Section~\ref{sec:linuxfonts}). Menus, buttons and the
+   text of requesters are in the desktop's own font. Other text, such
+   as the {\bf Messages} window's, is in the Amiga's 8-by-8 character
+   cells. When the windows are enlarged (see {\bf AMIGA\_SCALE} below),
+   all of this text is drawn smoothly at the enlarged size, the Amiga's
+   character cells in your desktop's fixed-width font.
+\item[File requester] The desktop's file chooser is used. For files
+   to be written ({\bf Project/Save As} and the {\bf Plot} items), it
+   is the chooser's ``save'' form, in which you can type a new name,
+   and it asks before replacing a file that already exists.
 \end{description}
 
 \subsection{Configuration with environment variables}
@@ -361,13 +385,15 @@ start-up file (such as {\tt \~{}/.bashrc}).
    plot goes to a new file in the current directory named
    {\tt plot-}{\em date}{\tt -}{\em time}{\tt .hpgl}.
 \item[AMIGA\_SCALE]\index{environment variables, AMIGA\_SCALE}
-   Shows the \amplot\ screen enlarged, by a whole number from 1 (the
-   default) to 16: {\tt AMIGA\_SCALE=2} doubles its size, which suits
-   a high-resolution monitor.
+   Shows \amplot's windows enlarged, by a whole number from 1 to 16:
+   {\tt AMIGA\_SCALE=2} doubles their size, which suits a
+   high-resolution monitor. By default they are as large as fits your
+   screen, up to 4 times (in the Amiga-look build, the default is 1).
 \item[AMIGA\_FINE]\index{environment variables, AMIGA\_FINE}
    When the screen is enlarged, the lines of the graph are drawn finer
-   than the screen's own pixels, to look smoother. This sets their width
-   in desktop pixels; {\tt 0} turns it off, so lines are as on the Amiga.
+   than the screen's own pixels, and text at the enlarged size, to look
+   smoother. This sets the lines' width in desktop pixels; {\tt 0} turns
+   it off, so lines and text are drawn as on the Amiga, then enlarged.
 \item[AMIGA\_DISPLAY]\index{environment variables, AMIGA\_DISPLAY}
    {\tt PAL} (the default) or {\tt NTSC}: the Amiga display the screen
    size is based on.

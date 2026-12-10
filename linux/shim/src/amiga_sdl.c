@@ -374,8 +374,14 @@ static void picture(struct ShimScreen *s, struct Display *d, Uint32 *out)
          {
             const UBYTE *p = f->pix + (size_t)y * d->fy * f->w * d->fx +
                              (size_t)x * d->fx;
-            for(j = 0; j < d->fy; j++, o += TW, p += (size_t)f->w * d->fx)
-               for(i = 0; i < d->fx; i++) o[i] = argb[p[i]];
+            size_t k = (size_t)(p - f->pix);
+            for(j = 0; j < d->fy; j++, o += TW, p += (size_t)f->w * d->fx,
+                                     k += (size_t)f->w * d->fx)
+               for(i = 0; i < d->fx; i++)
+                  o[i] = f->mix[k + i] ? shim_fine_blend(argb[p[i]],
+                                                         argb[f->under[k + i]],
+                                                         f->mix[k + i])
+                                       : argb[p[i]];
          }
          else
          {
@@ -1009,3 +1015,40 @@ void shim_display_frame(void)
    else
       next = now + freq / (Uint64)fps;
 }
+
+/* ================================================================ */
+/* Native windows: the SDL backend has none (see shim_internal.h)    */
+/* ================================================================ */
+BOOL shim_native(void) { return(FALSE); }
+void shim_native_window_open(struct ShimWindow *sw)     { (void)sw; }
+void shim_native_window_close(struct ShimWindow *sw)    { (void)sw; }
+void shim_native_window_activate(struct ShimWindow *sw) { (void)sw; }
+void shim_native_window_state(struct Window *w)         { (void)w; }
+void shim_native_menus(struct Window *w)                { (void)w; }
+void shim_native_gadget(struct Window *w, struct Gadget *g)
+{
+   (void)w; (void)g;
+}
+BOOL shim_native_activate_string(struct Window *w, struct Gadget *g)
+{
+   (void)w; (void)g;
+   return(FALSE);
+}
+BOOL shim_native_file_request(struct Window *parent, const char *title,
+                              const char *oktext, BOOL save, BOOL drawers,
+                              char *dir, size_t dirsize, char *file,
+                              size_t filesize, const char *pattern, BOOL *ok)
+{
+   (void)parent; (void)title; (void)oktext; (void)save; (void)drawers;
+   (void)dir; (void)dirsize; (void)file; (void)filesize; (void)pattern;
+   *ok = FALSE;
+   return(FALSE);
+}
+BOOL shim_native_auto_request(struct Window *w, const char *body,
+                              const char *pos, const char *neg, BOOL *result)
+{
+   (void)w; (void)body; (void)pos; (void)neg;
+   *result = FALSE;
+   return(FALSE);
+}
+void shim_display_lower(struct ShimScreen *s) { (void)s; }

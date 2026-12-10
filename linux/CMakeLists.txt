@@ -88,7 +88,27 @@ target_compile_options(amiga_original INTERFACE
 # SAS/C library extras, on SDL2
 # ---------------------------------------------------------------------
 file(GLOB SHIM_SOURCES CONFIGURE_DEPENDS ${SHIM_DIR}/src/*.c)
+# The display: GTK 3 (native windows, menus and widgets: amiga_gtk.c) if
+# it is installed, else SDL2 (one window showing the Amiga screen:
+# amiga_sdl.c). -DAMIGA_BACKEND=SDL chooses SDL2.
+find_package(PkgConfig)
+set(AMIGA_BACKEND "" CACHE STRING "Display backend: GTK or SDL")
+if(PkgConfig_FOUND AND NOT AMIGA_BACKEND STREQUAL "SDL")
+   pkg_check_modules(SHIM_GTK IMPORTED_TARGET gtk+-3.0)
+endif()
+if(SHIM_GTK_FOUND)
+   list(REMOVE_ITEM SHIM_SOURCES ${SHIM_DIR}/src/amiga_sdl.c)
+   message(STATUS "Shim display: GTK 3 (native windows)")
+elseif(AMIGA_BACKEND STREQUAL "GTK")
+   message(FATAL_ERROR "AMIGA_BACKEND=GTK but GTK 3 was not found")
+else()
+   list(REMOVE_ITEM SHIM_SOURCES ${SHIM_DIR}/src/amiga_gtk.c)
+   message(STATUS "Shim display: SDL2")
+endif()
 add_library(amiga_shim STATIC ${SHIM_SOURCES})
+if(SHIM_GTK_FOUND)
+   target_link_libraries(amiga_shim PUBLIC PkgConfig::SHIM_GTK)
+endif()
 target_compile_definitions(amiga_shim PRIVATE _GNU_SOURCE)
 target_include_directories(amiga_shim PUBLIC ${SHIM_DIR}/include)
 target_compile_options(amiga_shim PRIVATE
@@ -98,7 +118,6 @@ target_link_libraries(amiga_shim PUBLIC
    SDL2::SDL2 SDL2::SDL2test Threads::Threads m)
 # Installed fonts (shim_fonts.c): found with fontconfig, drawn with
 # FreeType. Optional: without them every font is the built-in one.
-find_package(PkgConfig)
 if(PkgConfig_FOUND)
    pkg_check_modules(SHIM_FONTS IMPORTED_TARGET freetype2 fontconfig)
 endif()
