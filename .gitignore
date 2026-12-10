@@ -1,0 +1,2 @@
+# CMake build directory (cmake -S linux -B build)
+/build/
