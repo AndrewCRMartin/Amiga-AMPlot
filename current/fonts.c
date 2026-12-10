@@ -38,7 +38,8 @@
    Revision History:
    =================
    10.12.26 PS2AmigaFont(): memmove(), not strcpy(), to drop leading
-            spaces, as the source and destination overlap.
+            spaces, as the source and destination overlap (twice).
+            SetAmigaFont(): no longer copies names over the first one.
 
 ****************************************************************************/
 #define FONTS_MAIN 1
@@ -190,7 +191,7 @@ PS2AmigaFont(STATICTEXT *stext)
          /* Down case the table PS fontname into buffer */
          StringToLower(FontTable[i].PSFont, buffer);
          ptr = KillLeadSpaces(buffer);
-         strcpy(buffer, ptr);
+         memmove(buffer, ptr, strlen(ptr)+1);   /* Overlap (10.12.26) */
          
          /* If they're the same, copy in the Amiga name from the table */
          if(!strcmp(stext->AmigaFont, buffer))
@@ -433,6 +434,11 @@ FreeAmigaFonts(void)
             if failed, rather than Die()'ing. (Still Die()'s if no
             memory.) Now reads os version from IntuitionBase rather than
             from display.osversion for portability to other s/w
+   10.12.26 ThisFont.ta_Name is pointed at the name each time, not
+            strcpy()'d into: it pointed at the first name opened, so
+            later names overwrote that, and if the first was the
+            default font (a string constant) after a font was not
+            found, they overwrote the constant.
 */
 SetAmigaFont(struct Window *wind,      /* Window in which to set font      */
              char          *AmigaFont, /* Requested font                   */
@@ -503,7 +509,7 @@ SetAmigaFont(struct Window *wind,      /* Window in which to set font      */
          }
 
          /* Set up the text attribute structure */
-         strcpy(ThisFont.ta_Name, AmigaFont);
+         ThisFont.ta_Name = AmigaFont;               /* 10.12.26 */
          ThisFont.ta_YSize = BestSize;
          ThisFont.ta_Style = 0;
          ThisFont.ta_Flags = 0;

@@ -96,6 +96,20 @@ target_compile_options(amiga_shim PRIVATE
    -fno-strict-aliasing)
 target_link_libraries(amiga_shim PUBLIC
    SDL2::SDL2 SDL2::SDL2test Threads::Threads m)
+# Installed fonts (shim_fonts.c): found with fontconfig, drawn with
+# FreeType. Optional: without them every font is the built-in one.
+find_package(PkgConfig)
+if(PkgConfig_FOUND)
+   pkg_check_modules(SHIM_FONTS IMPORTED_TARGET freetype2 fontconfig)
+endif()
+if(SHIM_FONTS_FOUND)
+   target_compile_definitions(amiga_shim PRIVATE SHIM_HAVE_SYSTEM_FONTS)
+   target_link_libraries(amiga_shim PUBLIC PkgConfig::SHIM_FONTS)
+   message(STATUS "Shim fonts: installed fonts (FreeType, fontconfig)")
+else()
+   message(STATUS "Shim fonts: built-in font only "
+                  "(FreeType and fontconfig not found)")
+endif()
 # Every system() call in the original code goes to the shim's, which
 # translates AmigaDOS names (shim_system.c).
 target_link_options(amiga_shim INTERFACE -Wl,--wrap=system)

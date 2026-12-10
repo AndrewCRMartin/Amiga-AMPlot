@@ -1,32 +1,445 @@
 /* Fonts: graphics.library OpenFont/SetFont/CloseFont and diskfont.library
  * OpenDiskFont/AvailFonts.
  *
- * The shim draws text with one built-in 8x8 font (shim_graphics.c), so
- * there is one real typeface. Opening any font by any name succeeds, so
- * the program does not fail for want of a font (AMPlot insists on
- * "Times.font", current/fonts.c), and gives the built-in font scaled to
- * the size asked for (ta_YSize), as 2.0's diskfont.library scales a
- * bitmap font it has no designed size of: tf_YSize is that size,
- * tf_XSize the same (the font's cells are square), tf_Baseline scaled
- * to match. SetFont() puts the size in the RastPort, and Text() and
- * TextLength() draw and measure in it. Only size 8 is FPF_DESIGNED.
+ * Installed fonts. Built with FreeType and fontconfig
+ * (SHIM_HAVE_SYSTEM_FONTS, set by CMakeLists.txt when they are found),
+ * a font name is looked up among the fonts installed on the system, as
+ * fc-match would, and the font found is drawn at the size asked for:
+ *
+ *  - ".font" is dropped (more than once: AMPlot adds one to a name from
+ *    its AMPlot.ftrans whether it has one or not) and '_' read as a
+ *    space, so a name with no
+ *    spaces (as AMPlot's AMPlot.ftrans needs) can still name any
+ *    family: "DejaVu_Serif.font".
+ *  - Anything after a '-' is the style: words bold, italic, oblique,
+ *    light, medium, black/heavy and condensed are understood (roman,
+ *    regular and the rest are ignored): "helvetica-boldoblique.font".
+ *  - A name with a ':' in it is a fontconfig pattern as it stands:
+ *    "DejaVu Sans:bold:slant=italic".
+ *  - fontconfig's own aliases apply: Times, Helvetica, Courier, Symbol
+ *    find their usual metric-compatible fonts (AMPlot turns PostScript
+ *    Times-Roman into "times.font").
+ *  - "topaz" (any style or size) is the shim's built-in font, below.
+ *  - A family that is not installed, and that fontconfig has no alias
+ *    for, is not found: OpenDiskFont() fails, as on the Amiga for a font
+ *    not in FONTS:, and the program uses its own fallback (AMPlot: Times,
+ *    so an Amiga AMPlot.ftrans naming "CGTimes" still gives a Times).
+ *
+ * Sizes are Amiga sizes: ta_YSize is the font's height in pixels,
+ * ascent plus descent, so a font is scaled until that fits. Glyphs are
+ * drawn one bit deep (no antialiasing), in the RastPort's pens and
+ * draw mode, as Amiga bitmap fonts are. Text() and TextLength() use the
+ * real, proportional advances; tf_XSize (so TxWidth) is the width of a
+ * '0'. Characters are Latin-1, which is Unicode's first 256.
+ *
+ * AMIGA_SYSTEM_FONTS=0 in the environment turns installed fonts off,
+ * as does building without FreeType and fontconfig: then every font is
+ * the built-in one.
+ *
+ * The built-in font: the 8x8 font of shim_graphics.c, scaled to the
+ * size asked for (ta_YSize), as 2.0's diskfont.library scales a bitmap
+ * font it has no designed size of: tf_YSize is that size, tf_XSize the
+ * same (the font's cells are square), tf_Baseline scaled to match. Only
+ * size 8 is FPF_DESIGNED.
  *
  * Intuition's own text (menus, gadgets, requesters, IntuiTexts) is
- * always drawn 8x8: IntuiText's ITextFont is not looked at.
+ * always drawn in the built-in font at 8x8: IntuiText's ITextFont is
+ * not looked at.
  *
  * The name asked for is kept in tf_Message.mn_Node.ln_Name. AvailFonts()
- * lists the one font, as "topaz.font" 8, in memory. */
+ * lists only the built-in font, as "topaz.font" 8, in memory. */
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <proto/graphics.h>
 #include <proto/diskfont.h>
 #include "shim_internal.h"
 
+#ifdef SHIM_HAVE_SYSTEM_FONTS
+#include <ft2build.h>
+#include FT_FREETYPE_H
+#include <fontconfig/fontconfig.h>
+#endif
+
 #define SHIM_FONT_NAME "topaz.font"
 #define SHIM_FONT_MAX  255             /* tallest size given            */
 
+/* A glyph of an installed font, one byte a pixel (0 or 1) */
+struct ShimGlyph {
+   int    w, h;                        /* bitmap size                   */
+   int    left, top;                   /* bitmap offset from the pen    */
+   int    advance;                     /* pen movement                  */
+   UBYTE *bits;
+};
+
+/* A TextFont from OpenFont(), with what the shim needs to draw it. The
+ * TextFont comes first, so the two pointers are the same. */
+struct ShimFont {
+   struct TextFont   tf;
+   struct ShimFont  *next;             /* all open fonts                */
+#ifdef SHIM_HAVE_SYSTEM_FONTS
+   FT_Face           face;             /* NULL: the built-in font       */
+   int               ascent;           /* rows above the baseline       */
+   struct ShimGlyph *glyph[256];       /* made as first drawn           */
+#endif
+};
+
+static struct ShimFont *fonts = NULL;
+
+/* The shim's font behind a TextFont, if it is one of ours */
+static struct ShimFont *shim_font_of(struct TextFont *tf)
+{
+   struct ShimFont *f;
+   for(f = fonts; f; f = f->next)
+      if(&f->tf == tf) return(f);
+   return(NULL);
+}
+
+/* ================================================================ */
+/* Installed fonts                                                   */
+/* ================================================================ */
+#ifdef SHIM_HAVE_SYSTEM_FONTS
+static FT_Library ft_lib;
+static int        ft_state = 0;        /* 0 untried, 1 ready, -1 none   */
+
+static int system_fonts(void)
+{
+   const char *env;
+   if(ft_state) return(ft_state > 0);
+   ft_state = -1;
+   env = getenv("AMIGA_SYSTEM_FONTS");
+   if(env && (!strcmp(env, "0") || !strcasecmp(env, "no") ||
+              !strcasecmp(env, "off")))
+      return(0);
+   if(!FcInit()) return(0);
+   if(FT_Init_FreeType(&ft_lib)) return(0);
+   ft_state = 1;
+   return(1);
+}
+
+/* Style words after the '-' of "family-style" */
+static void add_style(FcPattern *pat, const char *style)
+{
+   char s[128];
+   size_t i;
+   for(i = 0; style[i] && i < sizeof(s) - 1; i++)
+      s[i] = (char)tolower((unsigned char)style[i]);
+   s[i] = '\0';
+   if(strstr(s, "bold") && strstr(s, "semi"))
+      FcPatternAddInteger(pat, FC_WEIGHT, FC_WEIGHT_DEMIBOLD);
+   else if(strstr(s, "bold"))
+      FcPatternAddInteger(pat, FC_WEIGHT, FC_WEIGHT_BOLD);
+   else if(strstr(s, "black") || strstr(s, "heavy"))
+      FcPatternAddInteger(pat, FC_WEIGHT, FC_WEIGHT_BLACK);
+   else if(strstr(s, "light"))
+      FcPatternAddInteger(pat, FC_WEIGHT, FC_WEIGHT_LIGHT);
+   else if(strstr(s, "medium") || strstr(s, "demi"))
+      FcPatternAddInteger(pat, FC_WEIGHT, FC_WEIGHT_MEDIUM);
+   if(strstr(s, "italic"))
+      FcPatternAddInteger(pat, FC_SLANT, FC_SLANT_ITALIC);
+   else if(strstr(s, "oblique"))
+      FcPatternAddInteger(pat, FC_SLANT, FC_SLANT_OBLIQUE);
+   if(strstr(s, "condensed") || strstr(s, "narrow"))
+      FcPatternAddInteger(pat, FC_WIDTH, FC_WIDTH_CONDENSED);
+}
+
+/* The file fontconfig picks for a pattern, or NULL. The caller frees it. */
+static char *match_file(FcPattern *pat, int *index)
+{
+   FcPattern *match;
+   FcResult   res;
+   FcChar8   *path;
+   char      *file = NULL;
+
+   FcPatternAddBool(pat, FC_OUTLINE, FcTrue);       /* scalable, if any */
+   FcConfigSubstitute(NULL, pat, FcMatchPattern);
+   FcDefaultSubstitute(pat);
+   if(!(match = FcFontMatch(NULL, pat, &res))) return(NULL);
+   if(FcPatternGetString(match, FC_FILE, 0, &path) == FcResultMatch)
+   {
+      file = strdup((const char *)path);
+      if(FcPatternGetInteger(match, FC_INDEX, 0, index) != FcResultMatch)
+         *index = 0;
+   }
+   FcPatternDestroy(match);
+   return(file);
+}
+
+/* Whether fontconfig knows a family: some installed font has it, or it
+ * is an alias that leads somewhere other than the default font (which
+ * is what a name it knows nothing of gets) */
+static int known_family(const char *family, const char *file, int index)
+{
+   static char *dflt = NULL;
+   static int   dflt_index = 0, tried = 0;
+   FcPattern   *pat;
+   FcObjectSet *os;
+   FcFontSet   *fs;
+   int          n = 0;
+
+   if((pat = FcPatternCreate()) != NULL)
+   {
+      FcPatternAddString(pat, FC_FAMILY, (const FcChar8 *)family);
+      if((os = FcObjectSetBuild(FC_FAMILY, (char *)NULL)) != NULL)
+      {
+         if((fs = FcFontList(NULL, pat, os)) != NULL)
+         {
+            n = fs->nfont;
+            FcFontSetDestroy(fs);
+         }
+         FcObjectSetDestroy(os);
+      }
+      FcPatternDestroy(pat);
+   }
+   if(n > 0) return(1);
+   if(!tried)
+   {
+      tried = 1;
+      if((pat = FcPatternCreate()) != NULL)
+      {
+         FcPatternAddString(pat, FC_FAMILY,
+                            (const FcChar8 *)"shim no such font family");
+         dflt = match_file(pat, &dflt_index);
+         FcPatternDestroy(pat);
+      }
+   }
+   return(!dflt || strcmp(dflt, file) || dflt_index != index);
+}
+
+/* The file (and face in it) fontconfig picks for an Amiga font name,
+ * or NULL. *builtin is set for "topaz", *unknown for a family that is
+ * not installed (above). The caller frees the name. */
+static char *find_font(const char *amiga, int *index, int *builtin,
+                       int *unknown)
+{
+   char       name[256], *dash = NULL, *file;
+   size_t     n;
+   FcPattern *pat;
+   size_t     i;
+   int        pattern;
+
+   *builtin = *unknown = 0;
+   snprintf(name, sizeof(name), "%s", amiga);
+   while((n = strlen(name)) > 5 && !strcasecmp(name + n - 5, ".font"))
+      name[n - 5] = '\0';
+   for(i = 0; name[i]; i++) if(name[i] == '_') name[i] = ' ';
+   pattern = strchr(name, ':') != NULL;
+
+   if(pattern)
+      pat = FcNameParse((const FcChar8 *)name);
+   else
+   {
+      if((dash = strchr(name, '-')) != NULL) *dash++ = '\0';
+      if(!strcasecmp(name, "topaz")) { *builtin = 1; return(NULL); }
+      if(!(pat = FcPatternCreate())) return(NULL);
+      if(name[0]) FcPatternAddString(pat, FC_FAMILY, (FcChar8 *)name);
+      if(dash) add_style(pat, dash);
+   }
+   if(!pat) return(NULL);
+   file = match_file(pat, index);
+   FcPatternDestroy(pat);
+   /* A family named outright must exist (a pattern is taken as given) */
+   if(file && !pattern && name[0] && !known_family(name, file, *index))
+   {
+      free(file);
+      *unknown = 1;
+      return(NULL);
+   }
+   return(file);
+}
+
+/* Size the face so its height (ascent + descent) is `size` pixels.
+ * Returns the rows above the baseline, or -1. */
+static int size_face(FT_Face face, int size)
+{
+   if(FT_IS_SCALABLE(face))
+   {
+      long span = (long)face->ascender - (long)face->descender;
+      long em;
+      if(span <= 0) span = face->units_per_EM;
+      em = ((long)size * face->units_per_EM + span / 2) / span;
+      if(em < 1) em = 1;
+      if(FT_Set_Pixel_Sizes(face, 0, (FT_UInt)em)) return(-1);
+   }
+   else
+   {
+      /* Bitmap only: the strike nearest the size */
+      int i, best = 0;
+      if(face->num_fixed_sizes <= 0) return(-1);
+      for(i = 1; i < face->num_fixed_sizes; i++)
+         if(abs(face->available_sizes[i].height - size) <
+            abs(face->available_sizes[best].height - size))
+            best = i;
+      if(FT_Select_Size(face, best)) return(-1);
+   }
+   return((int)((face->size->metrics.ascender + 32) >> 6));
+}
+
+static struct ShimGlyph *glyph_of(struct ShimFont *f, unsigned char c)
+{
+   struct ShimGlyph *g;
+   FT_GlyphSlot      slot;
+   int               r, b;
+
+   if(f->glyph[c]) return(f->glyph[c]);
+   if(!(g = calloc(1, sizeof(*g)))) return(NULL);
+   if(!FT_Load_Char(f->face, c, FT_LOAD_RENDER | FT_LOAD_TARGET_MONO |
+                                FT_LOAD_MONOCHROME))
+   {
+      FT_Bitmap *bm = &(slot = f->face->glyph)->bitmap;
+      g->w       = (int)bm->width;
+      g->h       = (int)bm->rows;
+      g->left    = slot->bitmap_left;
+      g->top     = slot->bitmap_top;
+      g->advance = (int)((slot->advance.x + 32) >> 6);
+      if(g->w > 0 && g->h > 0 &&
+         (g->bits = malloc((size_t)g->w * (size_t)g->h)) != NULL)
+      {
+         for(r = 0; r < g->h; r++)
+         {
+            const unsigned char *row = bm->buffer + (long)r * bm->pitch;
+            for(b = 0; b < g->w; b++)
+               g->bits[r * g->w + b] =
+                  (UBYTE)(bm->pixel_mode == FT_PIXEL_MODE_MONO
+                          ? (row[b >> 3] >> (7 - (b & 7))) & 1
+                          : row[b] >= 128);
+         }
+      }
+      else g->w = g->h = 0;
+   }
+   f->glyph[c] = g;
+   return(g);
+}
+
+/* Open an installed font for `name`, into f. 1 if it was; 0 if the
+ * caller should use the built-in font (installed fonts are off, it is
+ * "topaz", or the font would not load); -1 if there is no such font. */
+static int open_system_font(struct ShimFont *f, const char *name, int size)
+{
+   char *file;
+   int   index = 0, builtin, unknown, ascent;
+   struct ShimGlyph *zero;
+
+   if(!system_fonts()) return(0);
+   if(!(file = find_font(name, &index, &builtin, &unknown)))
+      return(unknown ? -1 : 0);
+   if(FT_New_Face(ft_lib, file, index, &f->face))
+   {
+      f->face = NULL;
+      free(file);
+      return(0);
+   }
+   free(file);
+   FT_Select_Charmap(f->face, FT_ENCODING_UNICODE);
+   if((ascent = size_face(f->face, size)) < 0)
+   {
+      FT_Done_Face(f->face);
+      f->face = NULL;
+      return(0);
+   }
+   if(ascent < 1)    ascent = 1;
+   if(ascent > size) ascent = size;
+   f->ascent          = ascent;
+   f->tf.tf_YSize     = (UWORD)size;
+   f->tf.tf_Baseline  = (UWORD)(ascent - 1);
+   zero               = glyph_of(f, '0');
+   f->tf.tf_XSize     = (UWORD)(zero && zero->advance > 0 ? zero->advance
+                                                         : (size + 1) / 2);
+   f->tf.tf_Flags     = FPF_DISKFONT;
+   if(!FT_IS_FIXED_WIDTH(f->face)) f->tf.tf_Flags |= FPF_PROPORTIONAL;
+   if(!FT_IS_SCALABLE(f->face))    f->tf.tf_Flags |= FPF_DESIGNED;
+   return(1);
+}
+
+static void close_system_font(struct ShimFont *f)
+{
+   int i;
+   if(!f->face) return;
+   for(i = 0; i < 256; i++)
+      if(f->glyph[i])
+      {
+         free(f->glyph[i]->bits);
+         free(f->glyph[i]);
+      }
+   FT_Done_Face(f->face);
+   f->face = NULL;
+}
+
+int shim_font_text(struct RastPort *rp, int x, int y, const char *s, int n,
+                   int fg, int bg, int mode)
+{
+   struct ShimFont *f;
+   int i, r, b, pen = x;
+
+   if(!rp || !(f = shim_font_of(rp->Font)) || !f->face) return(-1);
+   if(mode & INVERSVID) { int t = fg; fg = bg; bg = t; }
+   for(i = 0; i < n; i++)
+   {
+      struct ShimGlyph *g = glyph_of(f, (unsigned char)s[i]);
+      if(!g) continue;
+      /* JAM2: the character's cell in the background pen first */
+      if((mode & JAM2) && !(mode & COMPLEMENT) && g->advance > 0)
+         shim_rp_rect(rp, pen, y - f->tf.tf_Baseline, pen + g->advance - 1,
+                      y - f->tf.tf_Baseline + f->tf.tf_YSize - 1,
+                      SHIM_OP_PEN, bg);
+      /* Row `top - 1` of the bitmap is the one on the baseline (y) */
+      for(r = 0; r < g->h; r++)
+         for(b = 0; b < g->w; b++)
+            if(g->bits[r * g->w + b])
+            {
+               int px = pen + g->left + b, py = y + 1 - g->top + r;
+               if(mode & COMPLEMENT) shim_rp_pixel(rp, px, py, SHIM_OP_XOR, 0);
+               else                  shim_rp_pixel(rp, px, py, SHIM_OP_PEN, fg);
+            }
+      pen += g->advance;
+   }
+   return(pen - x);
+}
+
+int shim_font_length(struct RastPort *rp, const char *s, int n)
+{
+   struct ShimFont *f;
+   int i, w = 0;
+
+   if(!rp || !(f = shim_font_of(rp->Font)) || !f->face) return(-1);
+   for(i = 0; i < n; i++)
+   {
+      struct ShimGlyph *g = glyph_of(f, (unsigned char)s[i]);
+      if(g) w += g->advance;
+   }
+   return(w);
+}
+
+#else  /* !SHIM_HAVE_SYSTEM_FONTS */
+
+static int open_system_font(struct ShimFont *f, const char *name, int size)
+{
+   (void)f; (void)name; (void)size;
+   return(0);
+}
+static void close_system_font(struct ShimFont *f) { (void)f; }
+
+int shim_font_text(struct RastPort *rp, int x, int y, const char *s, int n,
+                   int fg, int bg, int mode)
+{
+   (void)rp; (void)x; (void)y; (void)s; (void)n; (void)fg; (void)bg;
+   (void)mode;
+   return(-1);
+}
+int shim_font_length(struct RastPort *rp, const char *s, int n)
+{
+   (void)rp; (void)s; (void)n;
+   return(-1);
+}
+#endif /* SHIM_HAVE_SYSTEM_FONTS */
+
+/* ================================================================ */
+/* graphics.library and diskfont.library                             */
+/* ================================================================ */
 struct TextFont *OpenFont(struct TextAttr *textAttr)
 {
+   struct ShimFont *f;
    struct TextFont *tf;
    const char *name = textAttr && textAttr->ta_Name ?
                       (const char *)textAttr->ta_Name : SHIM_FONT_NAME;
@@ -36,25 +449,40 @@ struct TextFont *OpenFont(struct TextAttr *textAttr)
    if(size <= 0)            size = SHIM_FONT_H;
    if(size > SHIM_FONT_MAX) size = SHIM_FONT_MAX;
 
-   if(!(tf = calloc(1, sizeof(*tf)))) return(NULL);
+   if(!(f = calloc(1, sizeof(*f)))) return(NULL);
+   tf = &f->tf;
    if(!(tf->tf_Message.mn_Node.ln_Name = strdup(name)))
    {
-      free(tf);
+      free(f);
       return(NULL);
    }
    tf->tf_Message.mn_Node.ln_Type = NT_FONT;
    tf->tf_Message.mn_Length = sizeof(*tf);
-   tf->tf_YSize     = (UWORD)size;
-   tf->tf_XSize     = (UWORD)((size * SHIM_FONT_W + SHIM_FONT_H / 2) /
-                              SHIM_FONT_H);
-   tf->tf_Baseline  = (UWORD)shim_font_baseline(size);
    tf->tf_Style     = FS_NORMAL;
-   tf->tf_Flags     = FPF_ROMFONT;
-   if(size == SHIM_FONT_H) tf->tf_Flags |= FPF_DESIGNED;
    tf->tf_BoldSmear = 1;
    tf->tf_Accessors = 1;
    tf->tf_LoChar    = 0;
    tf->tf_HiChar    = 255;
+   switch(open_system_font(f, name, size))
+   {
+   case 1:
+      break;
+   case -1:                             /* no such font */
+      free(tf->tf_Message.mn_Node.ln_Name);
+      free(f);
+      return(NULL);
+   default:
+      /* The built-in font, scaled */
+      tf->tf_YSize    = (UWORD)size;
+      tf->tf_XSize    = (UWORD)((size * SHIM_FONT_W + SHIM_FONT_H / 2) /
+                                SHIM_FONT_H);
+      tf->tf_Baseline = (UWORD)shim_font_baseline(size);
+      tf->tf_Flags    = FPF_ROMFONT;
+      if(size == SHIM_FONT_H) tf->tf_Flags |= FPF_DESIGNED;
+      break;
+   }
+   f->next = fonts;
+   fonts   = f;
    return(tf);
 }
 
@@ -65,10 +493,19 @@ struct TextFont *OpenDiskFont(struct TextAttr *textAttr)
 
 void CloseFont(struct TextFont *textFont)
 {
+   struct ShimFont *f, **fp;
+
    if(!textFont) return;
    if(textFont->tf_Accessors > 1) { textFont->tf_Accessors--; return; }
-   free(textFont->tf_Message.mn_Node.ln_Name);
-   free(textFont);
+   for(fp = &fonts; (f = *fp) != NULL; fp = &f->next)
+      if(&f->tf == textFont)
+      {
+         *fp = f->next;
+         close_system_font(f);
+         free(textFont->tf_Message.mn_Node.ln_Name);
+         free(f);
+         return;
+      }
 }
 
 /* The RastPort takes the font's size, which Text() draws in */

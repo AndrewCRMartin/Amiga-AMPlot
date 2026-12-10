@@ -72,5 +72,7 @@ commit
 
 when I exit the program it does a core dump freeing an invalid pointer
 
+When running under linux, allow the use of any installed fonts
+
 
 

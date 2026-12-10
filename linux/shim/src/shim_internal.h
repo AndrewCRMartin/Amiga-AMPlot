@@ -142,6 +142,13 @@ void  shim_rp_text_sized(struct RastPort *rp, int x, int top, const char *s,
                          int n, int fg, int bg, int mode, int cw, int ch);
 /* The baseline (row from the top) of the built-in font scaled to ch */
 int   shim_font_baseline(int ch);
+/* Text in the RastPort's font, if it is an installed font (shim_fonts.c):
+ * draws with the baseline at y and returns the width drawn; -1 if the
+ * font is the built-in one. */
+int   shim_font_text(struct RastPort *rp, int x, int y, const char *s,
+                     int n, int fg, int bg, int mode);
+/* The width of the same, or -1 */
+int   shim_font_length(struct RastPort *rp, const char *s, int n);
 void  shim_rp_image(struct RastPort *rp, struct Image *image, int x, int y);
 /* The pen seen at (x, y) through a RastPort, or -1 outside it */
 int   shim_rp_read(struct RastPort *rp, int x, int y);

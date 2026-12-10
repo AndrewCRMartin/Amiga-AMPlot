@@ -622,12 +622,21 @@ void Draw(struct RastPort *rp, LONG x, LONG y)
    rp->cp_y = (WORD)y;
 }
 
-/* In the RastPort's font size (SetFont(): shim_fonts.c) */
+/* In the RastPort's font (SetFont(): shim_fonts.c): an installed font,
+ * or the built-in one at the font's size */
 LONG Text(struct RastPort *rp, CONST_STRPTR string, ULONG count)
 {
    int ch   = rp->TxHeight ? rp->TxHeight : SHIM_FONT_H;
    int cw   = rp->TxWidth  ? rp->TxWidth  : SHIM_FONT_W;
    int base = rp->TxHeight ? rp->TxBaseline : SHIM_FONT_BASELINE;
+   int w    = shim_font_text(rp, rp->cp_x, rp->cp_y, string, (int)count,
+                             (UBYTE)rp->FgPen, (UBYTE)rp->BgPen,
+                             rp->DrawMode);
+   if(w >= 0)
+   {
+      rp->cp_x = (WORD)(rp->cp_x + w);
+      return(0);
+   }
    shim_rp_text_sized(rp, rp->cp_x, rp->cp_y - base, string, (int)count,
                       (UBYTE)rp->FgPen, (UBYTE)rp->BgPen, rp->DrawMode,
                       cw, ch);
@@ -1094,10 +1103,12 @@ LONG AreaEnd(struct RastPort *rp)
    return(0);
 }
 
-/* The width in pixels Text() would draw: every character is TxWidth. */
+/* The width in pixels Text() would draw: in an installed font, the sum
+ * of the characters' widths; in the built-in one, TxWidth each. */
 WORD TextLength(struct RastPort *rp, CONST_STRPTR string, ULONG count)
 {
-   int w = rp && rp->TxWidth ? rp->TxWidth : SHIM_FONT_W;
-   (void)string;
+   int w = shim_font_length(rp, (const char *)string, (int)count);
+   if(w >= 0) return((WORD)w);
+   w = rp && rp->TxWidth ? rp->TxWidth : SHIM_FONT_W;
    return((WORD)(count * (ULONG)w));
 }

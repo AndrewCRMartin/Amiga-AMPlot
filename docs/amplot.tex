@@ -1526,6 +1526,25 @@ If a font is not found in the translation table, a simple translation scheme is
 applied which just drops any part of the font name after a {\bf .}, or {\bf --}.
 If no Amiga font is found with this name, the Times font is used.
 
+On Linux\index{Linux, fonts}, the screen fonts are the fonts installed on
+your system, found by name as {\tt fc-match} finds them. The usual
+PostScript names already find suitable fonts: {\tt times} gives a Times,
+{\tt helvetica} a Helvetica, {\tt courier} a Courier. In the translation
+table you may name any installed font; since a name may not contain
+spaces, write each space as an underscore, and give a style after a
+{\bf --}:
+\begin{verbatim}
+      Times-Roman      DejaVu_Serif           0
+      Helvetica-Bold   helvetica-bold         0
+      Fancy            URW_Chancery_L-italic  0
+\end{verbatim}
+A name containing a colon is passed to {\tt fc-match} as it stands (for
+example {\tt DejaVu\_Sans:weight=bold}). If no installed font has the
+name, the Times font is used, as above, so a table written for the Amiga
+still works. {\tt topaz} gives the built-in screen font. Setting the
+environment variable {\bf AMIGA\_SYSTEM\_FONTS} to {\tt 0} uses the
+built-in font for all screen text.
+
 
 \section{Special Characters}
 \amplot\ allows\index{special characters} you to introduce two types of special 
