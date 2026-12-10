@@ -1,0 +1,30 @@
+%
+%   Macros for including an IFF image at a particular size.
+%
+%   Small bugfix ACRM 30.01.90, added a % sign to the second line of the
+%   \ifffile definition and removed spaces/added %'s to the \scaledimen
+%   definition. Before a space would be put in the hbox which
+%   stopped it from being centred properly.
+\newdimen\incdimen \newdimen\accdimen \newcount\sofarnum
+\newcount\xcount \newcount\ycount
+%
+%   This arithmetic must be done very carefully so the user can
+%   do sizes to within a single pixel.  Note that the way TeX
+%   actually *does* arithmetic must be taken into account; i.e.
+%   we do \incdimen=10truein \divide\incdimen by 10 rather than
+%   just \incdimen=.01truein---the former is *much* more accurate.
+%
+\def\scaledimen#1#2{\accdimen=#2\advance\accdimen by.00502truept%
+\incdimen=1truein\sofarnum=\accdimen\divide\sofarnum by\incdimen%
+\multiply\incdimen by\sofarnum\advance\accdimen by-\incdimen%
+\multiply\sofarnum by 7200\incdimen=10truein\multiply\accdimen by 72%
+\divide\incdimen by 1000\divide\accdimen by\incdimen%
+\advance\sofarnum by \accdimen\global#1=\sofarnum}
+%
+%   Now we actually send the file.
+%
+\def\sendiff#1#2#3{\special{ifffile=#3 hscale=#1 vscale=#2}}
+\def\ifffile #1(#2,#3){\vbox to #3{\vfil\hbox to #2{%
+\scaledimen\xcount{#2} \scaledimen\ycount{#3}%
+\sendiff{\the\xcount}{\the\ycount}{#1}\hfil}}}
+%
