@@ -213,6 +213,10 @@ static double  PSXMin = 0.0,        /* These are used for BoundingBox info */
             offsets in prologue.
    15.09.92 Added support for Amiga reencoding. Starting dimensions
             for BoundingBox set to dimensions set by Paper.
+   10.12.26 ISOLatin1Enc: "StandardEncoding 0 144 getinterval aload pop".
+            Without the pop, the array aload leaves was put in the
+            encoding (/typecheck in definefont); 144 entries, codes
+            0-143, as the list that follows starts at 144 (dotlessi).
 */
 PSInit(char    *FName,
        char    *creator,
@@ -283,7 +287,7 @@ PSInit(char    *FName,
    /* Font re-encoding */
    myputs(PSFile,"% Re-encode font for Amiga special characters\n");
    myputs(PSFile,"/ISOLatin1Enc [\n");
-   myputs(PSFile,"StandardEncoding 0 143 getinterval aload\n");
+   myputs(PSFile,"StandardEncoding 0 144 getinterval aload pop\n");   /* 10.12.26 */
    myputs(PSFile,"/dotlessi/grave/acute/circumflex/tilde/macron/breve/dotaccent/dieresis/.notdef\n");
    myputs(PSFile,"/ring/cedilla/.notdef/quotedblright/ogonek/caron\n");
    myputs(PSFile,"/space/exclamdown/cent/sterling/currency/yen/brokenbar/section/dieresis/copyright\n");

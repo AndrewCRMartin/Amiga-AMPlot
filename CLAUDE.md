@@ -86,3 +86,11 @@ When I move the console 'window' upwards so it is behind the main AMPlot 'window
 commit
 
 The fills in barcharts and pie charts are not working properly. The fill is always solid event though a patterned fill is selected from the 'Lines > Fills' menu.
+
+commit
+
+I have just generated  OldExamples/out5.ps and it is causing an error in ghostscript. Can you find the error?
+
+commit
+
+convert testpie.dat PFill angles to degrees
