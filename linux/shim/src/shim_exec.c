@@ -704,9 +704,9 @@ static const struct KnownLibrary {
    { "layers.library",    sizeof(struct Library),       NULL          },
    { "utility.library",   sizeof(struct Library),       NULL          },
    { "asl.library",       sizeof(struct Library),       NULL          },
-   /* ARexx: opens, so a program keeps its ARexx menus, but every macro
-    * launch is refused with a requester (shim_rexx.c). */
-   { "rexxsyslib.library", sizeof(struct RxsLib),       NULL          },
+   /* rexxsyslib.library (ARexx) is deliberately absent: OpenLibrary()
+    * fails, as on an Amiga without ARexx, so a program greys out its
+    * ARexx menus itself (AMPlot: InitRexx()). See shim_rexx.c. */
    /* shim_icon.c (tool types: no icons), shim_fonts.c (every font is the
     * built-in one), shim_iffparse.c (writing IFF files) */
    { "icon.library",      sizeof(struct Library),       NULL          },

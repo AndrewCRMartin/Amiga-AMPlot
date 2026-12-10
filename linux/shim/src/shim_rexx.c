@@ -1,9 +1,11 @@
 /* ARexx for the shim: there is no ARexx on Linux.
  *
- * rexxsyslib.library opens (shim_exec.c), so a program's ARexx set-up
- * succeeds and its ARexx menu items stay enabled. When the user picks
- * one that would run a macro, RxilLaunch() puts up a requester saying
- * ARexx is not available, and returns failure.
+ * rexxsyslib.library does not open (shim_exec.c), as on an Amiga
+ * without ARexx: RxilInit() and so SetupREXX() fail, and the program
+ * greys out its ARexx menu items itself (AMPlot: the Rexx menu and
+ * Fit/Rexx fit). Anything that still tries to run a macro (an AMPlot
+ * data file's REXXFIT command, say) reaches RxilLaunch(), which puts
+ * up a requester saying ARexx is not available, and returns failure.
  *
  * The Rxil core (only its shell and the "fix" files are in
  * routines/Rexx/; the rest was the 68000 rxil.lib) is reduced to
