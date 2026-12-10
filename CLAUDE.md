@@ -60,11 +60,14 @@ After requesters/windows appear and are then closed, make the main AMPlot window
 
 commit
 
-
-
 Grey out the 'Fit > Rexx Fit...' menu option and the Rexx menu when running on Linux. They should still work on the Amiga
+
+commit
 
 Implement the ability to change text size in shim_fonts.c
 
+Fix the TITLE problem
+
+when I exit the program it does a core dump freeing an invalid pointer
 
 

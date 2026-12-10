@@ -2,12 +2,20 @@
  * OpenDiskFont/AvailFonts.
  *
  * The shim draws text with one built-in 8x8 font (shim_graphics.c), so
- * there is one real font. Opening any font by any name and size
- * succeeds, and gives a TextFont describing that built-in font: text
- * comes out, in the one size, rather than the program failing for want
- * of a font (AMPlot insists on "Times.font", current/fonts.c). The name
- * asked for is kept in tf_Message.mn_Node.ln_Name. AvailFonts() lists
- * the one font, as "topaz.font" 8, in memory. */
+ * there is one real typeface. Opening any font by any name succeeds, so
+ * the program does not fail for want of a font (AMPlot insists on
+ * "Times.font", current/fonts.c), and gives the built-in font scaled to
+ * the size asked for (ta_YSize), as 2.0's diskfont.library scales a
+ * bitmap font it has no designed size of: tf_YSize is that size,
+ * tf_XSize the same (the font's cells are square), tf_Baseline scaled
+ * to match. SetFont() puts the size in the RastPort, and Text() and
+ * TextLength() draw and measure in it. Only size 8 is FPF_DESIGNED.
+ *
+ * Intuition's own text (menus, gadgets, requesters, IntuiTexts) is
+ * always drawn 8x8: IntuiText's ITextFont is not looked at.
+ *
+ * The name asked for is kept in tf_Message.mn_Node.ln_Name. AvailFonts()
+ * lists the one font, as "topaz.font" 8, in memory. */
 #include <stdlib.h>
 #include <string.h>
 #include <proto/graphics.h>
@@ -15,12 +23,18 @@
 #include "shim_internal.h"
 
 #define SHIM_FONT_NAME "topaz.font"
+#define SHIM_FONT_MAX  255             /* tallest size given            */
 
 struct TextFont *OpenFont(struct TextAttr *textAttr)
 {
    struct TextFont *tf;
    const char *name = textAttr && textAttr->ta_Name ?
                       (const char *)textAttr->ta_Name : SHIM_FONT_NAME;
+   int size = textAttr ? textAttr->ta_YSize : 0;
+
+   /* 0 (or nonsense) means the default size */
+   if(size <= 0)            size = SHIM_FONT_H;
+   if(size > SHIM_FONT_MAX) size = SHIM_FONT_MAX;
 
    if(!(tf = calloc(1, sizeof(*tf)))) return(NULL);
    if(!(tf->tf_Message.mn_Node.ln_Name = strdup(name)))
@@ -30,11 +44,13 @@ struct TextFont *OpenFont(struct TextAttr *textAttr)
    }
    tf->tf_Message.mn_Node.ln_Type = NT_FONT;
    tf->tf_Message.mn_Length = sizeof(*tf);
-   tf->tf_YSize     = SHIM_FONT_H;
-   tf->tf_XSize     = SHIM_FONT_W;
-   tf->tf_Baseline  = SHIM_FONT_BASELINE;
+   tf->tf_YSize     = (UWORD)size;
+   tf->tf_XSize     = (UWORD)((size * SHIM_FONT_W + SHIM_FONT_H / 2) /
+                              SHIM_FONT_H);
+   tf->tf_Baseline  = (UWORD)shim_font_baseline(size);
    tf->tf_Style     = FS_NORMAL;
-   tf->tf_Flags     = FPF_ROMFONT | FPF_DESIGNED;
+   tf->tf_Flags     = FPF_ROMFONT;
+   if(size == SHIM_FONT_H) tf->tf_Flags |= FPF_DESIGNED;
    tf->tf_BoldSmear = 1;
    tf->tf_Accessors = 1;
    tf->tf_LoChar    = 0;
@@ -55,8 +71,7 @@ void CloseFont(struct TextFont *textFont)
    free(textFont);
 }
 
-/* The text metrics stay those of the built-in font, which is what
- * Text() draws. */
+/* The RastPort takes the font's size, which Text() draws in */
 LONG SetFont(struct RastPort *rp, struct TextFont *textFont)
 {
    if(!rp || !textFont) return(0);

@@ -463,15 +463,35 @@ static void fine_line(struct RastPort *rp, const struct ShimFine *rf,
 void shim_rp_text(struct RastPort *rp, int x, int top, const char *s, int n,
                   int fg, int bg, int mode)
 {
+   shim_rp_text_sized(rp, x, top, s, n, fg, bg, mode, SHIM_FONT_W,
+                      SHIM_FONT_H);
+}
+
+/* The built-in font's rows 0..SHIM_FONT_BASELINE are above the line:
+ * scaled to ch rows, the last row that samples one of them. */
+int shim_font_baseline(int ch)
+{
+   if(ch <= 0) ch = SHIM_FONT_H;
+   return(((SHIM_FONT_BASELINE + 1) * ch + SHIM_FONT_H - 1) / SHIM_FONT_H - 1);
+}
+
+/* Each glyph cell is cw x ch pixels, each pixel taking the font pixel
+ * under it (nearest neighbour): whole multiples of 8 are exact. */
+void shim_rp_text_sized(struct RastPort *rp, int x, int top, const char *s,
+                        int n, int fg, int bg, int mode, int cw, int ch)
+{
    int i, r, b;
+   if(cw <= 0) cw = SHIM_FONT_W;
+   if(ch <= 0) ch = SHIM_FONT_H;
    for(i = 0; i < n; i++)
    {
       const UBYTE *g = shim_font_glyph((unsigned char)s[i]);
-      for(r = 0; r < SHIM_FONT_H; r++)
-         for(b = 0; b < SHIM_FONT_W; b++)
+      for(r = 0; r < ch; r++)
+         for(b = 0; b < cw; b++)
          {
-            int on = (g[r] >> (7 - b)) & 1;
-            int px = x + i * SHIM_FONT_W + b, py = top + r;
+            int sr = r * SHIM_FONT_H / ch, sb = b * SHIM_FONT_W / cw;
+            int on = (g[sr] >> (7 - sb)) & 1;
+            int px = x + i * cw + b, py = top + r;
             if(mode & INVERSVID) on = !on;
             if(mode & COMPLEMENT)
             {
@@ -602,12 +622,16 @@ void Draw(struct RastPort *rp, LONG x, LONG y)
    rp->cp_y = (WORD)y;
 }
 
+/* In the RastPort's font size (SetFont(): shim_fonts.c) */
 LONG Text(struct RastPort *rp, CONST_STRPTR string, ULONG count)
 {
+   int ch   = rp->TxHeight ? rp->TxHeight : SHIM_FONT_H;
+   int cw   = rp->TxWidth  ? rp->TxWidth  : SHIM_FONT_W;
    int base = rp->TxHeight ? rp->TxBaseline : SHIM_FONT_BASELINE;
-   shim_rp_text(rp, rp->cp_x, rp->cp_y - base, string, (int)count,
-                (UBYTE)rp->FgPen, (UBYTE)rp->BgPen, rp->DrawMode);
-   rp->cp_x = (WORD)(rp->cp_x + (int)count * SHIM_FONT_W);
+   shim_rp_text_sized(rp, rp->cp_x, rp->cp_y - base, string, (int)count,
+                      (UBYTE)rp->FgPen, (UBYTE)rp->BgPen, rp->DrawMode,
+                      cw, ch);
+   rp->cp_x = (WORD)(rp->cp_x + (int)count * cw);
    return(0);
 }
 
@@ -1070,7 +1094,7 @@ LONG AreaEnd(struct RastPort *rp)
    return(0);
 }
 
-/* The width in pixels Text() would draw: the shim's font is fixed. */
+/* The width in pixels Text() would draw: every character is TxWidth. */
 WORD TextLength(struct RastPort *rp, CONST_STRPTR string, ULONG count)
 {
    int w = rp && rp->TxWidth ? rp->TxWidth : SHIM_FONT_W;

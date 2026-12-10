@@ -137,6 +137,11 @@ void  shim_rp_line(struct RastPort *rp, int x0, int y0, int x1, int y1,
                    int op, int pen);
 void  shim_rp_text(struct RastPort *rp, int x, int top, const char *s,
                    int n, int fg, int bg, int mode);
+/* The same, with each glyph scaled to cw x ch pixels (shim_fonts.c) */
+void  shim_rp_text_sized(struct RastPort *rp, int x, int top, const char *s,
+                         int n, int fg, int bg, int mode, int cw, int ch);
+/* The baseline (row from the top) of the built-in font scaled to ch */
+int   shim_font_baseline(int ch);
 void  shim_rp_image(struct RastPort *rp, struct Image *image, int x, int y);
 /* The pen seen at (x, y) through a RastPort, or -1 outside it */
 int   shim_rp_read(struct RastPort *rp, int x, int y);
