@@ -333,6 +333,17 @@ where \verb1<editor>1 is the path and name of the editor you wish to use. Typica
 you would add this command to your {\tt S:User-Startup} (AmigaDOS~V2.0) or
 {\tt S:Startup-Sequence} (AmigaDOS~V1.3).
 
+If the environment variable {\bf AMPLOT\_EDITOR}\index{environment variables, AMPLOT\_EDITOR}
+is set, it is used in preference to {\bf EDITOR}. This lets you choose an
+editor for \amplot\ alone. On Linux, where {\bf EDITOR} usually names a
+terminal editor and there is no {\tt C:ED}, set it in the shell before
+starting \amplot, for example:
+\begin{verbatim}
+      export AMPLOT_EDITOR="gedit --wait"
+\end{verbatim}
+\amplot\ waits for the editor to finish, so use an editor, or an option
+(such as {\tt --wait}), that does not return until you have closed the file.
+
 \subsection{Plot}
 \subsubsection{PostScript}
 {\bf Project/Plot/PostScript}\index{Plot}\index{PostScript} (abbreviation: \RA{P}) 

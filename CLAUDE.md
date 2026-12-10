@@ -32,3 +32,39 @@ Fix these such that the modified code will still work on the Amiga
 
 Create A build file (CMakeLists.txt or Makefile) that compiles src/*.c with -Ishim/include and -include shim/include/amiga_compat.h (forcing compiler-extension macros into every file without touching the original source
 
+run the compiler and read any linker/compiler errors
+
+Add the OS prototypes to amiga_compat.h and make implicit function declarations an error for the original sources
+
+For Rxil (ARexx) functions, where called from the graphical interface, make the shim display a requester say that they are not available
+
+Commit then deal with the other link problems
+
+Fix any remaining problems in DBuff.c and getfile.c as well as the dr2d.c problem then commit
+
+Add amplot to the default build target
+
+commit
+
+build amplot
+
+add a .gitignore for build
+
+commit
+
+
+
+
+
+Add a configuration option (through an environment variable) to specify an editor to use when you select 'Project > Edit' from the menu
+
+
+
+
+
+
+
+Implement the ability to change text size in shim_fonts.c
+
+
+

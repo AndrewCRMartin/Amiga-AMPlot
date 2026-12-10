@@ -133,6 +133,9 @@ EjectSlice(APTR object)
    24.07.92 Corrected requester totle for edit.
    27.07.92 Blanked SaveFileName[], so Project/Save will bring up a
             file requester.
+   10.12.26 The editor can be set with the environment variable
+            AMPLOT_EDITOR, which takes precedence over EDITOR. (On Linux,
+            EDITOR is usually a terminal editor, and C:ED does not exist.)
 */
 OpenFile(APTR object)
 {
@@ -179,9 +182,16 @@ OpenFile(APTR object)
    */
    if(object == (APTR)MenuEdit)
    {
-      /* If can't find environment variable then use the default */
-	   if((editor = (char *)getenv("EDITOR")) == (char *)NULL )
-		   editor = DEFAULT_EDITOR;
+      /* The editor: from AMPLOT_EDITOR, else from EDITOR, else the
+         default. An empty variable counts as unset. 10.12.26
+      */
+      if(((editor = (char *)getenv("AMPLOT_EDITOR")) == (char *)NULL) ||
+         (editor[0] == '\0'))
+      {
+         if(((editor = (char *)getenv("EDITOR")) == (char *)NULL) ||
+            (editor[0] == '\0'))
+            editor = DEFAULT_EDITOR;
+      }
 
 
       /* Build the command line */
