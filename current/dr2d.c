@@ -44,6 +44,11 @@
 
    Revision History:
    =================
+   10.12.26 Chunk data is written field by field in the Amiga's layout
+            (big-endian, 2-byte aligned) instead of as raw structures, so
+            the file is the same on machines with another byte order or
+            alignment. Unchanged on the Amiga. DR2DDraw() no longer writes
+            past the end of the path array.
 
 ****************************************************************************/
 /* Includes
@@ -105,6 +110,55 @@ static IEEE       DR2DFontx      = 0.007, /* Current font dimensions       */
                   CurDR2DThick   = 0.014; /* Current line thickness        */
 
 /***************************************************************************/
+/* Writing chunk data in the Amiga's layout. 10.12.26
+   DR2D, like all IFF, is big-endian, and its chunk structures (DR2D.h) are
+   laid out as SAS/C lays them out on the 68000: fields 2-byte aligned. A
+   structure written as it is in memory has neither property on other
+   machines (STXTstruct and ATTRstruct also get padding there), so the
+   structures are written a field at a time. On the Amiga this gives the
+   bytes the structures hold.
+*/
+static UBYTE *PutUWORD(UBYTE *p, USHORT value)
+{
+   p[0] = (UBYTE)(value >> 8);
+   p[1] = (UBYTE)value;
+   return(p + 2);
+}
+
+static UBYTE *PutIEEE(UBYTE *p, IEEE value)
+{
+   ULONG bits;                      /* IEEE single: as wide as a ULONG    */
+
+   memcpy(&bits, &value, sizeof(bits));
+   p[0] = (UBYTE)(bits >> 24);
+   p[1] = (UBYTE)(bits >> 16);
+   p[2] = (UBYTE)(bits >> 8);
+   p[3] = (UBYTE)bits;
+   return(p + 4);
+}
+
+/* Writes n IEEE values to the current chunk. Returns 0 or IFFERR_WRITE */
+static long WriteIEEEs(IEEE *values, long n)
+{
+   UBYTE buffer[4 * 64],
+         *p;
+   long  i,
+         nbytes;
+
+   while(n > 0)
+   {
+      for(p = buffer, i = 0; i < n && i < 64; i++)
+         p = PutIEEE(p, values[i]);
+      nbytes = p - buffer;
+      if(WriteChunkBytes(iff, buffer, nbytes) != nbytes)
+         return(IFFERR_WRITE);
+      values += i;
+      n      -= i;
+   }
+   return(0);
+}
+
+/***************************************************************************/
 /*>InitDR2D(char *filename, double xmin, double xmax, 
             double ymin, double ymax, char *AltFontName)
    -----------------------------------------------------
@@ -128,6 +182,8 @@ InitDR2D(char     *filename,
 {
    DRHDstruct     header;
    BBOXstruct     bbox;
+   UBYTE          chunk[16],     /* DRHD or BBOX chunk, as written       */
+                  *p;
    BYTE           cmap[21] = {255, 255, 255,
                               213, 213, 213,
                               170, 170, 170,
@@ -203,7 +259,11 @@ InitDR2D(char     *filename,
       header.XRight  = (IEEE)xmax;
       header.YTop    = (IEEE)ymax;
       header.YBot    = (IEEE)ymin;
-      IFFERROR       = PutChunk(iff, ID_DRHD, sizeof(header), &header);
+      p = PutIEEE(chunk, header.XLeft);
+      p = PutIEEE(p,     header.YTop);
+      p = PutIEEE(p,     header.XRight);
+      p = PutIEEE(p,     header.YBot);
+      IFFERROR       = PutChunk(iff, ID_DRHD, (long)(p - chunk), chunk);
    }
    
    /* Write a b&w colour map */
@@ -226,7 +286,11 @@ InitDR2D(char     *filename,
    bbox.YMin = ymin;
    bbox.XMax = xmax;
    bbox.YMax = ymax;
-   if(!IFFERROR)     IFFERROR = PutChunk(iff, ID_BBOX, sizeof(bbox), &bbox);
+   p = PutIEEE(chunk, bbox.XMin);
+   p = PutIEEE(p,     bbox.YMin);
+   p = PutIEEE(p,     bbox.XMax);
+   p = PutIEEE(p,     bbox.YMax);
+   if(!IFFERROR)     IFFERROR = PutChunk(iff, ID_BBOX, (long)(p - chunk), chunk);
    
    return(IFFERROR);
 
@@ -374,6 +438,8 @@ PutFONS(char *Font)
 SetDR2DAttributes(int dash, int fill, int colour, IEEE thick)
 {
    ATTRstruct attr;
+   UBYTE      chunk[14],            /* The ATTR chunk, as written         */
+              *p;
    
    attr.FillType     = (UBYTE)  ((fill) ? FT_COLOR : FT_NONE);
    attr.JoinType     = (UBYTE)  JT_MITER;
@@ -383,8 +449,18 @@ SetDR2DAttributes(int dash, int fill, int colour, IEEE thick)
    attr.EdgeValue    = (USHORT) colour;
    attr.WhichLayer   = (USHORT) 0;
    attr.EdgeThick    = (IEEE)   thick;
+
+   p    = chunk;
+   *p++ = attr.FillType;
+   *p++ = attr.JoinType;
+   *p++ = attr.DashPattern;
+   *p++ = attr.ArrowHead;
+   p    = PutUWORD(p, attr.FillValue);
+   p    = PutUWORD(p, attr.EdgeValue);
+   p    = PutUWORD(p, attr.WhichLayer);
+   p    = PutIEEE(p,  attr.EdgeThick);
    
-   IFFERROR=PutChunk(iff, ID_ATTR, sizeof(attr), (void *)&attr);
+   IFFERROR=PutChunk(iff, ID_ATTR, (long)(p - chunk), (void *)chunk);
 
    return(IFFERROR);
 }
@@ -446,6 +522,8 @@ DefineDashes(void)
 PutDashDef(int id, int ndash, IEEE *dashes)
 {
    DASHstruct  dash;
+   UBYTE       head[4],             /* The DASH header, as written        */
+               *p;
    
    dash.DashID    = id;
    dash.NumDashes = ndash;
@@ -455,18 +533,15 @@ PutDashDef(int id, int ndash, IEEE *dashes)
    /* Now the DASH header */
    if(!IFFERROR)
    {
-      if(WriteChunkBytes(iff, &dash, sizeof(DASHstruct)) 
-         != sizeof(DASHstruct))
+      p = PutUWORD(head, dash.DashID);
+      p = PutUWORD(p,    dash.NumDashes);
+      if(WriteChunkBytes(iff, head, (long)(p - head)) != (long)(p - head))
          IFFERROR = IFFERR_WRITE;
    }
    
    /* Now the actual dash pattern data */
    if(!IFFERROR && dash.NumDashes)
-   {
-      if(WriteChunkBytes(iff, (BYTE *)dashes, dash.NumDashes * sizeof(IEEE))
-         != dash.NumDashes * sizeof(IEEE))
-         IFFERROR = IFFERR_WRITE;
-   }
+      IFFERROR = WriteIEEEs(dashes, (long)dash.NumDashes);
 
    /* Now finish the chunk */
    if(!IFFERROR)
@@ -538,12 +613,23 @@ DR2DMove(double            x,
 DR2DDraw(double            x,
          double            y)
 {
-   if(PathLen > MaxPath)
+   /* 10.12.26 The array is full at PathLen == MaxPath (was >, which wrote
+      past its end); and do not write to it if it could not be lengthened.
+   */
+   if(PathLen >= MaxPath)
    {
+      IEEE *newpath;
+
       /* Lengthen the path array */
-      MaxPath += 100;
-      if((path = (IEEE *)realloc(path, MaxPath * 2 * sizeof(IEEE))) == NULL)
+      if(path == NULL ||
+         (newpath = (IEEE *)realloc(path, (MaxPath + 100) * 2 * sizeof(IEEE)))
+         == NULL)
+      {
          IFFERROR = IFFERR_NOMEM;
+         return(IFFERROR);
+      }
+      path     = newpath;
+      MaxPath += 100;
    }
    
    path[2*PathLen]     = (IEEE)x;
@@ -567,17 +653,15 @@ DR2DStroke(void)
    /* Write the number of points */
    if(!IFFERROR)
    {
-      if(WriteChunkBytes(iff, (UBYTE *)&PathLen, sizeof(PathLen))
-         != sizeof(PathLen))
+      UBYTE npoints[2];
+
+      PutUWORD(npoints, PathLen);
+      if(WriteChunkBytes(iff, npoints, 2L) != 2L)
          IFFERROR = IFFERR_WRITE;
    }
    /* Now the path array (length: 2(x&y) * 4(bytes) * PathLen) */
    if(!IFFERROR)
-   {
-      if(WriteChunkBytes(iff, (UBYTE *)path, 2 * PathLen * sizeof(path[0])) 
-         != 2 * PathLen * sizeof(path[0]))
-         IFFERROR = IFFERR_WRITE;
-   }
+      IFFERROR = WriteIEEEs(path, 2L * PathLen);
 
    /* Now finish the chunk */
    if(!IFFERROR)
@@ -602,17 +686,15 @@ DR2DCloseStroke(void)
    /* Write the number of points */
    if(!IFFERROR)
    {
-      if(WriteChunkBytes(iff, (UBYTE *)&PathLen, sizeof(PathLen))
-         != sizeof(PathLen))
+      UBYTE npoints[2];
+
+      PutUWORD(npoints, PathLen);
+      if(WriteChunkBytes(iff, npoints, 2L) != 2L)
          IFFERROR = IFFERR_WRITE;
    }
    /* Now the path array (length: 2(x&y) * 4(bytes) * PathLen) */
    if(!IFFERROR)
-   {
-      if(WriteChunkBytes(iff, (UBYTE *)path, 2 * PathLen * sizeof(path[0])) 
-         != 2 * PathLen * sizeof(path[0]))
-         IFFERROR = IFFERR_WRITE;
-   }
+      IFFERROR = WriteIEEEs(path, 2L * PathLen);
 
    /* Now finish the chunk */
    if(!IFFERROR)
@@ -916,6 +998,8 @@ DefineLayer(int id, char *name)
 {
    LAYRstruct  layer;
    int         j;
+   UBYTE       chunk[20],           /* The LAYR chunk, as written         */
+               *p;
    
    layer.LayerID  = id;                                  /* Layer ID       */
    strcpy(layer.LayerName, name);                        /* Padded name    */
@@ -929,8 +1013,12 @@ DefineLayer(int id, char *name)
    /* Now the LAYR structure */
    if(!IFFERROR)
    {
-      if(WriteChunkBytes(iff, &layer, sizeof(LAYRstruct)) 
-         != sizeof(LAYRstruct))
+      p = PutUWORD(chunk, layer.LayerID);
+      memcpy(p, layer.LayerName, 16);
+      p += 16;
+      *p++ = layer.Flags;
+      *p++ = layer.Pad0;
+      if(WriteChunkBytes(iff, chunk, (long)(p - chunk)) != (long)(p - chunk))
          IFFERROR = IFFERR_WRITE;
    }
    
@@ -1620,6 +1708,8 @@ DR2DShowText(char    *text,
 DR2DOutputString(char *string, double x, double y, int orientation)
 {
    STXTstruct  stxt;
+   UBYTE       head[24],            /* The STXT header, as written        */
+               *p;
 
    stxt.Pad0      = (UBYTE)0;
    stxt.WhichFont = CurrentDR2DFont;
@@ -1635,8 +1725,16 @@ DR2DOutputString(char *string, double x, double y, int orientation)
    /* Write the STXT header */
    if(!IFFERROR)
    {
-      if(WriteChunkBytes(iff, (UBYTE *)&stxt, sizeof(stxt))
-         != sizeof(stxt))
+      p    = head;
+      *p++ = stxt.Pad0;
+      *p++ = stxt.WhichFont;
+      p    = PutIEEE(p,  stxt.CharW);
+      p    = PutIEEE(p,  stxt.CharH);
+      p    = PutIEEE(p,  stxt.BaseX);
+      p    = PutIEEE(p,  stxt.BaseY);
+      p    = PutIEEE(p,  stxt.Rotation);
+      p    = PutUWORD(p, stxt.NumChars);
+      if(WriteChunkBytes(iff, head, (long)(p - head)) != (long)(p - head))
          IFFERROR = IFFERR_WRITE;
    }
    /* Now the string */

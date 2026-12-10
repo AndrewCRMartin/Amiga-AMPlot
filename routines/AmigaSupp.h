@@ -130,7 +130,7 @@ APTR WaitForReq(struct Window *Wind)
 ;
 ClearWindow(struct Window *wind)
 ;
-InitDBuff(struct GfxBase *GfxBase,
+struct RastPort *InitDBuff(struct GfxBase *GfxBase,
           struct Screen  *screen,
           int            depth,
           struct Window  *window)

@@ -6,8 +6,8 @@
  * stores the result of Open() in it (iff->iff_Stream = (BPTR)Open(...)),
  * and shim BPTRs are host handles, so here it is a BPTR (intptr_t).
  *
- * The chunk data the sources write is still their raw, native-endian
- * structs (see the audit, section 4); nothing here changes that. */
+ * The shim writes the chunk data as given (shim_iffparse.c);
+ * current/dr2d.c writes its structures field by field, big-endian. */
 #ifndef LIBRARIES_IFFPARSE_H
 #define LIBRARIES_IFFPARSE_H
 #include <exec/types.h>

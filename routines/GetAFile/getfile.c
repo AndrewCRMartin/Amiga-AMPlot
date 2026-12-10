@@ -40,7 +40,9 @@ include the source files in archive format.
 static char *dmore(), *dinit();
 static int  free_pdir(), alpha_lower(), cxxx(), rfnam(), notify();
 
-static struct FileLock      *pdir = NL;
+/* The directory lock: a BPTR, which is what Lock() returns (was a
+   struct FileLock *). 10.12.26 */
+static BPTR                  pdir = 0;
 static struct FileInfoBlock *dir_info;
 
 static struct Window   *eW;		/* Parent Window. Uck	*/
@@ -75,11 +77,11 @@ static struct TextAttr MyFont = {"topaz.font",TOPAZ_EIGHTY,FS_NORMAL,FPF_ROMFONT
 
 static char	ubuf[MAX_STR];		/* Undo buffer	*/
 
-static struct dirent { struct dirent *next; BOOL isfile; char dE[DSIZE+2]; };
+struct dirent { struct dirent *next; BOOL isfile; char dE[DSIZE+2]; };
 static struct dirent *FirstEntry;
 static struct dirent *NextEntry;
 
-static struct dirhead { struct dirent *next; };
+struct dirhead { struct dirent *next; };
 static struct dirhead ListHead;
 
 static long   curent,maxent;
@@ -280,7 +282,7 @@ char *get_fname(cW,screen,hail,ddef,ddir)
          }
       igad = (struct Gadget *)imes->IAddress;
       class = imes->Class;
-      ReplyMsg(imes);
+      ReplyMsg((struct Message *)imes);
 
       switch (class)
          {
@@ -340,7 +342,7 @@ static free_pdir()
    if ( pdir )
       {
       UnLock(pdir);
-      pdir = NL;
+      pdir = 0;
       }
    }
 
@@ -360,7 +362,7 @@ static char *dinit(subdir)
 
    free_pdir();   /* Unlock any old lock... */
 
-   if (! (pdir=(struct FileLock *)Lock(subdir,(ULONG)ACCESS_READ)) )
+   if (! (pdir=Lock(subdir,(ULONG)ACCESS_READ)) )
       return("Wrong Diskette?");
    if ( ! Examine(pdir, dir_info) )   return("Wierd Disk Error");
    if ( dir_info->fib_DirEntryType < 0L )   return("Bizzare Alert!!");
@@ -386,8 +388,10 @@ static char *dmore()
       {
 
 
-      if ( (ULONG)p_D >=
-         ((ULONG)FirstEntry + (ULONG)DBUFSIZ - (ULONG)sizeof(struct dirent)) )
+      /* Compared as char pointers: casting them to ULONG truncated them
+         on 64-bit hosts. 10.12.26 */
+      if ( (char *)p_D >=
+         (char *)FirstEntry + DBUFSIZ - sizeof(struct dirent) )
          {
          more = FALSE;
          return("Directory Truncated!");
@@ -402,8 +406,12 @@ static char *dmore()
       for ( i=0; i<FCHARS; i++)
          if ( ! (*p_mung++ = dir_info->fib_FileName[i]) )   break;
 
-      i = (long)p_mung;
-      NextEntry = (struct dirent *)( (i+5L) & ~3L );
+      /* The next entry starts past the name's NUL, aligned for the
+         pointer it holds: sizeof(char *) is 4 on the Amiga, which makes
+         this the original ((i+5) & ~3), and 8 on a 64-bit host. 10.12.26 */
+      NextEntry = (struct dirent *)
+         ( ((unsigned long)p_mung + 1L + sizeof(char *))
+           & ~(unsigned long)(sizeof(char *) - 1) );
 
       for ( i=maxent++; i>=0; i--)
          {
@@ -416,8 +424,12 @@ static char *dmore()
 
       return(NL);
       }
-   else return ( IoErr() == ERROR_NO_MORE_ENTRIES) ?
-       (char *)(more = (long)NL) : "Error Reading Directory!!!";
+   else if ( IoErr() == ERROR_NO_MORE_ENTRIES )
+      {
+      more = FALSE;   /* was (char *)(more = (long)NL), 10.12.26 */
+      return(NL);
+      }
+   else return("Error Reading Directory!!!");
    }
 
 

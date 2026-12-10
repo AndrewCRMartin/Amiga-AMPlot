@@ -5,7 +5,7 @@
    Program:    
    File:       DBuff.c
    
-   Version:    V1.3
+   Version:    V1.4
    Date:       05.02.91
    Function:   Setup routines for double buffering based on Intuition screens
    
@@ -87,6 +87,10 @@
    V1.3  09.05.92
    Fixed example (SetView()'s were the wrong way round!). Removed various
    junk which didn't actually do anything!
+   V1.4  10.12.26
+   InitDBuff() is declared to return the struct RastPort * it returns,
+   rather than returning it cast to int (which truncated it on 64-bit
+   machines). Likewise make_screen() and make_window() in the demo.
 
 ***************************************************************************/
 /* Includes
@@ -112,7 +116,7 @@ static struct BitMap  *DB_bmap1 = NULL, /* Intuition supplied bitmap      */
 static struct View    *DB_view  = NULL; /* Intuition View                 */
 
 /**************************************************************************/
-InitDBuff(struct GfxBase *GfxBase,
+struct RastPort *InitDBuff(struct GfxBase *GfxBase,
           struct Screen  *screen,
           int            depth,
           struct Window  *window)
@@ -187,7 +191,7 @@ InitDBuff(struct GfxBase *GfxBase,
 EXITING:
    if(problem) FreeDBuff(screen,depth,rport2);
    
-   return((int)rport2);
+   return(rport2);
 }
 
 /**************************************************************************/
@@ -249,6 +253,7 @@ FreeDBuff(struct Screen    *screen,
 ***************************************************************************/
 #ifdef DEMO
 
+#include <stdlib.h>
 #include <exec/types.h>
 #include <intuition/intuition.h>
 #include <graphics/display.h>
@@ -339,14 +344,14 @@ CRAPOUT:
    /* Close stuff */
    if(window)        CloseWindow(window);
    if(screen)        CloseScreen(screen);
-   if(GfxBase)       CloseLibrary(GfxBase);
-   if(IntuitionBase) CloseLibrary(IntuitionBase);
+   if(GfxBase)       CloseLibrary((struct Library *)GfxBase);
+   if(IntuitionBase) CloseLibrary((struct Library *)IntuitionBase);
 
    exit(exitval);
 }
 
 /**************************************************************************/
-make_screen(SHORT    y,
+struct Screen *make_screen(SHORT    y,
             SHORT    w,
             SHORT    h,
             SHORT    d,
@@ -378,7 +383,7 @@ make_screen(SHORT    y,
 /**************************************************************************/
 /* Initialize a NewWindow and Open it.
 */
-make_window(SHORT         x,
+struct Window *make_window(SHORT         x,
             SHORT         y,
             SHORT         w,
             SHORT         h,
