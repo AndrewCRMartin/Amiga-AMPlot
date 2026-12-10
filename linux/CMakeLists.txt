@@ -28,12 +28,10 @@
 # They are static libraries, so, as with blink, a module is linked only
 # if something needs it.
 #
-# The program: current/*.c (the 21 objects of current/linkfile) are always
-# compiled (amplot_objects). Linking them into the amplot executable is a
-# separate target, not built by default, because the shim does not yet
-# implement every call AMPlot makes:
+# The program: current/*.c (the 21 objects of current/linkfile), linked
+# with those libraries into the amplot executable (build/amplot):
 #
-#   cmake --build build --target amplot     lists what is still missing
+#   cmake -S linux -B build && cmake --build build
 
 cmake_minimum_required(VERSION 3.16)
 project(AMPlotLinux C)
@@ -162,7 +160,7 @@ list(TRANSFORM AMPLOT_SOURCES PREPEND ${TOP}/current/)
 add_library(amplot_objects OBJECT ${AMPLOT_SOURCES})
 target_link_libraries(amplot_objects PRIVATE amiga_original)
 
-add_executable(amplot EXCLUDE_FROM_ALL $<TARGET_OBJECTS:amplot_objects>)
+add_executable(amplot $<TARGET_OBJECTS:amplot_objects>)
 # Library order as in current/linkfile.
 target_link_libraries(amplot PRIVATE stslib amlib rxil amiga_shim)
 
