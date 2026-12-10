@@ -704,6 +704,7 @@ DrawAxes(int               dest,
    13.04.92 Fixed for log support
    06.05.92 Added check that there is a title
    07.05.92 Changed positioning for non-screen display
+   10.12.26 Linux: scaling from points as on the Amiga (display.ppt)
 */
 XAxisTitle(int                dest, 
            struct FileHandle  *fh)
@@ -720,12 +721,23 @@ XAxisTitle(int                dest,
       else
          xpos = graph.xmin + (graph.xmax-graph.xmin)/2.0;
    
+#ifdef __linux__
+      /* 10.12.26 graph.YScale is in the desktop's pixels, display.ppt to
+         the Amiga's: points are the size they were there */
+      if(dest == DEST_SCREEN)
+         ypos = (graph.logy) ? graph.ymin / alog(XLabel.PSSize*display.ppt/graph.YScale)
+                             : graph.ymin - XLabel.PSSize*display.ppt/graph.YScale;
+      else
+         ypos = (graph.logy) ? graph.ymin / alog(1.5*XLabel.PSSize*display.ppt/graph.YScale)
+                             : graph.ymin - 1.5*XLabel.PSSize*display.ppt/graph.YScale;
+#else
       if(dest == DEST_SCREEN)
          ypos = (graph.logy) ? graph.ymin / alog(XLabel.PSSize/graph.YScale)
                              : graph.ymin - XLabel.PSSize/graph.YScale;
       else
          ypos = (graph.logy) ? graph.ymin / alog(1.5*XLabel.PSSize/graph.YScale)
                              : graph.ymin - 1.5*XLabel.PSSize/graph.YScale;
+#endif
    
       AMCTText(dest, fh, xpos, ypos, XTitle.text);
    }

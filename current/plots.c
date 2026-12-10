@@ -665,6 +665,7 @@ DoFitting(int               dest,
    07.05.92 Corrected scaling
    10.06.92 Added barchart support
    06.07.92 Altered spacing to max(marksize,fontsize)
+   10.12.26 Linux: scaling from points as on the Amiga (display.ppt)
 */
 DoLineKey(int               dest,
           struct FileHandle *fh)
@@ -690,8 +691,15 @@ DoLineKey(int               dest,
    int      PlotNum;          /* Dataset number                            */
    
    /* Set scaling */
+#ifdef __linux__
+   /* 10.12.26 graph.[XY]Scale are in the desktop's pixels, display.ppt
+      to the Amiga's: points are the size they were there */
+   xscale   = graph.XScale / display.ppt;
+   yscale   = graph.YScale / display.ppt;
+#else
    xscale   = graph.XScale;
    yscale   = graph.YScale;
+#endif
           
    fontsize = data->key.PSSize;
    x        = data->key.x;          /* Start of key                        */

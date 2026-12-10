@@ -37,6 +37,8 @@
 
    Revision History:
    =================
+   10.12.26 Linux only: DISPLAY.ppt, desktop pixels per Amiga pixel, for
+            drawing at the desktop's own resolution; a larger area buffer
 
 ****************************************************************************/
 /* Defines
@@ -91,7 +93,13 @@
 #define PIESIZE       100.0   /* Size of pie circle                        */
 #define PIEBOUNDS     120.0   /* Size of bounds around pie chart           */
 
+#ifdef __linux__              /* 10.12.26 more vertices: the desktop's
+                                 pixels are smaller                        */
+#include <amiga_host.h>       /* HostScale(), WA_HostPixels                */
+#define ABUFFSIZE      4000   /* Number of points in area buffer *2.5      */
+#else
 #define ABUFFSIZE       400   /* Number of points in area buffer *2.5      */
+#endif
 
 #define GRAPHICS_REV     29
 #define INTUITION_REV    29
@@ -289,6 +297,12 @@ typedef struct
             shanghai,         /* Flag to use SHANGHAI mode under V2        */
             FromCLI,          /* Flag for having started from CLI          */
             OSVersion;        /* OS version                                */
+#ifdef __linux__
+   double   ppt;              /* 10.12.26 Screen pixels per Amiga pixel
+                                 (HostScale()): the sizes the Amiga gave
+                                 in its pixels are this many times larger
+                                 in the desktop's                          */
+#endif
 }  DISPLAY;
 
 /* FITTING is used to store details of the fitting methods to use

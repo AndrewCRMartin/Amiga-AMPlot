@@ -48,6 +48,9 @@
 #include <proto/intuition.h>
 #include <proto/console.h>
 #include <sts/stslib.h>
+#ifdef __linux__
+#include <amiga_host.h>          /* 10.12.26 WA_HostPixels                */
+#endif
 
 /***************************************************************************/
 /* Prototypes
@@ -76,6 +79,7 @@ static struct IOStdReq  *ConMsg        = NULL;  /* I/O request block       */
    10.12.26 On Linux, no drag bar, like the main window: dragged up
             behind the main window, it could not be got back (the
             Linux version's windows have no depth gadgets).
+   10.12.26 On Linux, drawn in the desktop's pixels, as the main window
 */
 CreateMessageWindow(struct Screen   *scrn,
                     char            *title,
@@ -107,8 +111,14 @@ CreateMessageWindow(struct Screen   *scrn,
 #endif
    
    /* Open the window               */
+#ifdef __linux__
+   /* 10.12.26 in the desktop's pixels */
+   if((ConWind = OpenWindowTags(nw, WA_HostPixels, TRUE, TAG_DONE)) == NULL)
+      return(1);
+#else
    if((ConWind = OpenWindow(nw)) == NULL)
       return(1);
+#endif
     
    WindowToBack(ConWind);
       

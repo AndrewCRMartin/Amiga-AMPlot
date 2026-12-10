@@ -27,6 +27,15 @@
 #include <sys/time.h>
 #include "shim_backend.h"
 #include "shim_internal.h"
+#include <amiga_host.h>
+
+/* WA_HostPixels for the window being opened (OpenWindowTagList()) */
+static int next_host = 0;
+
+double HostScale(void)
+{
+   return((double)shim_display_host_scale());
+}
 
 struct ShimScreen *shim_screens = NULL;      /* front screen first */
 struct ShimWindow *shim_windows = NULL;
@@ -839,6 +848,12 @@ struct Window *OpenWindow(struct NewWindow *nw)
       s->next_z += SHIM_Z_STEP;
    }
    sw->layer.screen = s;
+   if(next_host && shim_display_host_scale() > 1)
+   {
+      sw->layer.host   = 1;
+      sw->layer.pscale = shim_display_host_scale();
+   }
+   next_host = 0;
    sw->layer.layer.rp = &sw->rp;
    sw->layer.layer.bounds.MinX = (WORD)x;
    sw->layer.layer.bounds.MinY = (WORD)y;
@@ -886,6 +901,7 @@ struct Window *OpenWindowTagList(struct NewWindow *newWindow,
    struct Screen   *pubscreen = NULL;
    STRPTR           screentitle = NULL;
    int              innerw = -1, innerh = -1, pub = 0, fallback = 0;
+   int              host = 0;
    struct Window   *w;
 
    if(newWindow) nw = *newWindow;
@@ -941,6 +957,7 @@ struct Window *OpenWindowTagList(struct NewWindow *newWindow,
                                              SIMPLE_REFRESH; break;
       case WA_SmartRefresh:  if(d) nw.Flags &= ~REFRESHBITS; break;
       case WA_WBenchWindow:  if(d) nw.Type = WBENCHSCREEN; break;
+      case WA_HostPixels:    host = d != 0; break;
       default: break;
       }
    }
@@ -974,8 +991,10 @@ struct Window *OpenWindowTagList(struct NewWindow *newWindow,
       if(innerw >= 0) nw.Width  = (WORD)(innerw + 2 * bs);
       if(innerh >= 0) nw.Height = (WORD)(innerh + bt + bb);
    }
-   if((w = OpenWindow(&nw)) != NULL && screentitle)
-      w->ScreenTitle = screentitle;
+   next_host = host;
+   w = OpenWindow(&nw);
+   next_host = 0;
+   if(w && screentitle) w->ScreenTitle = screentitle;
    return(w);
 }
 

@@ -323,13 +323,23 @@ release it over the item you want.
    (for example with {\tt lpr}), or send it to the {\tt PLT:}\ device,
    which passes it unchanged to a file or command of your choice (see
    {\bf AMIGA\_PLT} below). {\tt PLT:}\ does not interpret HPGL.
+\item[Screen size] The main window and the {\bf Messages} window are
+   drawn at your desktop's own resolution, not in the Amiga's larger
+   pixels enlarged: on a high-resolution monitor they are as many times
+   larger as the Amiga's screen can be enlarged to fit yours (see {\bf
+   AMIGA\_SCALE} below), with the graph's lines one desktop pixel wide
+   and its text at the size that makes. Sizes given in points, such as
+   those of fonts, tick marks, datapoint marks and the key, keep the
+   proportions they had on the Amiga, so the graph looks as it did there,
+   only sharper; PostScript, HPGL and IFF-DR2D output is unchanged. Line
+   styles and fill patterns are drawn at the size they had on the Amiga.
+   The requesters are Amiga windows enlarged by the same amount.
 \item[Screen text] Text in the graph is drawn in fonts installed on
    your system (Section~\ref{sec:linuxfonts}). Menus, buttons and the
-   text of requesters are in the desktop's own font. Other text, such
-   as the {\bf Messages} window's, is in the Amiga's 8-by-8 character
-   cells. When the windows are enlarged (see {\bf AMIGA\_SCALE} below),
-   all of this text is drawn smoothly at the enlarged size, the Amiga's
-   character cells in your desktop's fixed-width font.
+   text of requesters are in the desktop's own font. The {\bf Messages}
+   window's text is in your desktop's fixed-width font; any other text
+   in the Amiga's 8-by-8 character cells is drawn smoothly in that font
+   when the windows are enlarged.
 \item[File requester] The desktop's file chooser is used. For files
    to be written ({\bf Project/Save As} and the {\bf Plot} items), it
    is the chooser's ``save'' form, in which you can type a new name,
@@ -389,11 +399,15 @@ start-up file (such as {\tt \~{}/.bashrc}).
    {\tt AMIGA\_SCALE=2} doubles their size, which suits a
    high-resolution monitor. By default they are as large as fits your
    screen, up to 4 times (in the Amiga-look build, the default is 1).
+   The main and {\bf Messages} windows are then drawn at that many
+   desktop pixels for each of the Amiga's (see {\bf Screen size}
+   above); {\tt AMIGA\_SCALE=1} shows everything as on the Amiga.
 \item[AMIGA\_FINE]\index{environment variables, AMIGA\_FINE}
-   When the screen is enlarged, the lines of the graph are drawn finer
-   than the screen's own pixels, and text at the enlarged size, to look
+   When the screen is enlarged, lines in the requesters are drawn finer
+   than the Amiga's pixels, and text at the enlarged size, to look
    smoother. This sets the lines' width in desktop pixels; {\tt 0} turns
-   it off, so lines and text are drawn as on the Amiga, then enlarged.
+   it off, so they are drawn as on the Amiga, then enlarged. (The main
+   and {\bf Messages} windows are drawn in desktop pixels anyway.)
 \item[AMIGA\_DISPLAY]\index{environment variables, AMIGA\_DISPLAY}
    {\tt PAL} (the default) or {\tt NTSC}: the Amiga display the screen
    size is based on.

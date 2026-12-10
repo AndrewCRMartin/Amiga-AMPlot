@@ -322,6 +322,7 @@ AMSetPen(int               dest,
    25.06.92 Added HPGL support
    16.07.92 Added DR2D support
    17.07.92 Corrected conversion of offset to inches for DR2D
+   10.12.26 Linux: the screen offset in the desktop's pixels
 */
 AMLine(int                 dest,
        struct FileHandle   *fh,
@@ -352,8 +353,14 @@ AMLine(int                 dest,
          y1screen = display.WYSize - 
                     (display.yoff + (y1-graph.ymin) * graph.YScale);
 
+#ifdef __linux__
+      /* 10.12.26 points to desktop pixels */
+      x2screen = x1screen + (int)(x2 * display.ppt);
+      y2screen = y1screen - (int)(y2 * display.ppt);
+#else
       x2screen = x1screen + (int)x2;
       y2screen = y1screen - (int)y2;
+#endif
       Move(rp,x1screen,y1screen);
       Draw(rp,x2screen,y2screen);
       break;
@@ -431,6 +438,9 @@ AMLine(int                 dest,
    01.07.92 Changed for new versions of PSCTText() and HPGLCTText() which
             take offset in points.
    16.07.92 Added DR2D support
+   10.12.26 Linux only: the tick length in the desktop's pixels, and a
+            fifth of the text height lower on screen, as installed fonts
+            have less space above their digits than Amiga fonts
 */
 AMCTText(int               dest,
          struct FileHandle *fh,
@@ -460,7 +470,12 @@ AMCTText(int               dest,
          yscreen = display.WYSize - 
                    (display.yoff + (y-graph.ymin) * graph.YScale);
       yscreen += rp->TxBaseline;
+#ifdef __linux__   /* 10.12.26 (see header) */
+      yscreen += (int)(output.ticklen * display.ppt);
+      yscreen += (rp->TxHeight + 2) / 5;
+#else
       yscreen += output.ticklen;
+#endif
 
       Move(rp,xscreen,yscreen);
       Text(rp,text,strlen(text));
@@ -622,6 +637,7 @@ AMCBText(int               dest,
    07.05.92 Added PS support and offset
    25.06.92 Added HPGL support
    16.07.92 Added DR2D support
+   10.12.26 Linux: the screen offset in the desktop's pixels
 */
 AMRText(int               dest,
         struct FileHandle *fh,
@@ -645,7 +661,11 @@ AMRText(int               dest,
       else
          xscreen =  display.xoff + (x-graph.xmin) * graph.XScale;
       xscreen -= TextLength(rp,text,strlen(text));
+#ifdef __linux__
+      xscreen += offset * display.ppt;   /* 10.12.26 points to pixels   */
+#else
       xscreen += offset;
+#endif
 
       if(graph.logy)
          yscreen =  display.WYSize - 
@@ -904,6 +924,7 @@ AMCText(int               dest,
    29.06.92 Modified to use new PS2AmigaFont() for HPGL
    13.07.92 Added DEF_FONT parameter to SetAmigaFont()
    16.07.92 Added DR2D support
+   10.12.26 Linux: screen font size in the desktop's pixels
 */
 AMSetFont(int                 dest, 
           struct FileHandle   *fh, 
@@ -915,7 +936,13 @@ AMSetFont(int                 dest,
    {
    case DEST_SCREEN:
       PS2AmigaFont(stext);
+#ifdef __linux__
+      /* 10.12.26 points to desktop pixels */
+      SetAmigaFont(MainWind, stext->AmigaFont,
+                   (int)(stext->PSSize * display.ppt + 0.5), DEF_FONT);
+#else
       SetAmigaFont(MainWind, stext->AmigaFont, (int)stext->PSSize, DEF_FONT);
+#endif
       break;
    case DEST_PS:
       CorrectPSCase(stext);
@@ -952,6 +979,7 @@ AMSetFont(int                 dest,
    16.07.92 Added DR2D support
    17.07.92 Changed buffer and label to [40] --- just in case!
    24.07.92 Added extras parameter to ftostr
+   10.12.26 Linux: the tick length in the desktop's pixels
 */
 AMYTitle(int dest, 
          struct FileHandle *fh, 
@@ -1009,7 +1037,11 @@ AMYTitle(int dest,
       /* Offset for y-labels                    */
       xscreen -= label_width;
       /* Offset for tick-marks                  */
+#ifdef __linux__
+      xscreen -= (int)(output.ticklen * display.ppt);   /* 10.12.26     */
+#else
       xscreen -= output.ticklen;
+#endif
       /* Offset for width of character & space  */
       xscreen -= 2 * rp->TxWidth;
       
@@ -1360,6 +1392,8 @@ char *SimplifyText(char *string)
    -----------------------------------------------------------
    Draw the appropriate mark on the Amiga screen
    06.05.92 Original
+   10.12.26 Linux: size in the desktop's pixels in the main window (the
+            Line Setup requester's marks stay in the Amiga's)
 */
 ScreenMark(struct RastPort *RasP,
            int             xscreen, 
@@ -1372,7 +1406,13 @@ ScreenMark(struct RastPort *RasP,
                *offset;
    static int  warned   = FALSE;
    
+#ifdef __linux__
+   /* 10.12.26 */
+   size = (int)(dpsize * (MainWind && RasP == MainWind->RPort ?
+                          display.ppt : 1.0) / 4.0);
+#else
    size = (int)(dpsize / 4.0);
+#endif
    
    switch(mark)
    {

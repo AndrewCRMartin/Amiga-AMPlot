@@ -40,6 +40,10 @@ struct ShimLayer {
    struct Layer       layer;         /* first: rp->Layer points here   */
    struct ShimScreen *screen;
    int                z;             /* the owner's stacking position  */
+   int                host;          /* a WA_HostPixels window's       */
+   int                pscale;        /* patterns' pixel size (0 = 1)   */
+   int                patsub;        /* pixels of the line pattern's
+                                        current bit drawn (pscale > 1) */
 };
 
 /* ---------------------------------------------------------------- */
@@ -202,6 +206,11 @@ struct ShimFine {
 struct ShimFine *shim_fine_attach(struct BitMap *bm, int fx, int fy,
                                   int width);
 struct ShimFine *shim_fine_of(const struct BitMap *bm);
+/* The one of scale fx x fy, if any: a bitmap may have one of each */
+struct ShimFine *shim_fine_find(const struct BitMap *bm, int fx, int fy);
+/* shim_fine_attach() for the bitmap's top left w x h only */
+struct ShimFine *shim_fine_attach_part(struct BitMap *bm, int fx, int fy,
+                                       int width, int w, int h);
 void  shim_fine_detach(const struct BitMap *bm);   /* shim_bm_free does */
 /* Fine text (shim_fonts.c). The fine picture behind rp's drawing, if
  * any (its fx, fy); shim_fine_text_box() shows the rp's pixels x0..x1,
@@ -348,6 +357,10 @@ BOOL  shim_native_auto_request(struct Window *w, const char *body,
                                const char *pos, const char *neg,
                                BOOL *result);
 void  shim_display_lower(struct ShimScreen *s);
+/* HostScale() (amiga_host.h): desktop pixels for an Amiga pixel at
+ * which the backend shows Amiga windows, when host-pixel windows are
+ * shown as they are; 1 if it has none */
+int   shim_display_host_scale(void);
 /* Input from a host window (the event lands in that window, whatever
  * else covers that place in the screen bitmap) */
 void  shim_input_target(struct ShimWindow *sw);

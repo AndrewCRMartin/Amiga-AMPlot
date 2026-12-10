@@ -1052,3 +1052,5 @@ BOOL shim_native_auto_request(struct Window *w, const char *body,
    return(FALSE);
 }
 void shim_display_lower(struct ShimScreen *s) { (void)s; }
+/* The whole screen is one picture here: no host-pixel windows */
+int  shim_display_host_scale(void) { return(1); }

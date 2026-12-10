@@ -13,6 +13,11 @@
  * Writing below the last line scrolls the text up. The console keeps its
  * characters, so it redraws them itself when it scrolls.
  *
+ * In a host-pixel window (WA_HostPixels: amiga_host.h) the window's
+ * font is the Amiga's 8-pixel one, which would be tiny there, so the
+ * console uses the desktop's fixed-width font ("monospace") at that
+ * size times HostScale() instead, as an Amiga window would show.
+ *
  * Not provided: input (CMD_READ), the cursor, the control sequences'
  * effects, keymaps, and CONU_LIBRARY (RawKeyConvert()). Those requests
  * fail with IOERR_NOCMD, or IOERR_OPENFAIL for the unit. */
@@ -20,6 +25,7 @@
 #include <string.h>
 #include <proto/exec.h>
 #include <proto/graphics.h>
+#include <proto/diskfont.h>
 #include <intuition/intuition.h>
 #include <devices/console.h>
 #include "shim_internal.h"
@@ -33,6 +39,8 @@ struct ShimConsole {
    int   col, row;           /* cursor                                  */
    int   esc;                /* 0, or inside an ESC/CSI sequence        */
    char *text;               /* rows x cols characters, ' ' when empty  */
+   struct TextFont *font;    /* opened for a host-pixel window, or NULL */
+   struct TextFont *was;     /* the window's font before it             */
 };
 
 #define CON(io) ((struct ShimConsole *)(io)->io_Unit)
@@ -138,6 +146,23 @@ static BYTE con_open(ULONG unit, struct IORequest *io, ULONG flags)
    if(!w || !w->RPort) return(IOERR_OPENFAIL);
    if(!(c = calloc(1, sizeof(*c)))) return(IOERR_OPENFAIL);
    c->win  = w;
+   {
+      const struct ShimLayer *l = (const struct ShimLayer *)w->WLayer;
+      if(l && l->host && l->pscale > 1)
+      {
+         struct TextAttr ta;
+         int size = w->RPort->TxHeight ? w->RPort->TxHeight : SHIM_FONT_H;
+         ta.ta_Name  = (STRPTR)"monospace.font";
+         ta.ta_YSize = (UWORD)(size * l->pscale);
+         ta.ta_Style = 0;
+         ta.ta_Flags = 0;
+         if((c->font = OpenDiskFont(&ta)) != NULL)
+         {
+            c->was = w->RPort->Font;
+            SetFont(w->RPort, c->font);
+         }
+      }
+   }
    c->cw   = w->RPort->TxWidth  ? w->RPort->TxWidth  : SHIM_FONT_W;
    c->ch   = w->RPort->TxHeight ? w->RPort->TxHeight : SHIM_FONT_H;
    c->base = w->RPort->TxBaseline;
@@ -163,6 +188,15 @@ static void con_close(struct IORequest *io)
 {
    struct ShimConsole *c = CON(io);
    if(!c) return;
+   if(c->font)
+   {
+      if(c->win->RPort->Font == c->font)
+      {
+         if(c->was) SetFont(c->win->RPort, c->was);
+         else       c->win->RPort->Font = NULL;
+      }
+      CloseFont(c->font);
+   }
    free(c->text);
    free(c);
    io->io_Unit = NULL;

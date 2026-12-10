@@ -283,6 +283,7 @@ DoExtraPieLabels(int               dest,
    -----------------------------------------
    Creates a key for piecharts
    23.06.92 Original
+   10.12.26 Linux: scaling from points as on the Amiga (display.ppt)
 */
 DoPieKey(int               dest,
          struct FileHandle *fh)
@@ -314,8 +315,15 @@ DoPieKey(int               dest,
    if(graph.style == STYLE_PIE && graph.usekey == TRUE)
    {
       /* Set scaling */
+#ifdef __linux__
+      /* 10.12.26 graph.[XY]Scale are in the desktop's pixels,
+         display.ppt to the Amiga's: points are the size they were */
+      xscale = graph.XScale / display.ppt;
+      yscale = graph.YScale / display.ppt;
+#else
       xscale = graph.XScale;
       yscale = graph.YScale;
+#endif
       
       fontsize = data->key.PSSize;
       x        = data->key.x;       /* Start of key                        */

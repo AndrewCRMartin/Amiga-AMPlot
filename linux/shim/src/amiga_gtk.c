@@ -95,6 +95,9 @@ struct NWin {
    cairo_surface_t   *pic;
    int                iw, ih;           /* inner size, Amiga pixels     */
    int                sx, sy;           /* host pixels per Amiga pixel  */
+                                        /* (1 in a WA_HostPixels one)   */
+   int                ux, uy;           /* the same for Amiga windows:
+                                           menu pictures                */
    int                transparent;      /* pen 0 shows the theme        */
    int                gadgets_dirty;
    int                syncing;          /* setting widgets: no signals  */
@@ -250,8 +253,9 @@ static void install_css(void)
 }
 
 /* The scale: AMIGA_SCALE, else the program's choice, else as large as
- * the screen fits the desktop's work area (1 to 4) */
-static void choose_scale(struct ShimScreen *s)
+ * the screen (w x h desktop pixels at scale 1) fits the desktop's work
+ * area (1 to 4) */
+static void choose_scale_for(int w, int h)
 {
    GdkDisplay  *d;
    GdkMonitor  *m;
@@ -266,14 +270,30 @@ static void choose_scale(struct ShimScreen *s)
    {
       int kw, kh;
       gdk_monitor_get_workarea(m, &r);
-      kw = r.width / (s->screen.Width * s->xunit);
-      kh = r.height / (s->screen.Height * s->yunit);
+      kw = r.width / w;
+      kh = r.height / h;
       k = kw < kh ? kw : kh;
       if(k < 1) k = 1;
       if(k > 4) k = 4;
    }
    scale = env_int("AMIGA_SCALE", k, 1, 16);
    install_css();
+}
+
+static void choose_scale(struct ShimScreen *s)
+{
+   choose_scale_for(s->screen.Width * s->xunit, s->screen.Height * s->yunit);
+}
+
+/* HostScale(): the scale chosen for a high-resolution, interlaced Amiga
+ * screen (640 x 512, or 640 x 400 with AMIGA_DISPLAY=NTSC), which the
+ * screen a program opens with host-pixel windows on it then keeps */
+int shim_display_host_scale(void)
+{
+   const char *d = getenv("AMIGA_DISPLAY");
+   if(!shim_backend_init()) return(1);
+   choose_scale_for(640, d && !g_ascii_strcasecmp(d, "NTSC") ? 400 : 512);
+   return(scale);
 }
 
 static int fine_width(struct ShimScreen *s)
@@ -295,8 +315,18 @@ BOOL shim_display_open(struct ShimScreen *s)
    choose_scale(s);
    gs->sx = scale * s->xunit;
    gs->sy = scale * s->yunit;
+   /* A screen opened HostScale() times larger, for host-pixel windows,
+      has Amiga windows (requesters) only in an Amiga-sized part, which
+      is all the fine picture covers: the whole would be very large */
    if((fw = fine_width(s)) > 0)
-      shim_fine_attach(&s->screen.BitMap, gs->sx, gs->sy, fw);
+      shim_fine_attach_part(&s->screen.BitMap, gs->sx, gs->sy, fw,
+                            s->screen.Width >= 640 * scale ?
+                               s->screen.Width / scale : 0,
+                            s->screen.Height >= 400 * scale ?
+                               s->screen.Height / scale : 0);
+   /* antialiased text in host-pixel windows (shim_fine_rp()) */
+   if(gs->sx > 1 || gs->sy > 1)
+      shim_fine_attach(&s->screen.BitMap, 1, 1, 1);
    s->display = gs;
    shim_gfx_dirty = 1;
    return(TRUE);
@@ -396,8 +426,7 @@ static void compose(struct NWin *n)
          if(bm != last)
          {
             last = bm;
-            f = bm ? shim_fine_of(bm) : NULL;
-            if(f && (f->fx != sx || f->fy != sy)) f = NULL;
+            f = bm ? shim_fine_find(bm, sx, sy) : NULL;
          }
          if(!bm)
          {
@@ -748,10 +777,12 @@ static void place(struct NWin *n)
    gdk_window_get_frame_extents(rt, &frame);
    deco = cy - frame.y;
    if(deco < 0 || deco > 200) deco = 0;
+   /* each window's offset in its own pixels: an Amiga window's at the
+      scale it is shown at, a host-pixel one's as it is */
    x = ax + (w->LeftEdge + w->BorderLeft - rw->LeftEdge - rw->BorderLeft) *
-            root->sx - (cx - frame.x);
+            n->sx - (cx - frame.x);
    y = ay + (w->TopEdge + w->BorderTop - rw->TopEdge - rw->BorderTop) *
-            root->sy - deco;
+            n->sy - deco;
    if(w->MenuStrip) y -= 24;
    gtk_window_move(GTK_WINDOW(n->top), x, y);
 }
@@ -768,8 +799,10 @@ void shim_native_window_open(struct ShimWindow *sw)
    if(!(n = calloc(1, sizeof(*n)))) return;
    n->sw = sw;
    sw->native = n;
-   n->sx = gs->sx;
-   n->sy = gs->sy;
+   n->ux = gs->sx;
+   n->uy = gs->sy;
+   n->sx = sw->layer.host ? 1 : gs->sx;
+   n->sy = sw->layer.host ? 1 : gs->sy;
    n->iw = w->Width - w->BorderLeft - w->BorderRight;
    n->ih = w->Height - w->BorderTop - w->BorderBottom;
    if(n->iw < 1) n->iw = 1;
@@ -988,7 +1021,7 @@ static GtkWidget *menu_item(struct NWin *n, struct Menu *mu,
    }
    if(!label)
       img = image_widget(screen_of(n->sw), (struct Image *)x->ItemFill,
-                         n->sx, n->sy);
+                         n->ux, n->uy);
    if(x->Flags & CHECKIT)
    {
       mi = label ? gtk_check_menu_item_new_with_label(label)
@@ -1114,8 +1147,17 @@ static void on_click(GtkWidget *b, gpointer data)
 {
    struct NGad *ng = data;
    struct NWin *n = ng->nw;
-   (void)b;
    if(n->syncing) return;
+   /* A radio button: only the one turned on is clicked on the Amiga.
+      GTK also "clicks" the one it turns off, and the one already on if
+      it is clicked again; passed on, each would be pressed and released
+      (STSLib's are not toggle gadgets, so that unselects them), and
+      STSLib, which finds the group's new choice by the one still
+      selected (HandleMXGadget()), would find none (MXChoice() -1). */
+   if(ng->kind == SHIM_GK_RADIO &&
+      (!gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(b)) ||
+       (ng->g->Flags & SELECTED)))
+      return;
    shim_input_activate(n->sw);
    shim_gadget_click(&n->sw->window, ng->g, 0);
    n->gadgets_dirty = 1;
@@ -2043,7 +2085,7 @@ static BOOL dump_menu(const char *spec)
          w = gtk_label_new(label);
       else
          w = image_widget(screen_of(n->sw), (struct Image *)x->ItemFill,
-                          n->sx, n->sy);
+                          n->ux, n->uy);
       g_free(label);
       if(w) gtk_box_pack_start(GTK_BOX(row), w, FALSE, FALSE, 0);
       if((x->Flags & COMMSEQ) && x->Command)
@@ -2086,7 +2128,7 @@ static BOOL dump(const char *path)
    cairo_surface_t   *surf;
    cairo_t           *cr;
    struct NWin       *order[64], *n;
-   int  nw = 0, i, j, W, H, ok;
+   int  nw = 0, i, j, W, H, ok, dx[64], dy[64];
    size_t len = strlen(path);
 
    if(!s || !gs) return(FALSE);
@@ -2098,22 +2140,44 @@ static BOOL dump(const char *path)
       {
          n = order[j]; order[j] = order[j - 1]; order[j - 1] = n;
       }
+   if(!nw) return(FALSE);
    present_all();
    while(gtk_events_pending()) gtk_main_iteration_do(FALSE);
-   W = s->screen.Width * gs->sx;
-   H = s->screen.Height * gs->sy;
+   /* each window at its offset from the first in its own pixels, as
+      place() puts it (menu bar included), all moved to show them all */
+   {
+      struct Window *rw = &(root && screen_of(root->sw) == s ? root
+                                                              : order[0])
+                            ->sw->window;
+      int minx = 0, miny = 0, maxx = 0, maxy = 0;
+      for(i = 0; i < nw; i++)
+      {
+         struct Window *w = &order[i]->sw->window;
+         GtkAllocation a, mb;
+         int x = (w->LeftEdge + w->BorderLeft - rw->LeftEdge -
+                  rw->BorderLeft) * order[i]->sx;
+         int y = (w->TopEdge + w->BorderTop - rw->TopEdge -
+                  rw->BorderTop) * order[i]->sy;
+         gtk_widget_get_allocation(order[i]->box, &a);
+         gtk_widget_get_allocation(order[i]->menubar, &mb);
+         if(gtk_widget_get_visible(order[i]->menubar)) y -= mb.height;
+         dx[i] = x; dy[i] = y;
+         if(!i || x < minx) minx = x;
+         if(!i || y < miny) miny = y;
+         if(!i || x + a.width > maxx)  maxx = x + a.width;
+         if(!i || y + a.height > maxy) maxy = y + a.height;
+      }
+      for(i = 0; i < nw; i++) { dx[i] -= minx - 8; dy[i] -= miny - 8; }
+      W = maxx - minx + 16;
+      H = maxy - miny + 16;
+   }
    surf = cairo_image_surface_create(CAIRO_FORMAT_RGB24, W, H);
    cr = cairo_create(surf);
    cairo_set_source_rgb(cr, 0.3, 0.3, 0.3);
    cairo_paint(cr);
    for(i = 0; i < nw; i++)
    {
-      struct Window *w = &order[i]->sw->window;
-      GtkAllocation mb;
-      int x = (w->LeftEdge + w->BorderLeft) * gs->sx;
-      int y = (w->TopEdge + w->BorderTop) * gs->sy;
-      gtk_widget_get_allocation(order[i]->menubar, &mb);
-      if(gtk_widget_get_visible(order[i]->menubar)) y -= mb.height;
+      int x = dx[i], y = dy[i];
       cairo_save(cr);
       cairo_translate(cr, x, y);
       {

@@ -363,6 +363,7 @@ OpenLibraries(void)
    01.07.92 Added message window, new sizing and centering of display
    17.07.92 Added OffMenu() for DR2D if no iffparse.library
    22.07.92 Added setting of display.shanghai if public screen opened
+   10.12.26 Linux: sizes in the desktop's pixels (display.ppt)
 */
 OpenDisplay(void)
 {
@@ -388,11 +389,26 @@ OpenDisplay(void)
 
    /* Get WB display size to modify height */
    GetScreenSizes(&ScrHeight, &ScrWidth);
+#ifdef __linux__
+   /* 10.12.26 Everything is display.ppt times larger, in the desktop's
+      own pixels: the windows on the screen are drawn at its resolution,
+      rather than in Amiga pixels enlarged */
+   display.ppt = HostScale();
+   ScrHeight = (int)(ScrHeight * display.ppt + 0.5);
+   ScrWidth  = (int)(ScrWidth  * display.ppt + 0.5);
+   NewScreenStructure.Width  = (int)(640 * display.ppt + 0.5);
+   NewScreenStructure.Height = ScrHeight;
+
+   /* Set up our display structure to store this info */
+   display.WXSize    = (int)(640 * display.ppt + 0.5);
+   display.WYSize    = (int)(400 * display.ppt + 0.5);
+#else
    NewScreenStructure.Height = ScrHeight;
 
    /* Set up our display structure to store this info */
    display.WXSize    = 640;
    display.WYSize    = 400;
+#endif
    display.NColours  = 4;
    display.shanghai  = FALSE;
 
@@ -437,8 +453,14 @@ OpenDisplay(void)
 
    /* Calculate top position of message window */
    ConTop = display.WYSize;
+#ifdef __linux__
+   /* 10.12.26 in desktop pixels */
+   if(ConTop + (int)(100 * display.ppt) > ScrHeight)
+      ConTop = ScrHeight-(int)(100 * display.ppt);
+#else
    if(ConTop + 100 > ScrHeight)
       ConTop = ScrHeight-100;
+#endif
 
    /* Build and open main window */
 #ifdef DEMO_VERSION
@@ -454,8 +476,14 @@ OpenDisplay(void)
    /* Stop us from dragging the window */
    nw->Flags &= ~WFLG_DRAGBAR;
 
+#ifdef __linux__
+   /* 10.12.26 drawn in the desktop's pixels */
+   if((MainWind = OpenWindowTags(nw, WA_HostPixels, TRUE, TAG_DONE)) == NULL)
+      Die("Unable to open window");
+#else
    if((MainWind = OpenWindow(nw)) == NULL)
       Die("Unable to open window");
+#endif
 
    /* Create message window */
 #ifdef DEMO_VERSION
@@ -463,9 +491,16 @@ OpenDisplay(void)
                           0,ConTop,display.WXSize,100))
       RemoveMessageWindow();
 #else
+#ifdef __linux__
+   /* 10.12.26 in desktop pixels */
+   if(CreateMessageWindow(MyScreen,"AMPlot2: Messages","AMPlot.con",
+                          0,ConTop,display.WXSize,(int)(100 * display.ppt)))
+      RemoveMessageWindow();
+#else
    if(CreateMessageWindow(MyScreen,"AMPlot2: Messages","AMPlot.con",
                           0,ConTop,display.WXSize,100))
       RemoveMessageWindow();
+#endif
 #endif
       
    /* Set up other stuff for main window */
@@ -670,6 +705,7 @@ HandleEvent(APTR object)
             rexx.(various)
    13.08.92 Now switches off pie setup as well as pie
    15.09.92 Added output.fixbounds
+   10.12.26 Linux: plot size in the desktop's pixels (display.ppt)
 */
 SetDefaults(int NoTooltypes)
 {
@@ -859,8 +895,14 @@ SetDefaults(int NoTooltypes)
    fitting.rexx_write      = FALSE;
    fitting.rexxmacro[0]    = '\0';
    
+#ifdef __linux__
+   /* 10.12.26 in desktop pixels */
+   display.width           = (int)(WIDTH  * display.ppt + 0.5);
+   display.height          = (int)(HEIGHT * display.ppt + 0.5);
+#else
    display.width           = WIDTH;
    display.height          = HEIGHT;
+#endif
    display.xoff            = (display.WXSize - display.width)  / 2;
    display.yoff            = (display.WYSize - display.height) / 2;
 
