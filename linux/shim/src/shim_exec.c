@@ -19,7 +19,8 @@
  * Ports       PutMsg/GetMsg/ReplyMsg/WaitPort with PA_SIGNAL semantics.
  * Devices     OpenDevice/DoIO/SendIO/CheckIO/WaitIO/AbortIO as on the
  *             Amiga, for the devices the shim has (timer.device:
- *             shim_timer.c); others fail to open with IOERR_OPENFAIL.
+ *             shim_timer.c; console.device, output only:
+ *             shim_console.c); others fail to open with IOERR_OPENFAIL.
  *
  * Forbid()/Permit() take a separate recursive mutex. Unlike the Amiga,
  * Wait() inside Forbid() does not break the Forbid. */
@@ -514,7 +515,9 @@ void DeletePort(struct MsgPort *port)
 /* ================================================================ */
 /* Devices                                                           */
 /* ================================================================ */
-static const struct ShimDeviceOps *const devices[] = { &shim_timer_device };
+static const struct ShimDeviceOps *const devices[] = {
+   &shim_timer_device, &shim_console_device
+};
 #define NDEVICES (sizeof(devices) / sizeof(devices[0]))
 static struct Device device_base[NDEVICES];
 
@@ -704,6 +707,11 @@ static const struct KnownLibrary {
    /* ARexx: opens, so a program keeps its ARexx menus, but every macro
     * launch is refused with a requester (shim_rexx.c). */
    { "rexxsyslib.library", sizeof(struct RxsLib),       NULL          },
+   /* shim_icon.c (tool types: no icons), shim_fonts.c (every font is the
+    * built-in one), shim_iffparse.c (writing IFF files) */
+   { "icon.library",      sizeof(struct Library),       NULL          },
+   { "diskfont.library",  sizeof(struct Library),       NULL          },
+   { "iffparse.library",  sizeof(struct Library),       NULL          },
 };
 #define NKNOWN (sizeof(known) / sizeof(known[0]))
 

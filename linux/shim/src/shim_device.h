@@ -21,4 +21,5 @@ struct ShimDeviceOps {
 void shim_io_done(struct IORequest *io);
 
 extern const struct ShimDeviceOps shim_timer_device;  /* shim_timer.c */
+extern const struct ShimDeviceOps shim_console_device; /* shim_console.c */
 #endif

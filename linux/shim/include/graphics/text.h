@@ -2,6 +2,7 @@
 #ifndef GRAPHICS_TEXT_H
 #define GRAPHICS_TEXT_H
 #include <exec/types.h>
+#include <exec/ports.h>
 
 #define FS_NORMAL       0
 #define FSF_UNDERLINED  (1<<0)
@@ -23,5 +24,24 @@ struct TextAttr {
    UBYTE  ta_Flags;
 };
 
-struct TextFont;        /* opaque: never dereferenced by MoG */
+/* As in the NDK. The shim draws every font with its one built-in 8x8
+ * font (shim_fonts.c), so tf_YSize/tf_XSize/tf_Baseline describe that,
+ * whatever size was asked for; ln_Name keeps the name asked for. */
+struct TextFont {
+   struct Message tf_Message;
+   UWORD  tf_YSize;
+   UBYTE  tf_Style;
+   UBYTE  tf_Flags;
+   UWORD  tf_XSize;
+   UWORD  tf_Baseline;
+   UWORD  tf_BoldSmear;
+   UWORD  tf_Accessors;
+   UBYTE  tf_LoChar;
+   UBYTE  tf_HiChar;
+   APTR   tf_CharData;
+   UWORD  tf_Modulo;
+   APTR   tf_CharLoc;
+   APTR   tf_CharSpace;
+   APTR   tf_CharKern;
+};
 #endif /* GRAPHICS_TEXT_H */

@@ -27,4 +27,6 @@ struct MinNode {
 #define NT_FREEMSG    6
 #define NT_REPLYMSG   7
 #define NT_LIBRARY    9
+#define NT_PROCESS    13
+#define NT_FONT       11
 #endif /* EXEC_NODES_H */

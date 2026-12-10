@@ -71,6 +71,8 @@ struct Screen {
 /* SetPubScreenModes() modes (V36). current/handlers.c:201 sets SHANGHAI:
  * Workbench windows open on the default public screen. */
 #define SHANGHAI       0x0001
+/* Longest public screen name, without the NUL (V36) */
+#define MAXPUBSCREENNAME 139
 #define POPPUBSCREEN   0x0002
 
 /* OpenScreenTags() / OpenScreenTagList() tags (V36) */

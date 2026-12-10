@@ -244,6 +244,21 @@ static struct ShimScreen *find_pub(const char *name)
    return(NULL);
 }
 
+/* The default public screen (SetDefaultPubScreen(); NULL: Workbench)
+ * and the public screen modes (SetPubScreenModes()). */
+static char  default_pubname[MAXPUBSCREENNAME + 1] = "";
+static UWORD pubscreen_modes = 0;
+
+static struct ShimScreen *shim_workbench(void);
+
+/* The default public screen if it is open, else Workbench */
+static struct ShimScreen *default_pub(void)
+{
+   struct ShimScreen *s = default_pubname[0] ? find_pub(default_pubname)
+                                             : NULL;
+   return(s ? s : shim_workbench());
+}
+
 static struct Screen *open_screen(struct NewScreen *ns, struct TagItem *tags)
 {
    struct ShimScreen *s;
@@ -471,7 +486,9 @@ UWORD PubScreenStatus(struct Screen *screen, ULONG statusFlags)
 struct Screen *LockPubScreen(CONST_STRPTR name)
 {
    struct ShimScreen *s;
-   if(!name || !strcasecmp((const char *)name, "Workbench"))
+   if(!name)
+      s = default_pub();
+   else if(!strcasecmp((const char *)name, "Workbench"))
       s = shim_workbench();
    else
       s = find_pub((const char *)name);
@@ -481,6 +498,38 @@ struct Screen *LockPubScreen(CONST_STRPTR name)
 void UnlockPubScreen(CONST_STRPTR name, struct Screen *screen)
 {
    (void)name; (void)screen;
+}
+
+/* nameBuffer gets the default public screen's name ("Workbench" unless
+ * set); it must hold MAXPUBSCREENNAME + 1 bytes. */
+void GetDefaultPubScreen(STRPTR nameBuffer)
+{
+   if(!nameBuffer) return;
+   strcpy((char *)nameBuffer, default_pubname[0] && find_pub(default_pubname)
+                              ? default_pubname : "Workbench");
+}
+
+/* NULL makes Workbench the default. The screen need not be open yet:
+ * until it is, Workbench is used. */
+void SetDefaultPubScreen(STRPTR name)
+{
+   if(!name || !strcasecmp((const char *)name, "Workbench"))
+      default_pubname[0] = '\0';
+   else
+   {
+      strncpy(default_pubname, (const char *)name, MAXPUBSCREENNAME);
+      default_pubname[MAXPUBSCREENNAME] = '\0';
+   }
+}
+
+/* SHANGHAI is honoured by OpenWindow(); POPPUBSCREEN is accepted and
+ * ignored. Returns the old modes. Note that programs run with system()
+ * are Linux programs and do not open windows on shim screens. */
+UWORD SetPubScreenModes(ULONG modes)
+{
+   UWORD old = pubscreen_modes;
+   pubscreen_modes = (UWORD)modes;
+   return(old);
 }
 
 BOOL GetScreenData(APTR buffer, ULONG size, ULONG type,
@@ -709,8 +758,11 @@ struct Window *OpenWindow(struct NewWindow *nw)
    {
    case CUSTOMSCREEN: s = screen_of(nw->Screen); break;
    case PUBLICSCREEN: s = nw->Screen ? screen_of(nw->Screen)
-                                     : shim_workbench(); break;
-   default:           s = shim_workbench(); break;
+                                     : default_pub(); break;
+   /* SHANGHAI: Workbench windows open on the default public screen */
+   default:           s = (pubscreen_modes & SHANGHAI) ? default_pub()
+                                                       : shim_workbench();
+                      break;
    }
    if(!s) return(NULL);
    if(!(sw = calloc(1, sizeof(*sw)))) return(NULL);
@@ -1085,6 +1137,78 @@ static void move_window(struct ShimWindow *sw, int nx, int ny)
    window_mouse(sw);
 }
 
+/* Give a window a new stacking position, carrying its contents, as
+ * move_window() does for a new place: take its picture, remove its
+ * cover (which puts back what is under it), add a cover at the new
+ * depth (which saves what is under it there) and draw the picture back
+ * as seen from that depth, so windows in front still hide it. Not for
+ * backdrop windows, nor while a requester is up (it lives just in front
+ * of its window: shim_intuition.c Request()). */
+static void restack_window(struct ShimWindow *sw, int nz)
+{
+   struct Window     *w = &sw->window;
+   struct ShimScreen *s = screen_of(w->WScreen);
+   struct BitMap      tmp;
+   int i, j, x = w->LeftEdge, y = w->TopEdge, z = sw->layer.z;
+
+   if(!s || !sw->cover || w->FirstRequest || nz == z) return;
+   if(!shim_bm_alloc(&tmp, s->screen.BitMap.Depth, w->Width, w->Height))
+      return;
+   for(j = 0; j < w->Height; j++)
+      for(i = 0; i < w->Width; i++)
+         shim_bm_put(&tmp, i, j, shim_screen_get(s, z, x + i, y + j), 0xFF);
+   shim_cover_remove(s, sw->cover);
+   sw->layer.z = nz;
+   sw->cover = shim_cover_add(s, x, y, w->Width, w->Height, nz);
+   for(j = 0; j < w->Height; j++)
+      for(i = 0; i < w->Width; i++)
+         shim_screen_put(s, nz, x + i, y + j, shim_bm_get(&tmp, i, j));
+   shim_bm_free(&tmp);
+   window_mouse(sw);
+   shim_gfx_dirty = 1;
+}
+
+void WindowToFront(struct Window *window)
+{
+   struct ShimWindow *sw = window ? shim_window_of(window) : NULL;
+   struct ShimScreen *s;
+   struct ShimWindow *o;
+
+   if(!sw || !sw->cover) return;
+   s = screen_of(window->WScreen);
+   /* Already in front of every other window? */
+   for(o = shim_windows; o; o = o->next)
+      if(o != sw && o->cover && screen_of(o->window.WScreen) == s &&
+         o->layer.z > sw->layer.z) break;
+   if(!o) return;
+   restack_window(sw, s->next_z);
+   s->next_z += SHIM_Z_STEP;
+}
+
+/* Behind every other window (backdrop windows excepted). Positions go
+ * down from SHIM_Z_WINDOW, SHIM_Z_STEP at a time; should they ever
+ * reach the backdrop windows' range, the window stays where it is. */
+void WindowToBack(struct Window *window)
+{
+   struct ShimWindow *sw = window ? shim_window_of(window) : NULL;
+   struct ShimScreen *s;
+   struct ShimWindow *o;
+   int lowest = 0, found = 0;
+
+   if(!sw || !sw->cover) return;
+   s = screen_of(window->WScreen);
+   for(o = shim_windows; o; o = o->next)
+      if(o != sw && o->cover && screen_of(o->window.WScreen) == s &&
+         (!found || o->layer.z < lowest))
+      {
+         lowest = o->layer.z;
+         found  = 1;
+      }
+   if(!found || lowest > sw->layer.z) return;   /* already at the back */
+   if(lowest - SHIM_Z_STEP <= s->next_backdrop_z) return;
+   restack_window(sw, lowest - SHIM_Z_STEP);
+}
+
 /* ================================================================ */
 /* Requesters                                                        */
 /* ================================================================ */
@@ -1094,6 +1218,11 @@ struct ShimReq *shim_req_of(struct Requester *req)
    for(r = requests; r; r = r->next)
       if(r->req == req) return(r);
    return(NULL);
+}
+
+void InitRequester(struct Requester *requester)
+{
+   if(requester) memset(requester, 0, sizeof(*requester));
 }
 
 BOOL Request(struct Requester *req, struct Window *w)

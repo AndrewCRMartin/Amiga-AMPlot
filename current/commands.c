@@ -68,6 +68,7 @@
    13.07.92 Added OffPieMenus() for appropriate styles.
    24.07.92 COLUMNS now OnMenu()'s the Pie menu if just one column.
    13.08.92 Now also OnMenu()'s Pie setup.
+   10.12.26 numparam[] is double, as parse() V1.5 (mylib:parse.c) fills it
 */
 process_command(char    *buffer,          /* Command line buffer           */
                 DATASET *current_data,    /* Pointer to current dataset    */
@@ -83,7 +84,7 @@ process_command(char    *buffer,          /* Command line buffer           */
 
    /* Variables for the command parser */
    int   key;                    /* Return value from parse()              */
-   float numparam[MAXNUMPARAM];  /* Array for returned numbers             */
+   double numparam[MAXNUMPARAM]; /* Array for returned numbers             */
 
    *newdata = FALSE;
    

@@ -43,11 +43,11 @@ static void not_available(const char *what, const char *name)
    snprintf(namebuf, sizeof(namebuf), "%s", name ? name : "");
    memset(line, 0, sizeof(line));
    memset(&ok, 0, sizeof(ok));
-   line[0].IText = (UBYTE *)"ARexx is not available on this system,";
-   line[1].IText = (UBYTE *)what;
+   line[0].IText = (STRPTR)"ARexx is not available on this system,";
+   line[1].IText = (STRPTR)what;
    if(namebuf[0])
    {
-      line[2].IText = (UBYTE *)namebuf;
+      line[2].IText = (STRPTR)namebuf;
       n = 3;
    }
    for(i = 0; i < n; i++)
@@ -61,7 +61,7 @@ static void not_available(const char *what, const char *name)
    }
    ok = line[0];
    ok.TopEdge  = AUTOTOPEDGE;
-   ok.IText    = (UBYTE *)"OK";
+   ok.IText    = (STRPTR)"OK";
    ok.NextText = NULL;
 
    /* No window: the requester opens on the front screen. */
