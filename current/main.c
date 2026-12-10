@@ -104,6 +104,72 @@ main(int  argc,
    return(0);
 }
 
+#ifdef __linux__
+/***************************************************************************/
+/*>static int NewWindowSize(void)
+   ------------------------------
+   Linux only: the main window has been resized. The plot keeps its share
+   of the window, the scaling is worked out again from the bounds (as
+   SetScaling() does) and the graph is drawn again to fit. The message
+   window is moved to stay below it.
+   10.12.26 Original
+*/
+static int NewWindowSize(void)
+{
+   double XSize, YSize;
+
+   /* Already done for this size (resizing sends several messages)   */
+   if(MainWind->Width  == display.WXSize &&
+      MainWind->Height == display.WYSize)
+      return(0);
+
+   display.WXSize = MainWind->Width;
+   display.WYSize = MainWind->Height;
+   display.width  = (int)(WIDTH  * (double)display.WXSize / 640.0 + 0.5);
+   display.height = (int)(HEIGHT * (double)display.WYSize / 400.0 + 0.5);
+   display.xoff   = (display.WXSize - display.width)  / 2;
+   display.yoff   = (display.WYSize - display.height) / 2;
+
+   if(graph.maxdata || rexx.empty)
+   {
+      if(graph.logx)
+         XSize = log10(graph.xmax)-log10(graph.xmin);
+      else
+         XSize = graph.xmax-graph.xmin;
+      if(graph.logy)
+         YSize = log10(graph.ymax)-log10(graph.ymin);
+      else
+         YSize = graph.ymax-graph.ymin;
+
+      graph.XScale  = display.width/XSize;
+      graph.XPScale = 1.0/XSize;
+      graph.YScale  = display.height/YSize;
+      graph.YPScale = 1.0/YSize;
+
+      if(graph.style == STYLE_PIE)  /* Same scaling in both directions */
+      {
+         if(graph.XScale < graph.YScale)
+         {
+            graph.YScale   = graph.XScale;
+            graph.YPScale  = graph.XPScale;
+         }
+         else
+         {
+            graph.XScale   = graph.YScale;
+            graph.XPScale  = graph.YPScale;
+         }
+      }
+   }
+
+   MoveMessageWindow(MainWind->LeftEdge,
+                     MainWind->TopEdge + MainWind->Height);
+
+   ClearWindow(MainWind);
+   RefreshScreen();
+   return(0);
+}
+#endif
+
 /***************************************************************************/
 /*>IDCMPLoop(void)
    ---------------
@@ -115,6 +181,7 @@ main(int  argc,
    02.07.92 Corrected replot destination (not always screen!). Clear
             rexx.fromrexx when a menu event occurs.
    09.07.92 Added check of rexx.autoreplot and rexx.forcereplot flags
+   10.12.26 Linux: IDCMP_NEWSIZE, the window was resized
 */
 IDCMPLoop(void)
 {
@@ -188,6 +255,11 @@ IDCMPLoop(void)
             case IDCMP_MOUSEBUTTONS:
                /* We're not interested in these at this point. */
                break;
+#ifdef __linux__
+            case IDCMP_NEWSIZE:              /* 10.12.26                */
+               NewWindowSize();
+               break;
+#endif
             default:
 #ifdef DEBUG
                printf("Unhandled IDCMP message\n");
@@ -363,7 +435,8 @@ OpenLibraries(void)
    01.07.92 Added message window, new sizing and centering of display
    17.07.92 Added OffMenu() for DR2D if no iffparse.library
    22.07.92 Added setting of display.shanghai if public screen opened
-   10.12.26 Linux: sizes in the desktop's pixels (display.ppt)
+   10.12.26 Linux: sizes in the desktop's pixels (display.ppt). Main
+            window can be resized; smaller message window
 */
 OpenDisplay(void)
 {
@@ -371,6 +444,11 @@ OpenDisplay(void)
    int                     ScrHeight,
                            ScrWidth,
                            ConTop;
+#ifdef __linux__
+   int                     MsgHeight;
+   LONG                    HostWidth,
+                           HostHeight;
+#endif
 
    /************* Screen *************/
    struct NewScreen NewScreenStructure = {
@@ -398,6 +476,17 @@ OpenDisplay(void)
    ScrWidth  = (int)(ScrWidth  * display.ppt + 0.5);
    NewScreenStructure.Width  = (int)(640 * display.ppt + 0.5);
    NewScreenStructure.Height = ScrHeight;
+   /* As large as the desktop's room for windows, so the main window can
+      be made that large */
+   HostDisplaySize(&HostWidth, &HostHeight);
+   if(HostWidth  > NewScreenStructure.Width)
+      NewScreenStructure.Width  = HostWidth;
+   if(HostHeight > NewScreenStructure.Height)
+      NewScreenStructure.Height = HostHeight;
+
+   /* The message window: four lines of text, with its title bar and
+      bottom border */
+   MsgHeight = (int)(4 * 8 * display.ppt + 0.5) + 14;
 
    /* Set up our display structure to store this info */
    display.WXSize    = (int)(640 * display.ppt + 0.5);
@@ -454,9 +543,9 @@ OpenDisplay(void)
    /* Calculate top position of message window */
    ConTop = display.WYSize;
 #ifdef __linux__
-   /* 10.12.26 in desktop pixels */
-   if(ConTop + (int)(100 * display.ppt) > ScrHeight)
-      ConTop = ScrHeight-(int)(100 * display.ppt);
+   /* 10.12.26 in desktop pixels; a smaller message window */
+   if(ConTop + MsgHeight > ScrHeight)
+      ConTop = ScrHeight-MsgHeight;
 #else
    if(ConTop + 100 > ScrHeight)
       ConTop = ScrHeight-100;
@@ -475,6 +564,15 @@ OpenDisplay(void)
    nw->IDCMPFlags |= IDCMP_MOUSEBUTTONS;
    /* Stop us from dragging the window */
    nw->Flags &= ~WFLG_DRAGBAR;
+#ifdef __linux__
+   /* 10.12.26 It can be resized: the graph is drawn again to fit
+      (IDCMPLoop(), NewWindowSize())
+   */
+   nw->Flags      |= WFLG_SIZEGADGET;
+   nw->IDCMPFlags |= IDCMP_NEWSIZE;
+   nw->MinWidth    = (int)(320 * display.ppt + 0.5);
+   nw->MinHeight   = (int)(200 * display.ppt + 0.5);
+#endif
 
 #ifdef __linux__
    /* 10.12.26 drawn in the desktop's pixels */
@@ -492,9 +590,9 @@ OpenDisplay(void)
       RemoveMessageWindow();
 #else
 #ifdef __linux__
-   /* 10.12.26 in desktop pixels */
+   /* 10.12.26 in desktop pixels; smaller */
    if(CreateMessageWindow(MyScreen,"AMPlot2: Messages","AMPlot.con",
-                          0,ConTop,display.WXSize,(int)(100 * display.ppt)))
+                          0,ConTop,display.WXSize,MsgHeight))
       RemoveMessageWindow();
 #else
    if(CreateMessageWindow(MyScreen,"AMPlot2: Messages","AMPlot.con",

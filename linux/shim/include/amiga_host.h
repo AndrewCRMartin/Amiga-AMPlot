@@ -16,6 +16,17 @@
  *                    The screen must be big enough for it (open the
  *                    screen HostScale() times larger). Ignored where
  *                    HostScale() is 1.
+ *   HostDisplaySize(&w, &h)
+ *                    the desktop's room for windows (its work area), in
+ *                    its own pixels; 0 x 0 where windows are not opened
+ *                    on the desktop (the SDL backend shows one screen
+ *                    the Amiga way). A screen this size lets host-pixel
+ *                    windows be made as large as the desktop.
+ *   WA_SizeGadget    (and WFLG_SIZEGADGET) on a window on the desktop:
+ *                    the user can resize it, within its MinWidth etc.
+ *                    and the screen; the program gets IDCMP_NEWSIZE.
+ *                    SizeWindow(), ChangeWindowBox() and WindowLimits()
+ *                    work as on the Amiga.
  *   TextUp(rp, s, n) Text(), but turned a quarter turn anticlockwise so
  *                    it reads up the window: the baseline runs up from
  *                    the pen position (cp_x, cp_y), the tops of the
@@ -30,6 +41,7 @@
 #include <graphics/rastport.h>
 
 double HostScale(void);
+void   HostDisplaySize(LONG *width, LONG *height);
 LONG   TextUp(struct RastPort *rp, CONST_STRPTR string, ULONG count);
 
 #endif

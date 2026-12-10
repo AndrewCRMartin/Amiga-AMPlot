@@ -153,6 +153,25 @@ RemoveMessageWindow(void)
    return(0);
 }
 
+#ifdef __linux__
+/***************************************************************************/
+/*>MoveMessageWindow(int left, int top)
+   ------------------------------------
+   Linux only: moves the message window (its size stays the same), so it
+   can stay below the main window when that is resized.
+
+   10.12.26 Original
+*/
+MoveMessageWindow(int left,
+                  int top)
+{
+   if(ConWind)
+      ChangeWindowBox(ConWind, left, top, ConWind->Width, ConWind->Height);
+
+   return(0);
+}
+#endif
+
 /***************************************************************************/
 /*>WriteMessage(char *text)
    ------------------------

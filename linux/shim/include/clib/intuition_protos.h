@@ -103,6 +103,12 @@ UWORD SetPubScreenModes(ULONG modes);
 /* Window depth (current/messages.c, routines/messages.c) */
 void  WindowToFront(struct Window *window);
 void  WindowToBack(struct Window *window);
+/* Window size (current/main.c, Linux) */
+void  SizeWindow(struct Window *window, LONG dx, LONG dy);
+void  ChangeWindowBox(struct Window *window, LONG left, LONG top,
+                      LONG width, LONG height);
+BOOL  WindowLimits(struct Window *window, LONG widthMin, LONG heightMin,
+                   ULONG widthMax, ULONG heightMax);
 /* Requesters (STSLib/Windows.c) */
 void  InitRequester(struct Requester *requester);
 #endif

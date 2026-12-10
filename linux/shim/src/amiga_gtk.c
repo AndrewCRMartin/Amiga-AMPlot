@@ -45,7 +45,10 @@
  *                       "dumpdialog <file.png>" writes the open message
  *                       box or file chooser;
  *                       "dumpmenu <Menu>[/<Item>] <file.png>" writes
- *                       what a menu's items show; "dump" writes all
+ *                       what a menu's items show; "size <w> <h>"
+ *                       resizes the first window (as the user would)
+ *                       to a picture area of w x h host pixels;
+ *                       "dump" writes all
  *                       the windows at their places on the screen, at
  *                       the picture scale, as PNG if the name ends in
  *                       .png, else PPM. */
@@ -99,6 +102,10 @@ struct NWin {
    int                ux, uy;           /* the same for Amiga windows:
                                            menu pictures                */
    int                transparent;      /* pen 0 shows the theme        */
+   int                resizable;        /* WINDOWSIZING: the user may   */
+   int                shown;            /* the area's size was set      */
+   int                want_w, want_h;   /* the area's size, host px     */
+   guint              size_idle;        /* applying want_w x want_h     */
    int                gadgets_dirty;
    int                syncing;          /* setting widgets: no signals  */
    struct NGad       *gads;
@@ -296,6 +303,24 @@ int shim_display_host_scale(void)
    return(scale);
 }
 
+/* HostDisplaySize(): the monitor's work area */
+void shim_display_host_size(int *w, int *h)
+{
+   GdkDisplay  *d;
+   GdkMonitor  *m;
+   GdkRectangle r;
+   *w = *h = 0;
+   if(!shim_backend_init()) return;
+   if((d = gdk_display_get_default()) != NULL &&
+      ((m = gdk_display_get_primary_monitor(d)) != NULL ||
+       (m = gdk_display_get_monitor(d, 0)) != NULL))
+   {
+      gdk_monitor_get_workarea(m, &r);
+      *w = r.width;
+      *h = r.height;
+   }
+}
+
 static int fine_width(struct ShimScreen *s)
 {
    int k = scale * (s->xunit < s->yunit ? s->xunit : s->yunit);
@@ -485,9 +510,116 @@ static gboolean on_draw(GtkWidget *wd, cairo_t *cr, gpointer data)
    struct NWin *n = data;
    (void)wd;
    if(!n->pic) return(FALSE);
+   if(n->resizable)
+   {
+      /* beyond the picture (the window is larger than the screen lets
+         the Amiga window be): pen 0 */
+      struct ShimScreen *s = screen_of(n->sw);
+      guint32 c = shim_cm_rgb24(&s->colormap, 0);
+      cairo_set_source_rgb(cr, ((c >> 16) & 0xFF) / 255.0,
+                           ((c >> 8) & 0xFF) / 255.0, (c & 0xFF) / 255.0);
+      cairo_paint(cr);
+   }
    cairo_set_source_surface(cr, n->pic, 0, 0);
    cairo_paint(cr);
    return(FALSE);
+}
+
+/* A resizable window's area has a new size: the Amiga window takes it
+ * (when GTK is done laying out) */
+static gboolean apply_size(gpointer data)
+{
+   struct NWin   *n = data;
+   struct Window *w = &n->sw->window;
+   n->size_idle = 0;
+   shim_input_size(n->sw,
+                   n->want_w / n->sx + w->BorderLeft + w->BorderRight,
+                   n->want_h / n->sy + w->BorderTop + w->BorderBottom);
+   return(G_SOURCE_REMOVE);
+}
+
+static gboolean let_shrink(gpointer data);
+
+static void on_area_size(GtkWidget *wd, GdkRectangle *a, gpointer data)
+{
+   struct NWin *n = data;
+   (void)wd;
+   if(!n->shown)
+   {
+      /* at its full size (a menu bar added after it opened may make the
+         window grow first): from now on it may be made smaller */
+      if(a->width >= n->iw * n->sx && a->height >= n->ih * n->sy &&
+         !n->size_idle)
+         n->size_idle = g_idle_add(let_shrink, n);
+      return;
+   }
+   n->want_w = a->width;
+   n->want_h = a->height;
+   if((a->width / n->sx != n->iw || a->height / n->sy != n->ih) &&
+      !n->size_idle)
+      n->size_idle = g_idle_add(apply_size, n);
+}
+
+/* First shown at its full size; then the area may be made smaller */
+static gboolean let_shrink(gpointer data)
+{
+   struct NWin   *n = data;
+   struct Window *w = &n->sw->window;
+   GtkWidget     *wd = n->area;
+   int mw, mh;
+   n->size_idle = 0;
+   mw = (w->MinWidth  ? w->MinWidth  : w->Width) - w->BorderLeft -
+        w->BorderRight;
+   mh = (w->MinHeight ? w->MinHeight : w->Height) - w->BorderTop -
+        w->BorderBottom;
+   if(mw < 1) mw = 1;
+   if(mh < 1) mh = 1;
+   if(mw > n->iw) mw = n->iw;
+   if(mh > n->ih) mh = n->ih;
+   n->want_w = gtk_widget_get_allocated_width(wd);
+   n->want_h = gtk_widget_get_allocated_height(wd);
+   gtk_widget_set_size_request(wd, mw * n->sx, mh * n->sy);
+   n->shown = 1;
+   return(G_SOURCE_REMOVE);
+}
+
+static void place(struct NWin *n);
+
+/* The Amiga window has a new size or place: a picture to match, and
+ * the host window made to fit when the program changed it (the first
+ * window stays where the desktop has it; the others keep their places
+ * relative to it) */
+void shim_native_window_size(struct ShimWindow *sw)
+{
+   struct NWin   *n = sw ? sw->native : NULL;
+   struct Window *w = sw ? &sw->window : NULL;
+   int iw, ih;
+   if(!n) return;
+   iw = w->Width - w->BorderLeft - w->BorderRight;
+   ih = w->Height - w->BorderTop - w->BorderBottom;
+   if(iw < 1) iw = 1;
+   if(ih < 1) ih = 1;
+   if(iw != n->iw || ih != n->ih)
+   {
+      cairo_surface_destroy(n->pic);
+      n->iw  = iw;
+      n->ih  = ih;
+      n->pic = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, iw * n->sx,
+                                          ih * n->sy);
+   }
+   if(!n->resizable)
+      gtk_widget_set_size_request(n->area, iw * n->sx, ih * n->sy);
+   else if(n->shown && (n->want_w / n->sx != iw || n->want_h / n->sy != ih))
+   {
+      /* not the user's size (the program's, or a limit) */
+      int tw, th;
+      gtk_window_get_size(GTK_WINDOW(n->top), &tw, &th);
+      gtk_window_resize(GTK_WINDOW(n->top), tw + iw * n->sx - n->want_w,
+                        th + ih * n->sy - n->want_h);
+   }
+   if(n != root) place(n);
+   n->gadgets_dirty = 1;
+   compose(n);
 }
 
 /* ================================================================ */
@@ -818,7 +950,8 @@ void shim_native_window_open(struct ShimWindow *sw)
                            : g_get_prgname());
    gtk_window_set_title(GTK_WINDOW(n->top), title ? title : "");
    g_free(title);
-   gtk_window_set_resizable(GTK_WINDOW(n->top), FALSE);
+   n->resizable = (w->Flags & WINDOWSIZING) != 0;
+   gtk_window_set_resizable(GTK_WINDOW(n->top), n->resizable);
    gtk_window_set_deletable(GTK_WINDOW(n->top),
                             (w->Flags & WINDOWCLOSE) != 0);
    if(root && screen_of(root->sw) == s)
@@ -835,14 +968,27 @@ void shim_native_window_open(struct ShimWindow *sw)
    gtk_widget_set_no_show_all(n->menubar, TRUE);
    gtk_box_pack_start(GTK_BOX(n->box), n->menubar, FALSE, FALSE, 0);
    n->fixed = gtk_fixed_new();
-   gtk_box_pack_start(GTK_BOX(n->box), n->fixed, FALSE, FALSE, 0);
    n->area = gtk_drawing_area_new();
+   if(n->resizable)
+   {
+      /* the picture fills the window, the gadgets over it */
+      GtkWidget *ov = gtk_overlay_new();
+      gtk_box_pack_start(GTK_BOX(n->box), ov, TRUE, TRUE, 0);
+      gtk_container_add(GTK_CONTAINER(ov), n->area);
+      gtk_overlay_add_overlay(GTK_OVERLAY(ov), n->fixed);
+      gtk_overlay_set_overlay_pass_through(GTK_OVERLAY(ov), n->fixed, TRUE);
+      gtk_widget_set_halign(n->fixed, GTK_ALIGN_START);
+      gtk_widget_set_valign(n->fixed, GTK_ALIGN_START);
+      g_signal_connect(n->area, "size-allocate", G_CALLBACK(on_area_size), n);
+   }
+   else
+      gtk_box_pack_start(GTK_BOX(n->box), n->fixed, FALSE, FALSE, 0);
    gtk_widget_set_size_request(n->area, n->iw * n->sx, n->ih * n->sy);
    gtk_widget_set_can_focus(n->area, TRUE);
    gtk_widget_add_events(n->area, GDK_BUTTON_PRESS_MASK |
                          GDK_BUTTON_RELEASE_MASK | GDK_POINTER_MOTION_MASK |
                          GDK_SCROLL_MASK | GDK_SMOOTH_SCROLL_MASK);
-   gtk_fixed_put(GTK_FIXED(n->fixed), n->area, 0, 0);
+   if(!n->resizable) gtk_fixed_put(GTK_FIXED(n->fixed), n->area, 0, 0);
    g_signal_connect(n->area, "draw", G_CALLBACK(on_draw), n);
    g_signal_connect(n->area, "button-press-event", G_CALLBACK(on_button), n);
    g_signal_connect(n->area, "button-release-event", G_CALLBACK(on_button), n);
@@ -895,6 +1041,7 @@ void shim_native_window_close(struct ShimWindow *sw)
                                                 : GTK_WINDOW(root->top));
    }
    n->syncing = 1;
+   if(n->size_idle) g_source_remove(n->size_idle);
    while(n->gads)
    {
       struct NGad *ng = n->gads;
@@ -921,6 +1068,10 @@ void shim_native_window_state(struct Window *w)
    struct NWin *n = nwin_of(w);
    if(!n) return;
    gtk_widget_set_sensitive(n->box, w->FirstRequest == NULL);
+   /* a size the user gave it while it could not change */
+   if(!w->FirstRequest && n->resizable && n->shown && !n->size_idle &&
+      (n->want_w / n->sx != n->iw || n->want_h / n->sy != n->ih))
+      n->size_idle = g_idle_add(apply_size, n);
 }
 
 /* ================================================================ */
@@ -2307,6 +2458,21 @@ static void script_step(BOOL idle)
          continue;
       }
       if(!strcmp(cmd, "quit")) exit(atoi(arg));
+      if(!strcmp(cmd, "size"))
+      {
+         int sw = 0, sh = 0, tw, th;
+         GtkAllocation a;
+         if(!root || sscanf(arg, "%d %d", &sw, &sh) != 2)
+         {
+            script_fail("bad size", line);
+            continue;
+         }
+         gtk_widget_get_allocation(root->area, &a);
+         gtk_window_get_size(GTK_WINDOW(root->top), &tw, &th);
+         gtk_window_resize(GTK_WINDOW(root->top), tw + sw - a.width,
+                           th + sh - a.height);
+         continue;
+      }
       if(!strcmp(cmd, "dumpdialog"))
       {
          /* the open message box (or file chooser) as a PNG */

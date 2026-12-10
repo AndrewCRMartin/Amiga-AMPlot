@@ -32,6 +32,16 @@
 /* WA_HostPixels for the window being opened (OpenWindowTagList()) */
 static int next_host = 0;
 
+/* HostDisplaySize(): the desktop's room for windows, in its own pixels
+ * (0 x 0 where windows do not open on the desktop, as with SDL) */
+void HostDisplaySize(LONG *width, LONG *height)
+{
+   int w = 0, h = 0;
+   shim_display_host_size(&w, &h);
+   if(width)  *width  = w;
+   if(height) *height = h;
+}
+
 double HostScale(void)
 {
    return((double)shim_display_host_scale());
@@ -886,7 +896,8 @@ struct Window *OpenWindow(struct NewWindow *nw)
 /* OpenWindowTagList(): the NewWindow (or defaults) with the WA_ tags
  * applied, then OpenWindow(). WA_SuperBitMap, WA_Zoom, WA_Colors,
  * WA_BackFill, WA_MouseQueue/RptQueue and WA_MenuHelp are accepted and
- * ignored, as are WA_SizeGadget/WA_DepthGadget (no such gadgets here). */
+ * ignored, as is WA_DepthGadget (no such gadget here); WA_SizeGadget
+ * lets a host window be resized (shim_input_size()). */
 static void wflag(ULONG *flags, ULONG bit, uintptr_t on)
 {
    if(on) *flags |= bit; else *flags &= ~bit;
@@ -1187,6 +1198,120 @@ static void move_window(struct ShimWindow *sw, int nx, int ny)
    shim_screen_restore(s, z, nx, ny, &tmp);
    shim_bm_free(&tmp);
    window_mouse(sw);
+}
+
+/* Give a window a new size and place, carrying the contents both have
+ * (the rest is cleared and the border drawn again), as move_window()
+ * does: then NEWSIZE. Kept on the screen, at least 1 x 1 and big enough
+ * for its borders. Not for backdrop windows, nor while a requester is
+ * up. */
+static void change_box(struct ShimWindow *sw, int nx, int ny, int nw,
+                       int nh)
+{
+   struct Window     *w = &sw->window;
+   struct ShimScreen *s = screen_of(w->WScreen);
+   struct BitMap      tmp;
+   int z = sw->layer.z, ow = w->Width, oh = w->Height, kw, kh;
+   int minw = w->BorderLeft + w->BorderRight + 1;
+   int minh = w->BorderTop + w->BorderBottom + 1;
+
+   if(!s || !sw->cover || w->FirstRequest) return;
+   if(nw > s->screen.Width)  nw = s->screen.Width;
+   if(nh > s->screen.Height) nh = s->screen.Height;
+   if(nw < minw) nw = minw;
+   if(nh < minh) nh = minh;
+   if(nx + nw > s->screen.Width)  nx = s->screen.Width - nw;
+   if(ny + nh > s->screen.Height) ny = s->screen.Height - nh;
+   if(nx < 0) nx = 0;
+   if(ny < 0) ny = 0;
+   if(nx == w->LeftEdge && ny == w->TopEdge && nw == ow && nh == oh)
+      return;
+   /* the old inside that is still inside, without the old border's
+      right and bottom edges */
+   kw = (ow - w->BorderRight < nw - w->BorderRight ? ow - w->BorderRight
+                                                   : nw - w->BorderRight);
+   kh = (oh - w->BorderBottom < nh - w->BorderBottom ? oh - w->BorderBottom
+                                                     : nh - w->BorderBottom);
+   if(kw < 1) kw = 1;
+   if(kh < 1) kh = 1;
+   if(!shim_screen_save(s, z, w->LeftEdge, w->TopEdge, &tmp, kw, kh))
+      return;
+   shim_cover_remove(s, sw->cover);
+   w->LeftEdge  = (WORD)nx;
+   w->TopEdge   = (WORD)ny;
+   w->Width     = (WORD)nw;
+   w->Height    = (WORD)nh;
+   w->GZZWidth  = (WORD)(nw - w->BorderLeft - w->BorderRight);
+   w->GZZHeight = (WORD)(nh - w->BorderTop - w->BorderBottom);
+   sw->layer.layer.bounds.MinX = (WORD)nx;
+   sw->layer.layer.bounds.MinY = (WORD)ny;
+   sw->layer.layer.bounds.MaxX = (WORD)(nx + nw - 1);
+   sw->layer.layer.bounds.MaxY = (WORD)(ny + nh - 1);
+   sw->cover = shim_cover_add(s, nx, ny, nw, nh, z);
+   shim_rp_rect(&sw->rp, 0, 0, nw - 1, nh - 1, SHIM_OP_PEN, 0);
+   shim_screen_restore(s, z, nx, ny, &tmp);
+   shim_bm_free(&tmp);
+   draw_frame(sw);
+   if(w->FirstGadget) RefreshGadgets(w->FirstGadget, w, NULL);
+   window_mouse(sw);
+   shim_gfx_dirty = 1;
+   shim_native_window_size(sw);
+   shim_idcmp(w, NEWSIZE, 0, 0, NULL);
+}
+
+void SizeWindow(struct Window *window, LONG dx, LONG dy)
+{
+   struct ShimWindow *sw = window ? shim_window_of(window) : NULL;
+   if(sw) change_box(sw, window->LeftEdge, window->TopEdge,
+                     window->Width + (int)dx, window->Height + (int)dy);
+}
+
+void ChangeWindowBox(struct Window *window, LONG left, LONG top,
+                     LONG width, LONG height)
+{
+   struct ShimWindow *sw = window ? shim_window_of(window) : NULL;
+   if(sw) change_box(sw, (int)left, (int)top, (int)width, (int)height);
+}
+
+/* As on the Amiga: 0 leaves a limit as it is; FALSE (with the others
+ * set) if the window's present size is outside the new limits */
+BOOL WindowLimits(struct Window *window, LONG widthMin, LONG heightMin,
+                  ULONG widthMax, ULONG heightMax)
+{
+   BOOL ok = TRUE;
+   if(!window) return(FALSE);
+   if(widthMin)  window->MinWidth  = (WORD)widthMin;
+   if(heightMin) window->MinHeight = (WORD)heightMin;
+   if(widthMax)  window->MaxWidth  = (UWORD)widthMax;
+   if(heightMax) window->MaxHeight = (UWORD)heightMax;
+   if(window->Width < window->MinWidth || window->Height < window->MinHeight ||
+      (UWORD)window->Width > window->MaxWidth ||
+      (UWORD)window->Height > window->MaxHeight)
+      ok = FALSE;
+   return(ok);
+}
+
+/* The user's resize: within the window's limits, as its sizing gadget
+ * would be on the Amiga (a limit of 0 is the window's present size) */
+void shim_input_size(struct ShimWindow *sw, int width, int height)
+{
+   struct Window *w = sw ? &sw->window : NULL;
+   int minw, minh, maxw, maxh;
+   if(!w || !(w->Flags & WINDOWSIZING)) return;
+   minw = w->MinWidth  ? w->MinWidth  : w->Width;
+   minh = w->MinHeight ? w->MinHeight : w->Height;
+   maxw = w->MaxWidth  ? w->MaxWidth  : w->Width;
+   maxh = w->MaxHeight ? w->MaxHeight : w->Height;
+   if(width  > maxw) width  = maxw;
+   if(height > maxh) height = maxh;
+   /* where it is: no wider or taller than the screen leaves room for */
+   if(width  > w->WScreen->Width  - w->LeftEdge)
+      width  = w->WScreen->Width  - w->LeftEdge;
+   if(height > w->WScreen->Height - w->TopEdge)
+      height = w->WScreen->Height - w->TopEdge;
+   if(width  < minw) width  = minw;
+   if(height < minh) height = minh;
+   change_box(sw, w->LeftEdge, w->TopEdge, width, height);
 }
 
 /* Give a window a new stacking position, carrying its contents, as

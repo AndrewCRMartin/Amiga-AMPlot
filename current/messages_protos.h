@@ -7,4 +7,7 @@ int CreateMessageWindow(struct Screen *scrn,
                         int width,
                         int height);
 int RemoveMessageWindow(void);
+#ifdef __linux__
+int MoveMessageWindow(int left, int top);   /* 10.12.26 */
+#endif
 int WriteMessage(char *text);

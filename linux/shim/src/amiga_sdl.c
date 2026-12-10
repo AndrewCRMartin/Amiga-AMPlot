@@ -1024,6 +1024,7 @@ void shim_native_window_open(struct ShimWindow *sw)     { (void)sw; }
 void shim_native_window_close(struct ShimWindow *sw)    { (void)sw; }
 void shim_native_window_activate(struct ShimWindow *sw) { (void)sw; }
 void shim_native_window_state(struct Window *w)         { (void)w; }
+void shim_native_window_size(struct ShimWindow *sw)     { (void)sw; }
 void shim_native_menus(struct Window *w)                { (void)w; }
 void shim_native_gadget(struct Window *w, struct Gadget *g)
 {
@@ -1054,3 +1055,4 @@ BOOL shim_native_auto_request(struct Window *w, const char *body,
 void shim_display_lower(struct ShimScreen *s) { (void)s; }
 /* The whole screen is one picture here: no host-pixel windows */
 int  shim_display_host_scale(void) { return(1); }
+void shim_display_host_size(int *w, int *h) { *w = *h = 0; }

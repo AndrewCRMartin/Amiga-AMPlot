@@ -337,6 +337,13 @@ void  shim_native_window_close(struct ShimWindow *sw);
 void  shim_native_window_activate(struct ShimWindow *sw);
 /* A requester was put up or taken down: input to it blocked or not */
 void  shim_native_window_state(struct Window *w);
+/* The window has a new size (SizeWindow() and the like, or the host
+ * window was resized: shim_input_size()) */
+void  shim_native_window_size(struct ShimWindow *sw);
+/* The user resized the host window of sw to width x height (the
+ * window's whole size, borders included): kept to its limits and the
+ * screen, then NEWSIZE (shim_intuition.c) */
+void  shim_input_size(struct ShimWindow *sw, int width, int height);
 /* The menu strip was set, cleared or an item en/disabled */
 void  shim_native_menus(struct Window *w);
 /* A gadget was drawn, added, removed or changed state */
@@ -361,6 +368,8 @@ void  shim_display_lower(struct ShimScreen *s);
  * which the backend shows Amiga windows, when host-pixel windows are
  * shown as they are; 1 if it has none */
 int   shim_display_host_scale(void);
+/* HostDisplaySize() (amiga_host.h): the desktop's work area, or 0 x 0 */
+void  shim_display_host_size(int *w, int *h);
 /* Input from a host window (the event lands in that window, whatever
  * else covers that place in the screen bitmap) */
 void  shim_input_target(struct ShimWindow *sw);
