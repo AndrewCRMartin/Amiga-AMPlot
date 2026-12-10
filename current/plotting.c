@@ -1744,14 +1744,15 @@ PSMark(double x,
 }
 
 /***************************************************************************/
-/*>AMEndLine(int dest, struct FIleHandle *fh)
+/*>AMEndLine(int dest, struct FileHandle *fh)
    ------------------------------------------
    07.05.92 Original
    25.06.92 Added HPGL support
    16.07.92 Added DR2D support
+   10.12.26 Corrected the type of fh (was struct FIleHandle)
 */
 AMEndLine(int               dest, 
-          struct FIleHandle *fh)
+          struct FileHandle *fh)
 {
    switch(dest)
    {

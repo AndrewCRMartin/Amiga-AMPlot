@@ -180,12 +180,19 @@
 #include "ps.h"
 #include <time.h>
 #include <exec/memory.h>
+#include "mylib:myio.h"       /* myputs() (10.12.26)                       */
+#include "mylib:AmigaSupp.h"  /* ReqMessage2(), ReqMessage3() (10.12.26)   */
 
 /***************************************************************************/
 /* Externs and statics
 */
 static char    PS_pbuf[200];
 extern char    *SimplifyText(char *text);
+/* Declared here because both are called before they are defined, and
+   are static. 10.12.26
+*/
+static int     FixBBox(char *script, int filelen);
+static int     UpdateLimits(double X, double Y, double XOff, double YOff);
 static double  PSXMin = 0.0,        /* These are used for BoundingBox info */
                PSXMax = 0.0,
                PSYMin = 0.0,

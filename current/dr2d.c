@@ -71,6 +71,11 @@
 #endif
 
 extern char *SimplifyText(char *);
+/* 10.12.26 ACRM: declarations of routines called from here */
+#include "mylib:CSClip.h"
+int WedgeClip(double xc, double yc, double r, double m, double c,
+              double alpha1, double alpha2,
+              double *x1, double *y1, double *x2, double *y2);
 
 /***************************************************************************/
 /* The IFF Parse library

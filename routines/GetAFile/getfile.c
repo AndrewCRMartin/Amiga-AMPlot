@@ -34,7 +34,11 @@ include the source files in archive format.
 #define FAST register
 #define NL NULL
 
-extern char *dmore(), *dinit();
+/* Forward declarations of this file's static functions, which are used
+   before they are defined. dmore() and dinit() were declared extern,
+   which contradicts their static definitions. 10.12.26 */
+static char *dmore(), *dinit();
+static int  free_pdir(), alpha_lower(), cxxx(), rfnam(), notify();
 
 static struct FileLock      *pdir = NL;
 static struct FileInfoBlock *dir_info;

@@ -79,6 +79,14 @@ typedef struct
                AmigaFont[MAXBUFF];  /* Amiga screen font                   */
 }  STATICTEXT;
 
+/* 10.12.26 ACRM: declarations of routines called from here */
+#include "mylib:myio.h"
+#include "mylib:CSClip.h"
+#include "fonts_protos.h"
+int WedgeClip(double xc, double yc, double r, double m, double c,
+              double alpha1, double alpha2,
+              double *x1, double *y1, double *x2, double *y2);
+
 /***************************************************************************/
 /* Globals
 */

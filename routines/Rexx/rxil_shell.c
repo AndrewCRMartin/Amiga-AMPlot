@@ -216,6 +216,10 @@
    Altered BuildComLine() to place double inverted commas around parameters
    containing spaces. Altered routine descriptions to new standard.
 
+   10.12.26
+   LaunchCmd() and LaunchFunc() return the RxilLaunch() result (0 if the
+   macro was launched), so callers need not wait for one that never ran.
+
 ***************************************************************************/
 /* Includes
 */
@@ -233,6 +237,7 @@
 #ifdef LATTICE
 #include <proto/intuition.h>
 #endif
+#include "mylib:AmigaSupp.h"  /* ReqMessage() etc. (10.12.26) */
 
 /************************************************************************/
 /* Intuition Externs
@@ -517,13 +522,14 @@ int CloseREXX(struct Window *wind,
    
 
 /************************************************************************/
-/*>void LaunchCmd(char *buf)
+/*>LONG LaunchCmd(char *buf)
    -------------------------
-   Launch a REXX command
+   Launch a REXX command. Returns 0 if it was launched.
 
    13.12.91 Original
+   10.12.26 Returns the RxilLaunch() result
 */
-void LaunchCmd(char *buf)
+LONG LaunchCmd(char *buf)
 {
    LONG rc;
    
@@ -535,6 +541,7 @@ void LaunchCmd(char *buf)
       sprintf(buffer,"Command launch returned %d",rc);
       ReqMessage2(NULL,buf,buffer,0);
    }
+   return(rc);
 }   
 
 /************************************************************************/
@@ -576,13 +583,14 @@ int SetFuncParam(int pos,
 }
 
 /************************************************************************/
-/*>void LaunchFunc(void)
+/*>LONG LaunchFunc(void)
    ---------------------
-   Launch a REXX function
+   Launch a REXX function. Returns 0 if it was launched.
 
    13.12.91 Original
+   10.12.26 Returns the RxilLaunch() result
 */
-void LaunchFunc(void)
+LONG LaunchFunc(void)
 {
    int   i;
    LONG  rc;
@@ -609,8 +617,9 @@ void LaunchFunc(void)
    {
       char  RexxFuncBuffer[80];
       sprintf(RexxFuncBuffer,"Function launch returned %d",rc);
-      ReqMessage2(NULL,RexxFuncBuf,RexxFuncBuffer,0);
+      ReqMessage2(NULL,RexxFuncBuf[0],RexxFuncBuffer,0); /* 10.12.26 was RexxFuncBuf */
    }
+   return(rc);
 }
 
 /************************************************************************/

@@ -43,8 +43,11 @@ extern struct Image SuperColorImages[32];
 extern USHORT RGBData[];
 extern USHORT HSLData[];
 
-UBYTE *AllocRemember();
-struct IntuiMessage *GetMsg();
+/* 10.12.26 ACRM: AllocRemember() returns APTR and GetMsg() a struct
+   Message * (as in the Amiga includes); declared UBYTE * and struct
+   IntuiMessage * here, they conflicted with the real prototypes. */
+APTR AllocRemember();
+struct Message *GetMsg();
 struct Window *OpenWindow();
 
 
@@ -683,7 +686,7 @@ BOOL usergb;
 		Wait(1 << ColorWindow->UserPort->mp_SigBit);
 
 		mousemoved = FALSE;
-		while (message = GetMsg(ColorWindow->UserPort))
+		while (message = (struct IntuiMessage *)GetMsg(ColorWindow->UserPort))
 			{
 			class = message->Class;
 			code = message->Code;

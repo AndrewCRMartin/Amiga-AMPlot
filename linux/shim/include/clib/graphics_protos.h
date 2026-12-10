@@ -59,4 +59,11 @@ LONG     BltBitMap(struct BitMap *srcBitMap, LONG xSrc, LONG ySrc,
 void     BltBitMapRastPort(struct BitMap *srcBitMap, LONG xSrc, LONG ySrc,
                            struct RastPort *destRP, LONG xDest, LONG yDest,
                            LONG xSize, LONG ySize, ULONG minterm);
+
+/* Fonts (current/fonts.c, routines/font.c). Declared so every call has
+ * a prototype; not yet implemented by the shim. */
+struct TextAttr;
+struct TextFont *OpenFont(struct TextAttr *textAttr);
+LONG     SetFont(struct RastPort *rp, struct TextFont *textFont);
+void     CloseFont(struct TextFont *textFont);
 #endif

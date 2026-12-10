@@ -1,0 +1,11 @@
+
+
+
+   STSLib - Notes for V1.3
+   =======================
+   
+   V1.3 now compiles cleanly under SAS/C V6.1
+   
+   The library file STSLib.lib is compatible with the V6.1 maths libraries.
+   STSLib.lib_V5.1 is compatible with the old Lattice C maths libraries
+

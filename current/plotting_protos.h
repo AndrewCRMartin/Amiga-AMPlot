@@ -81,7 +81,7 @@ int PSMark(double x,
            int mark,
            double dpsize);
 int AMEndLine(int dest,
-              struct FIleHandle *fh);
+              struct FileHandle *fh);
 int DataToScreen(double x,
                  double y,
                  int *xs,

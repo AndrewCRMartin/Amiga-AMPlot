@@ -1,0 +1,14 @@
+; Simple library and includes installation script
+
+; Create subdirectory if doesn't already exist
+if exists INCLUDE:sts
+;
+else
+   makedir  INCLUDE:sts
+endif
+
+; Copy the .h files
+copy     #?.h                 INCLUDE:sts    clone
+
+; Copy the library file
+copy     #?.lib               LIB:           clone

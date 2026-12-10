@@ -1,0 +1,10 @@
+list   >ram:copyfile *.(c|h|lib)    since today lformat="copy %s df0: clone quiet"
+list  >>ram:copyfile *.(tex|lis)    since today lformat="copy %s df0: clone quiet"
+list  >>ram:copyfile *.(readme)     since today lformat="copy %s df0: clone quiet"
+list  >>ram:copyfile makefile       since today lformat="copy %s df0: clone quiet"
+list  >>ram:copyfile backup         since today lformat="copy %s df0: clone quiet"
+list  >>ram:copyfile install        since today lformat="copy %s df0: clone quiet"
+list  >>ram:copyfile makestslib     since today lformat="copy %s df0: clone quiet"
+type    ram:copyfile
+execute ram:copyfile
+delete  ram:copyfile quiet

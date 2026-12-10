@@ -1,0 +1,1680 @@
+\documentstyle[a5]{report}
+%\documentstyle[12pt,a4binder]{report}
+
+% \def\section{\@startsection {section}{1}{\z@}{-3.5ex plus -1ex minus 
+%  -.2ex}{2.3ex plus .2ex}{\Large\bf}}
+
+
+\newcommand{\stslib}{\mbox{\bf STSLib}}
+\newcommand{\RA}[1]{\mbox{{\em Right-Amiga}--{\bf #1}}}
+% \makeindex
+\begin{document}
+% \pagestyle{headings}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% COPYRIGHT %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{center}
+\Large\sf SciTech Software \bf Licence\index{License} Agreement
+\end{center}
+\vspace*{1ex}
+This software is protected by United Kingdom Copyright\index{Copyright}
+Law and International 
+Treaty provisions. You must therefore treat this software and its associated 
+documentation like a book with the exception that you are authorised to make 
+{\bf two} backup\index{Backing Up} copies of the software for the sole purpose of 
+protecting your investment.
+
+The source code and documentation is licensed for use on one Amiga computer at 
+any one time by any number of people. Thus, you 
+may freely move the software from one computer to another as long as there is no 
+possibility of the software being used at one location while it is being used at 
+another location. Just as a book may only be read by one person at a time (unless 
+it is illegally photocopied\ldots), this software may only be used by one person 
+on a single computer at one time. If this software is in use on more than one 
+computer at the same time, you are in breach of {\sf SciTech Software's} 
+copyright and of this license agreement. Consequently, you are breaking the law 
+and forfeit the right to use this software.
+
+This licence agreement gives you the following additional rights:
+\begin{enumerate}
+\item You may distribute executables which contain this software in compiled form
+providing the {\sf SciTech Software} is acknowledged in the program or its 
+accompanying documentation and the licence fee has been paid to 
+{\sf SciTech Software}.
+\item You may distribute the linkable library with public domain or shareware 
+software providing the file {\bf STSLib.readme} supplied with this software is also 
+distributed, {\sf SciTech Software} is acknowledged in the program or its 
+accompanying documentation and the licence fee has been paid to 
+{\sf SciTech Software}.
+\end{enumerate}
+
+You may {\em not\/} distribute the documentation or source code for \stslib\ in 
+any form.
+
+\vspace*{1em}
+\begin{center}
+\Large\bf Warranty\index{Warranty}
+\end{center}
+\vspace*{1ex}
+The physical diskette and documentation are warranted to be free from defects in 
+materials and workmanship for thirty (30) days from the date of purchase. If a 
+defect in the diskette or the documentation is notified within 30 days, {\sf 
+SciTech Software} will replace the defective diskette and/or documentation. Such 
+warranty is limited to the replacement and shall not, in any event,
+encompass any other damages, 
+including, but not limited to, loss of profit, special, incidental, consequential, 
+or other claims.
+
+The program and documentation is sold ``as is'' and without warranty as to 
+performance, merchantability, or fitness for a particular purpose. 
+If you identify any
+incompatibilities, you are encouraged to report them on the bug or enhancement
+request forms supplied.
+
+This warranty does not affect your statutory rights.
+
+\tableofcontents
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% DISTRIBUTION %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter{Distribution Information}
+\stslib\ is a commercial product. However, it is being distributed through public 
+domain collections such as the Fish Disk series. Our intention is thus to bring 
+programmers \stslib\ at a minimum cost, by removing overheads such as advertising.
+\vspace{1em}
+
+\noindent{\large\bf Linkable Library}\\
+You are encouraged to pass the Blink compatible library on to your friends, 
+include it in public domain libraries, etc., subject to the following conditions:
+\begin{itemize}
+\item You must charge no more than a nominal distribution/copying fee (a maximum 
+of \pounds 4.00 in the U.K.).
+\item The file STSLib.readme must be included in the distribution.
+\item If you are releasing your own public domain or shareware software which uses
+\stslib, you must have paid the registration (licence) fee to {\sf SciTech Software}. 
+You 
+should also acknowledge {\sf SciTech Software} in the program and/or its 
+accompanying documentation.
+\item You must {\em not\/} distribute the documentation on the use of \stslib\ in 
+any form whatsoever.
+\item You must {\em not\/} distribute the \stslib\ source code.
+\item The library may not be distributed with a commercial product unless you have 
+gained prior permission from {\sf SciTech Software}.
+\end{itemize}
+\vspace{1em}
+
+\noindent{\large\bf Executables Resulting from Linking With \stslib}\\
+You may distribute executables resulting from linking with \stslib\ routines subject 
+to the following conditions.
+\begin{itemize}
+\item If you are releasing your own public domain, shareware or commercial software,
+you must have paid the registration (licence) fee to {\sf SciTech Software}.  
+You should also acknowledge {\sf SciTech Software} in the program and/or its 
+accompanying documentation.
+\item You must {\em not\/} distribute the documentation on the use of \stslib\ in 
+any form whatsoever.
+\item You must {\em not\/} distribute the \stslib\ source code.
+\end{itemize}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% INTRODUCTION %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter{Introduction}
+Utility software such as PowerWindows\footnote{PowerWindows is a trademark of 
+InovaTronics, Inc.} allows the easy creation of screens, windows, gadgets and menus 
+for the Amiga's Intuition\footnote{Amiga, AmigaDOS and Intuition are trademarks of 
+Commodore-Amiga, Inc.} interface. However, these utilities create static structures 
+which greatly increase the amount of source code which needs to be handled and 
+creates large executables. In addition, at present none of these utilities support 
+the 3D-look of AmigaDOS V2.0.
+
+AmigaDOS V2.0 now supplies a library of routines known as `gadtools'. These routines 
+allocate memory and create 3D-look gadgets using function calls rather than the 
+programmer having to define
+static structures. However, programs written to use these functions are not 
+compatible with Amigas running AmigaDOS V1.3 and programmers wishing to write code 
+which will run on the widest range of machines must either ignore gadtools or write 
+code conditional on the operating system version. In addition, the calls to gadtools 
+routines are somewhat complex.
+
+\stslib\ is similar to gadtools. It allocates space for gadgets and menus
+supplying 3D-look AmigaDOS V2.0 style gadgets to programmers in a form which is 
+compatible with both AmigaDOS V1.3 and~V2.0.
+
+\stslib\ is able to select pens intelligently for the top-left and bottom-right of 
+gadgets such that the 3D-look will appear lit from the top left under the vast 
+majority of screen colour combinations. AmigaDOS V2.04 gadtools performs badly in 
+this respect.
+
+Routines are also supplied to allocate and build \verb1Menu1 and \verb1MenuItem1 
+structures. As with the gadtools routines, these take account of the font size 
+being used for menus and correctly scale the menus to cope with large or small fonts.
+
+The C calls used to create menus and gadgets are easier to use than those supplied 
+with gadtools. This ease of use means that some of the flexibility of gadtools is 
+missing in the supplied calls. However, since the gadgets and menus created are 
+standard Intuition structures (unlike gadtools), they may be further modified by 
+the programmer if required. Additionally, source code for the routines is supplied 
+and the programmer may modify this to satisfy particular requirements.
+
+\stslib\ V1.0 does not support the composite gadget types provided by gadtools. 
+These include sliders with associated arrow gadgets and sliders which display a 
+value.
+
+The software is fully compatible with AmigaDOS\index{AmigaDOS} V2.0, the enhanced 
+chip set and the Amiga A3000 as well as earlier machines and AmigaDOS V1.3
+
+
+%>>>>>>>> INSTALLATION <<<<<<<<<<<<<
+\section{Installation}
+\stslib\ is supplied as a Blink compatible library and as source code. The library 
+should be placed in your {\tt LIB:}\ directory (or wherever you keep {\tt amiga.lib }
+and other 
+link libraries). 
+
+The script {\tt install} will install all files for you and has the script bit set
+so it should only be necessary to tyep {\tt install} at a CLI prompt to install
+the files. Alternatively, the files may be installed manually using the 
+commands:
+
+\begin{verbatim}
+      COPY STSLib:stslib.lib LIB:
+      MAKEDIR INCLUDE:sts
+      COPY STSLib:#?.h INCLUDE:sts
+\end{verbatim}
+
+If you wish to use the \stslib\ source code you should copy it to another floppy 
+disk or to a directory on your hard disk. If using a floppy disk, you should first 
+format a disk named \verb1STSSource1 and issue the following command:
+\begin{verbatim}
+      COPY STSLib:source STSSource: ALL
+\end{verbatim}
+If you are using a hard disk named \verb1Work:1 and you have created a directory 
+named \verb1STSSource1, you should issue the following command:
+\begin{verbatim}
+      COPY STSLib:source Work:STSSource ALL
+\end{verbatim}
+
+Note that the source code assumes that you have the V2.04 header (.h) files, even if 
+you are running AmigaDOS V1.3. You can obtain these from your compiler vendor or 
+from Commodore.
+
+%>>>>>>>> Witing Code <<<<<<<<<<<<<
+\section{Writing Code to Use \stslib}
+\subsection{Special Requirements}
+This section describes the few special requirements which must be met by the 
+programmer when using \stslib.
+
+The supplied header file to define prototypes and constants should be included
+in every source file which makes calls to \stslib\ routines:
+\begin{verbatim}
+      #include <sts/stslib.h>
+\end{verbatim}
+
+Many of the routines assume that the Intuition library has already been opened and 
+that the external variable \verb1IntuitionBase1 has been defined. Some routines also
+assume that the graphics library has been opened, though {\tt GfxBase} is not 
+referenced in \stslib\ code.
+Thus your program should define the external variable \verb1IntuitionBase1:
+\begin{verbatim}
+      struct IntuitionBase *IntuitionBase;
+\end{verbatim}
+and, at some point before any \stslib\ routines are called, include the code:
+\begin{verbatim}
+      if((IntuitionBase=(struct IntuitionBase *)
+         OpenLibrary("intuition.library",0)) == NULL)
+         Die("Unable to open Intuition library");
+      if((GfxBase=(struct GfxBase *)
+         OpenLibrary("graphics.library",0)) == NULL)
+         Die("Unable to open Graphics library");
+\end{verbatim}
+
+A function {\tt Die()} is supplied by \stslib\ and it is recommended that this be 
+used by the programmer to indicate to the user that a fatal error has occurred.
+{\tt Die()} calls a routine named {\tt Cleanup()} which the programmer should 
+supply to close any libraries, free memory, etc. If this routine closes the
+Intuition library (which it should!), {\tt IntuitionBase} should be set to {\tt NULL}
+within the routine. This is generally a good practice; whenever a library is
+closed or a {\tt malloc()}'d area of memory {\tt free()}'d the pointer should be
+set to {\tt NULL}; a test for {\tt NULL} then becomes a valid check for a library
+being open or an area of memory being allocated.
+
+\subsection{General Points}
+Gadgets created by \stslib\ are automatically placed into a linked list of 
+\verb1Gadget1 structures. This list is always attached to a \verb1NewWindow1 
+structure and, by passing a pointer to the \verb1NewWindow1 structure to the 
+\stslib\ routines, each new \verb1Gadget1
+structure will be appended to the end of the list. A routine is supplied to 
+initialise a \verb1NewWindow1 structure. One reason for this approach of always 
+attaching the gadget list to a \verb1NewWindow1 structure is that options exist 
+to create a gadget 
+centred in a window---the dimensions of the window are obtained by the \stslib\ 
+routines from the \verb1NewWindow1 structure.
+
+This implies that \stslib\ gadgets (like gadtools gadgets), may not be used with 
+Requesters. However, since the gadgets created are perfectly normal gadgets (unlike 
+those created by gadtools) they can all be converted to requester gadgets and 
+linked to a \verb1Requester1 structure. The following macro, \verb1MAKEREQGADG()1,
+takes a pointer to a \verb1NewWindow1 
+structure and walks along the gadget linked list and converts all the gadgets to 
+requester gadgets.
+
+\begin{verbatim}
+   #define MAKEREQGADG(p) \
+   {  struct Gadget *g; \
+      for(g=(p)->FirstGadget; g!=NULL; g=g->NextGadget) \
+         g->Type |= GTYP_REQGADGET; \
+   }
+\end{verbatim}
+
+However, Commodore are now encouraging programmers to stop using requesters and to 
+switch to using windows instead. This approach has the advantage that depth gadgets, 
+sizing gadgets and a drag-bar may easily be added to windows which are behaving as
+requesters. This approach is supported in \stslib\ using the routines 
+\verb1MakeEndGadget()1 and \verb1WaitForEndGadget()1. The first of these routines 
+will set the gadget's \verb1GACT_ENDGADGET1 Activation flag while the second will 
+make the 
+program wait until a gadget with this flag set is clicked by the user.
+
+
+
+\section{Linking With \stslib}
+Using Blink to link object modules into an executable, it is simply necessary to add 
+\stslib{\bf.lib} to your library list. For example, if your program is called 
+\verb1myprog1 and you are using the Lattice standard C library, you would use the 
+following command to link your program using \stslib:
+\begin{verbatim}
+      Blink FROM LIB:c.o myprog.o TO myprog 
+            LIB LIB:lc.lib LIB:amiga.lib LIB:STSLib.lib
+\end{verbatim}
+(This should be entered on a single line).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Window Building Routines}
+
+\section{\sloppy BuildWindow(scrn, left, top, width, height, title, sizing, closegadget)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input: &  struct Screen   &  *scrn      & Screen on which to place window \\
+          &                  &             & If NULL, will go to Workbench \\
+          &  int             &  left       & X-position of window \\
+          &  int             &  top        & Y-position of window \\
+          &  int             &  width      & Width of window \\
+          &  int             &  height     & Height of window \\
+          &  char            &  *title     & Title for window \\
+          &  int             &  sizing     & 0: No sizing gadgets \\
+          &                  &             & 1: Sizing gadgets \\
+          &  int             &  closegadget& 0: No close gadget \\
+          &                  &             & 1: Close gadget \\
+   Returns:& struct NewWindow *&           & Pointer to \verb1NewWindow1 \\
+          &                  &             & structure created\\
+\end{tabular}
+}\vspace{1ex}
+   
+   This routine allocates memory and fills in a {\tt NewWindow} structure. 
+   If the screen is specified as NULL, the window will appear on the Workbench.
+   
+   The routine is designed for creating requester-like windows and therefore gives 
+   only minimal control over the {\tt NewWindow} structure.
+The window's {\tt IDCMPFlags} are set to receive only gadget-up 
+events (\verb1IDCMP_GADGETUP1). The window's {\tt Flags} are set to create a window 
+with a drag bar (\verb1WFLG_DRAGBAR1), 
+depth gadget (\verb1WFLG_DEPTHGADGET1), and, if required, sizing and close gadgets
+(\verb1WFLG_SIZEGADGET1 and \verb1WFLG_CLOSEGADGET1). The window's {\tt Flags} 
+are also set
+to \verb1WFLG_ACTIVATE1, \verb1WFLG_SMART_REFRESH1 and \verb1WFLG_NOCAREREFRESH1.
+
+   If more control is required over the {\tt NewWindow} structure, elements can 
+easilly be modified after calling the routine.
+
+Typically, this routine might be used to create a requster-like window with a call 
+like:
+
+\begin{verbatim}
+      struct NewWindow *nw;
+      ...
+      nw = BuildWindow(NULL, 10, 10, 100, 100, NULL, 0, 0);
+\end{verbatim}
+Having added any required gadgets using the routines described in 
+Chapter~\ref{ch:gadg}, the window would then be opened with a call to 
+{\tt OpenWindow()}:
+\begin{verbatim}
+      wind = (struct Window *)OpenWindow(nw);
+\end{verbatim}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% GADGET BUILDING %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Gadget Building Routines}
+\label{ch:gadg}   
+
+\section{\sloppy BuildBoolGadget(nw, text, left, top, xsize, ysize, textpen,
+                   tlpen, brpen, toggle, selected)}
+\label{sec:bbool}
+{\footnotesize
+\begin{tabular}{llll}
+   I/O:    & struct NewWindow & *nw     &  Pointer to \verb1NewWindow1 structure \\
+           &                  &         &  to which gadget is to be linked\\
+   Input:  & char             & *text   &  Gadget text \\
+           & int              & left    &  Left pos  0:centre, -1:left, -2:right \\
+           &    int           &    top  &     Top pos  -1:bottom \\
+           & int              & xsize   &  Width  in chars (0: based on text) \\
+           & int              & ysize   &  Height in chars \\
+           & int              & textpen &  Text pen          (0: standard) \\
+           & int              & tlpen   &  Top-left pen      (0: standard) \\
+           & int              & brpen   &  Bottom-right pen  (0: standard) \\
+           & int              & toggle  &  1: Toggle type gadget \\
+           & int              & selected&  1: Selected state (toggle gadget) \\
+   Returns:& struct Gadget *  &         &  Pointer to Gadget created. \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Builds a boolean gadget with 3D borders onto a \verb1NewWindow1 structure. Sets 
+   the uppermost bit in the gadget's {\tt GadgetID} field to identify this as 
+an STS gadget.
+   If standard pens are selected, these will be OS version dependent. Under V1.3, 
+\verb1tlpen1 will be pen~1; \verb1brpen1 will be pen~2. Under V2.0, or above, 
+\verb1tlpen1 will be pen~2; \verb1brpen1 will be pen~1. 
+
+For example, one might create a gadget containing the text `OK', in the bottom left 
+of a window and a gadget containing the text `Cancel' in the bottom right with the 
+following calls:
+\begin{verbatim}
+   struct Gadget *OKgad,
+                 *CANgad;
+   ...
+   OKgad  = BuildBoolGadget(nw,"OK",    -1,-1,6,1,0,0,0,0,0);
+   CANgad = BuildBoolGadget(nw,"Cancel",-2,-1,6,1,0,0,0,0,0);
+\end{verbatim}
+   
+\newpage
+\section{\sloppy MakeEndGadget(gadg)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   I/O: &    struct Gadget  &   *gadg  &  Pointer to gadget to fix. \\
+\end{tabular}
+}\vspace{1ex}
+
+   Modifies the Activation flag of a gadget to set the \verb1GACT_ENDGADGET1 flag.
+   This flag should be set in gadgets such as CANCEL and OK which are used in STS 
+requester-like windows. \verb1WaitForEndGadget()1 will wait until a gadget with 
+this flag set is clicked. The gadgets created in the example in 
+Section~\ref{sec:bbool}, could be made into end gadgets with the following calls:
+\begin{verbatim}
+   MakeEndGadget(OKgad);
+   MakeEndGadget(CANgad);
+\end{verbatim}
+   
+\newpage
+\section{\sloppy BuildStringGadget(nw, textbuffer, nchar, left, top, size, tlpen, brpen,
+                     justification, int\_gadg)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   I/O:   &  struct NewWindow & *nw           & Pointer to \verb1NewWindow1 structure \\
+          &                   &               & to which gadget is to be linked \\
+   Input: &  char             & *textbuffer   & Text buffer in which gadget \\
+          &                   &               & text will be stored. \\
+          &  int              & nchar         & Size of buffer. \\
+          &  int              & left          & X-position of gadget \\
+          &  int              & top           & Y-position of gadget \\
+          &  int              & size          & Character width of gadget \\
+          &  int              & tlpen         & Top left pen      (0: standard) \\
+          &  int              & brpen         & Bottom right pen  (0: standard) \\
+          &  int              & justification & Text justification \\
+          &                   &               & 0: left \\
+          &                   &               & 1: right \\
+          &                   &               & 2: centre \\
+          &  int              & int\_gadg     & Gadget type \\
+          &                   &               & 0: string \\
+          &                   &               & 1: integer \\
+\end{tabular}
+}\vspace{1ex}
+
+   Builds a string gadget. Any initial string should be in \verb1textbuffer1 and
+   the returned string will be found there.
+   The total dimensions of the gadget will be:
+\vspace{1ex}
+
+\begin{tabular}{ll}
+   Width  & = size$\times$8 + 11 \\
+   Height & = 14 \\
+\end{tabular}
+\vspace{1ex}
+
+The following example creates a string gadget with standard pens containing the 
+initial string 
+`test.dat'. A buffer of {\tt MXBF} characters is available for the string, but 
+the gadget has room to display only 20 characters at once. The text will be centre 
+justified.
+\begin{verbatim}
+   #define MXBF 80
+   char textbuffer[MXBF];
+   ...
+   strcpy(textbuffer,"test.dat");
+   BuildStringGadget(nw,textbuffer,MXBF,20,100,20,0,0,2,0);
+\end{verbatim}
+
+\newpage
+\section{\sloppy BuildCheckBox(nw, text, left, top, textpen, tlpen, brpen, selected, 
+                     justification)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   I/O:   &  struct NewWindow & *nw       &  Pointer to \verb1NewWindow1 structure \\
+          &                   &           &  to which gadget is to be linked \\
+   Input: &  char             & *text     &  Text to be placed next to gadget \\
+          &  int              & left      &  X-position of gadget \\
+          &  int              & top       &  Y-position of gadget \\
+          &  int              & textpen   &  Text pen          (0: standard) \\
+          &  int              & tlpen     &  Top-left pen      (0: standard) \\
+          &  int              & brpen     &  Bottom-right pen  (0: standard) \\
+          &  int              & selected  &  0: Not yet checked \\
+          &                   &           &  1: Already checked \\
+          &  int              & justification &  0: Left justified text \\
+          &                   &           &  1: Right justified text \\
+   Returns:& struct Gadget *  &           &  Pointer to gadget created. \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Builds a check box, placing the associated text next to it. With left
+   justified text, the text will be placed to the right of the check box;
+   with right justified text, the text will be placed to the left of the
+   text. In both cases, the coordinates specify the top left of the gadget.
+   The pens must all equal 0 for the automatic pen selection (based on OS version)
+   to take effect.
+   The \verb1STS_CHECKYSTEP1 (=13) constant neatly spaces check boxes along the 
+   Y-axis. The checkbox has dimensions 26$\times$11 pixels.
+
+The following example creates a check box with standard pens labelled with the text 
+`On/Off' to the right of the gadget.
+\begin{verbatim}
+   struct Gadget *chbox;
+   ...
+   chbox = BuildCheckBox(nw,"On/Off",20,120,0,0,0,1,0);
+\end{verbatim}
+
+\newpage
+\section{\sloppy BuildSliderGadget(nw, left, top, size, max, nstep,
+                     level, tlpen, brpen, orientation)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   I/O:    & struct NewWindow & *nw        & Pointer to new window structure \\
+           &                  &            & to which gadget is to be linked \\
+   Input:  & int              & left       & X-position of gadget \\
+           & int              & top        & Y-position of gadget \\
+           & int              & size       & Pixel length of gadget \\
+           & int              & max        & Max value on slider (which runs \\
+           &                  &            & from 0). \\
+           & int              & nstep      & Number of steps (if 0, defaults \\
+           &                  &            & to max+1) \\
+           & int              & level      & Initial slider position (0--max) \\
+           & int              & tlpen      & Top left pen (0: default) \\
+           & int              & brpen      & Bottom right pen (0: default) \\
+           & int              & orientation& 0: Horizontal \\
+           &                  &            & 1: Vertical \\
+   Returns:& struct Gadget *  &            & Pointer to gadget created. \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Builds a slider gadget. The orientation specifies whether the slider is
+   horizontal or vertical; the size gives its width or height respectively.
+   The values run from 0 to \verb1max1 and \verb1nstep1 should therefore normally be
+\verb1max1 + 1 (e.g. if the slider represents values from 0-15, \verb1nstep1 would be
+   16). \verb1nstep1 defaults to \verb1max1 + 1 if it is set to 0. Level gives the 
+initial slider position and should be given a value between 0 and \verb1max1.
+   Note that vertical sliders have 0 at the TOP!
+
+The following example creates a 100 pixel horizontal slider gadget with standard 
+pens. The slider is initially at the zero position and has 16 possible positions 
+(from 0--15).
+\begin{verbatim}
+   struct Gadget *slider;
+   ...
+   slider = BuildSliderGadget(nw,20,140,100,15,0,0,0,0,0);
+\end{verbatim}
+
+\newpage
+\section{\sloppy BuildRadioButton(nw, text, left, top, textpen, tlpen, brpen, 
+                    selected, justification, glist)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   I/O:    & struct NewWindow & *nw      &   Pointer to \verb1NewWindow1 structure \\
+           &                  &          &   to which gadget is to be linked \\
+   Input:  & char             & *text    &   Text to associate with gagdet \\
+           & int              & left     &   X-position of gadget \\
+           & int              & top      &   Y-position of gadget \\
+           & int              & textpen  &   Text pen \\
+           & int              & tlpen    &   Top left pen \\
+           & int              & brpen    &   Bottom right pen \\
+           & int              & selected &   0: unselected 1: selected \\
+           & int              & justification   &   0: Text on the right \\
+           &                  &          &   1: Text on the left \\
+           & struct Gadget    & *glist   &   Null terminated array of gadget \\
+           &                  &          &   pointers in this MX group \\
+   Returns:& struct Gadget *  &          &   Pointer to gadget created. \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Builds a radio button type gadget for mutual exclude (MX). For each MX group,
+   one and only one of the gadgets should be selected to start. The gadget's 
+   {\tt GadgetID} field
+   is set to \verb1STS_GADGET|STS_MXGADG1 to indicate this is an STS mutual exclude
+   gadget. The gadget's {\tt UserData} field is used to point to the array of gadget 
+   pointers in this
+   mutual exclude group.
+
+   This example shows the creation of 5 MX gadgets, the first of which is activated:
+
+{\small
+\begin{verbatim}
+struct Gadget *mxl[6]
+...
+mxl[0] = BuildRadioButton(nw,"Option 1",20,30,0,0,0,1,0,mxl);
+mxl[1] = BuildRadioButton(nw,"Option 2",20,43,0,0,0,0,0,mxl);
+mxl[2] = BuildRadioButton(nw,"Option 3",20,56,0,0,0,0,0,mxl);
+mxl[3] = BuildRadioButton(nw,"Option 4",20,69,0,0,0,0,0,mxl);
+mxl[4] = BuildRadioButton(nw,"Option 5",20,82,0,0,0,0,0,mxl);
+mxl[5] = NULL;
+\end{verbatim}
+}
+
+See also:\\
+\verb1HandleSTSGadget()1, \verb1HandleMXGadget()1
+
+\newpage
+\section{\sloppy BuildCycleGadget(nw, textarray, left, top, size, textpen, tlpen, brpen)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   I/O:    & struct NewWindow & *nw          &  Pointer to \verb1NewWindow1 structure \\
+           &                  &              &  to which gadget is to be linked \\
+           & char             & *textarray[] &  Array of string pointers \\
+           & int              & left         &  X-position of gadget \\
+           &                  &              &  0: Centre, -1: Left -2: Right \\
+           & int              & top          &  Y-position of gadget \\
+           &                  &              &  -1: Bottom \\
+           & int              & size         &  Size in characters (0: automatic)\\
+           & int              & textpen      &  Text pen         (0: standard) \\
+           & int              & tlpen        &  Top left pen     (0: standard) \\
+           & int              & brpen        &  Bottom right pen (0: standard) \\
+   Returns:& struct Gadget *  &              &  Pointer to built gadget. \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Builds a cycle gadget. The pens must all be 0 to obtain standard (OS version 
+   dependent) colours.
+   The character size can be set to 0 for width to be dictated by the widest
+   string. 
+
+   The text array should be initialised thus:
+\begin{verbatim}
+   char *tarray[] =
+   {
+      "This is a long one",
+      "Short",
+      "In between!",
+      NULL
+   };
+\end{verbatim}
+
+   A cycle gadget with size dictated by the longest string and with standard pens may 
+then be created by a call such as:
+\begin{verbatim}
+   struct Gadget *cycle;
+   ...
+   cycle = BuildCycleGadget(nw,tarray,20,200,0,0,0,0);
+\end{verbatim}
+
+   N.B. Like mutual exclude gadgets, cycle gadgets use the gadget's
+   {\tt UserData} field.
+
+   The gadget has dimensions:
+\vspace{1ex}
+
+\begin{tabular}{ll}
+   Width:  & 8*size + 44 \\
+   Height: & 14          \\
+\end{tabular}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% GADGET HANDLING %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Gadget Handling Routines}
+   
+\section{\sloppy WaitForEndGadget(wind)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input:  & struct Window   & *wind  &        Window in which we are to wait. \\
+   Returns:& struct Gadget * &        &       Pointer to gadget clicked. \\
+\end{tabular}
+}\vspace{1ex}
+
+   Waits for the user to click on a gadget with the \verb1GACT_ENDGADGET1
+   Activation flag set. This flag is normally set for use with Intuition
+   requesters, but has been co-opted for use with STS requester-style
+   windows. Once the user has clicked on an end gadget, this routine will return a 
+pointer to the gadget selected.
+
+If the window contains radio buttons or cycle gadgets and one of these is clicked, 
+{\tt HandleSTSGadget()} will be called. The routine will only return when an end 
+gadget is clicked. The status of any radio buttons, check boxes, cycle gadgets and 
+ordinary gadgets can then be tested before closing the window.
+
+\newpage
+\section{\sloppy HandleSTSGadget(wind, gadg)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input: &  struct Window &    *wind &         Pointer to window containing \\
+          &                &          &         gadget. \\
+          &  struct Gadget &    *gadg &         Gadget to handle \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Handles mutual exclusion of radio button gadgets or cycling of cycle gadgets. This 
+routine will simply return if this is not an STS radio button or cycle gadget. 
+This routine should be called in the IDCMP loop to change the gadget's status. 
+It simply calls \verb1HandleMXGadget()1
+   or \verb1HandleCycleGadget()1 as appropriate.
+If {\tt WaitForEndGadget()} is being used to wait for an STS requester-like window, 
+{\tt HandleSTSGadget()} need not be called explicitly as is is called by {\tt 
+WaitForEndGadget()}.
+
+The following code fragments show a simple IDCMP loop:
+
+\begin{verbatim}
+   /* Window */
+   struct Window *wind;
+
+   /* Variables for IDCMP handling */
+   struct   IntuiMessage *message;
+   ULONG    Signals;
+   ULONG    MIClass;
+   USHORT   MICode;
+   APTR     MIAddr;
+   ...
+
+   /* Main IDCMP loop */
+   for(;;)
+   {
+      /* Wait for messages from window */
+      Signals = Wait(1<<wind->UserPort->mp_SigBit);
+
+      /* Handle messages from the window */
+      while (message = (struct IntuiMessage *)
+         GetMsg(wind->UserPort))
+      {
+         /* Get info from message */
+         MIClass = message->Class;
+         MICode  = message->Code;
+         MIAddr  = message->IAddress;
+
+         ReplyMsg(message);   /* Reply to the message */
+
+         switch (MIClass)
+         {
+            case MENUPICK:    /* Deal with menu   */
+               if ((MICode) != MENUNULL)
+                  HandleMenu(MICode);
+               break;
+            case GADGETUP:    /* Deal with gadget */
+               HandleSTSGadget(wind,(struct Gadget *)MIAddr);
+               HandleGadget(MIAddr);
+               break;
+            case CLOSEWINDOW: /* Deal with window close */
+               QuitProgram();
+               break;
+            default:
+               break;
+         }
+      }
+   }
+\end{verbatim}
+
+
+\newpage
+\section{\sloppy HandleMXGadget(wind, gadg)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input: &  struct Window  &   *wind  &     Pointer to window containing \\
+          &                 &          &     gadgets \\
+          &  struct Gadget  &   *gadg  &     Pointer to clicked gadget \\
+\end{tabular}
+}\vspace{1ex}
+            
+   Handles mutual exclusion of a gadget. The routine is passed a pointer to a 
+\verb1Window1 structure and to a radio button style \verb1Gadget1 structure. This 
+button will then be activated and any other radio buttons in the mutual exclude 
+group will be deactivated. If the gadget is not an STS radio button, the routine 
+will return immediately. This routine is called by \verb1HandleSTSGadget()1 or may 
+be called independently within the program's IDCMP loop.
+
+   It may also be called with a NULL {\tt Window} pointer when the window is not
+actually displayed. This allows the initial setting of a group of MX gadgets to
+be set before displaying the window.
+   
+
+\newpage
+\section{\sloppy HandleCycleGadget(wind, gadg)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input: &  struct Window  &   *wind  &        Pointer to window containing \\
+          &                 &          &        gadget. \\
+          &  struct Gadget  &   *gadg  &        Gadget to handle \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Handles cycling of a cycle gadget. This routine is passed a pointer to a 
+\verb1Window1 structure and a pointer to an STS cycle \verb1Gadget1 structure. If 
+the gadget is not an STS cycle gadget, the routine will return immediately. This 
+routine is called by \verb1HandleSTSGadget()1 or may be called independently within 
+the program's IDCMP loop.
+
+
+\newpage
+\section{\sloppy CycleChoice(gadg)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input:  & struct Gadget &    *gadg   &       Pointer to cycle gadget \\
+   Returns:& int           &            &       Current gadget choice number \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Returns the current setting of a cycle gadget, the choices being numbered from 0.
+   Returns $-1$ if this is not a cycle gadget.
+
+Typically this would be used after {\tt WaitForEndGadget()} has returned or, if a 
+cycle gadget is in a main window (as opposed to a requester-like window), when a `Do 
+It', `Process', `Use', `Save', or `Exit' type gadget has been clicked.
+   
+\newpage
+\section{\sloppy MXChoice(glist)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input:  & struct Gadget &    **glist &       Array of MX gadgets \\
+   Returns:& int           &            &       Current gadget choice number \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Returns the current setting of a group of MX gadgets, the choices being
+   numbered form 0. Returns $-1$ if the array has not been initialised, this 
+   is not an MX gadget, or the active gadget cannot be found
+
+Typically this would be used after {\tt WaitForEndGadget()} has returned or, if a 
+group of MX gadgets is in a main window (as opposed to a requester-like window), 
+when a `Do It', `Process', `Use', `Save', or `Exit' type gadget has been clicked.
+   
+
+   
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% TEXT %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Text Routines}
+
+\section{\sloppy MakeText(itext, text, pen, xpos, ypos, justification)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   I/O:   &  struct IntuiText&  *itext        & Start of existing {\tt IntuiText} \\
+          &                  &                & list. NULL, if no list exists. \\
+   Input: &  char            &  *text         & Text string to use. \\
+          &  int             &  pen           & Pen to use for text. \\
+          &  int             &  xpos          & Pixel coordinates of text \\
+          &  int             &  ypos          &                              \\
+          &  int             &  justification & Justification  \\
+          &                  &                & 0: left \\
+          &                  &                & 1: right \\
+          &                  &                & 2: centre \\
+   Returns: & struct IntuiText * &            & Pointer to created {\tt IntuiText} \\
+\end{tabular}
+}\vspace{1ex}
+
+   Creates an \verb1IntuiText1 structure linking it into a list of \verb1IntuiText1
+   structures, if required. The justification flag is used to define the
+   meaning of the pixel coordinates. If right justified, the text will
+   be positioned such that the same coordinates as were used for a 1-high
+   boolean gadget (created with \verb1BuildBoolGadget()1) may be given, such that 
+   the gadget is properly labelled.
+
+   The text generated by this routine is always in the Topaz~80 font.
+
+
+\section{\sloppy BuildText(nw, text, pen, xpos, ypos, justif)}
+{\footnotesize
+\begin{tabular}{llll}
+   Input: &  struct NewWindow & *nw           & Pointer to {\tt NewWindow} \\
+          &  char             & *text         & Text string to use.        \\
+          &  int              & pen           & Pen to use for text.       \\
+          &  int              & xpos          & Pixel coordinates of text  \\
+          &  int              & ypos          &                            \\
+          &  int              & justification & Justification              \\
+          &                   &               & 0: left                    \\
+          &                   &               & 1: right                   \\
+          &                   &               & 2: centre                  \\
+\end{tabular}
+}\vspace{1ex}
+
+   Creates text for a {\tt NewWindow} structure. Since there is no way of doing
+   this directly, a dummy gadget is created (if one doesn't already exist)
+   and the text is linked to that. The routine first creates an {\tt IntuiText}
+   structure. It then searches the {\tt NewWindow}'s gadget list for a dummy 
+   gadget at 0,0. If none is found, one is created. The {\tt IntuiText} is then
+   linked into the gadget's {\tt GadgetText} linked list. The justification 
+   flag is used to define the meaning of the pixel coordinates. 
+   If right justified, the text will
+   be positioned such that the same coordinates as were used for a 1-high
+   boolean gadget (created with \verb1BuildBoolGadget()1) may be given, such that 
+   the gadget is properly labelled.
+
+   The text generated by this routine is always in the Topaz~80 font.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%  MENUS  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Menu Building Routines}
+
+These routine allow text menus to be built automatically. The sizing and spacing of 
+the menu items and their select boxes will be performed on the basis of the screen's 
+default font. The routines will only create single column menus (as used by the vast 
+majority of programs). 
+
+If graphical menu items are required, these must be created manually and added to 
+the menu list built by these routines. Note that there is no {\tt MenuID} field 
+analagous to {\tt GadgetID} and there is thus no way of identifying STS 
+built menus. Therefore, if 
+\verb1FreeSTSMenus()1 is going to be called to free the memory allocated by 
+\verb1BuildMenu()1 and \verb1BuildMenuItem()1, any \verb1MenuItem1 structures which 
+are added manually should be malloc()'d and not declared as static variables.
+\verb1FreeSTSMenus()1 frees associated \verb1IntuiText1 structures, but it will not 
+attempt to free \verb1Image1 structures which are most likely to be static.
+
+\section{\sloppy BuildMenu(scrn, prevmenu, text)}
+\label{sec:menus}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input:  & struct Screen & *scrn      &    Pointer to screen or NULL for \\
+           &               &            &    Workbench (used to get font data) \\
+           & struct Menu   & *prevmenu  &    Pointer to previous menu (or NULL \\
+           &               &            &    if this is the first) \\
+           & char          & *text      &    Text for menu title \\
+   Returns:& struct Menu * &            &    Pointer to built \verb1Menu1 structure \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Builds a \verb1Menu1 structure. Positioning and formatting is automatic and will
+   account for the default font of the screen supplied or Workbench. Note that if 
+this is not the first menu, the {\em previous\/} menu, not the first menu, must be 
+specified in \verb1prevmenu1. Thus, the following fragment of code would build four 
+menus for a Workbench window:
+\begin{verbatim}
+   struct Menu *menu1,
+               *menu2,
+               *menu3,
+               *menu4;
+   ...
+   menu1 = BuildMenu(NULL, NULL,  "Project");
+   menu2 = BuildMenu(NULL, menu1, "Tools");
+   menu3 = BuildMenu(NULL, menu2, "Process");
+   menu4 = BuildMenu(NULL, menu3, "Block");
+\end{verbatim}
+
+   
+   
+\newpage
+\section{\sloppy BuildMenuItem(scrn, type, parent, text, altkey, fpen, bpen, check, font)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input:   & struct Screen & *scrn      &     Pointer to screen or NULL for \\
+            &               &            &     Workbench          \\
+            & int           & type       &     0: item, 1: subitem \\
+            & APTR          & *parent    &     Pointer to parent {\tt Menu} (type = 0) \\
+            &               &            &     or {\tt MenuItem} (type = 1) \\
+            & char          & *text      &     Text for menu item \\
+            & char          & altkey     &     Command key (This is a char not \\
+            &               &            &     a string!) \\
+            & int           & fpen       &     Front pen (Default: 0)   \\
+            & int           & bpen       &     Back pen  (Default: 0)\\
+            & int           & check      &     Control use of tick mark \\
+            &               &            &        0: No tick mark \\
+            &               &            &        1: Leave space, but no tick \\
+            &               &            &        2: Use a tick mark \\
+            &               &            &        3: Use a tick mark and tick it. \\
+            & int           & font       &     Control the font usage \\
+            &               &            &        0: Topaz 80 \\
+            &               &            &        1: Screen's font. \\
+   Returns: & struct MenuItem * &        &    Pointer to built {\tt MenuItem} \\
+\end{tabular}
+}\vspace{1ex}
+
+   Builds a \verb1MenuItem1 structure from the supplied information. Positioning
+   and formating is automatic using the font of the screen supplied or
+   Workbench. By setting \verb1type1 to 1 and supplying a \verb1MenuItem1 rather than
+   a \verb1Menu1, this will create a sub-menu. Both {\tt bpen} and {\tt fpen} must 
+be 0 for default pens to be selected.
+   
+   The following example would add menu items and subitems to the first two menus 
+created in Section~\ref{sec:menus}.
+{\footnotesize
+\begin{verbatim}
+   struct MenuItem *MenuOpen,
+                   *MenuSave,
+                   *MenuSaveAs,
+                   *MenuBrush,
+                   *MenuSmall,
+                   *MenuLarge;
+   ...
+   MenuOpen   = BuildMenuItem(NULL,0,menu1,"Open",     'O', 0,0,0,1);
+   MenuSave   = BuildMenuItem(NULL,0,menu1,"Save",     'S', 0,0,0,1);
+   MenuSaveAs = BuildMenuItem(NULL,0,menu1,"Save As",  'Z', 0,0,0,1);
+   MenuBrush  = BuildMenuItem(NULL,0,menu2,"Brush",    '\0',0,0,0,1);
+   MenuSmall  = BuildMenuItem(NULL,1,MenuBrush,"Small",'\0',0,0,0,1);
+   MenuLarge  = BuildMenuItem(NULL,1,MenuBrush,"Large",'\0',0,0,0,1);
+\end{verbatim}
+}
+   
+\newpage
+\section{\sloppy BuildImageMenu(type, parent, image\_data, xsize, ysize, col)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input:   & int           & type       &     0: item, 1: subitem \\
+            & APTR          & *parent    &     Pointer to parent {\tt Menu} (type=0) \\
+            &               &            &     or {\tt MenuItem} (type=1) \\
+            & UBYTE         & *image\_data &    Array of image data \\
+            & int           & xsize      &     Image width \\
+            & int           & ysize      &     Image height \\
+            & int           & depth      &     Image depth \\
+            & int           & col        &     Column number \\
+   Returns: & struct MenuItem * &        &    Pointer to built {\tt MenuItem} \\
+\end{tabular}
+}\vspace{1ex}
+
+   Builds an image-based \verb1MenuItem1 structure from the supplied information.
+   Positioning and formating is automatic based on the size of the image. Multi-column
+   menus may be created by specifying which column the image should appear in.
+   Normally this should be zero. Best results are obtained by having all the image
+   items in a group of identical size. If the images are not of the same size, 
+   their hit-boxes will all be set to the dimension of the largest image. Mixing 
+   of images and text items within a group is not yet fully supported.
+   By setting \verb1type1 to 1 and supplying a \verb1MenuItem1 rather than
+   a \verb1Menu1, this will create a sub-menu. 
+   
+   N.B.\ The \verb1image_data1 array must be placed in Chip RAM. Under Lattice~C,
+   this may be achieved as shown in the example below:
+
+{\footnotesize
+\begin{verbatim}
+   /* Images are of dimensions 50x8, depth=1 */
+   USHORT __chip Image1[] = {
+      0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,
+      0x0000,0x0000,0x0000,0x0000,0x1FFF,0xFFFF,0xFFFE,0x0000,
+      0x1FFF,0xFFFF,0xFFFE,0x0000,0x0000,0x0000,0x0000,0x0000,
+      0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000
+   };
+
+   USHORT __chip Image2[] = {
+      0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,
+      0x0000,0x0000,0x0000,0x0000,0x38E3,0x8E38,0xE38E,0x0000,
+      0x38E3,0x8E38,0xE38E,0x0000,0x0000,0x0000,0x0000,0x0000,
+      0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000
+   };
+
+   struct MenuItem *MenuLS1,
+                   *MenuLS2;
+   ...
+   MenuLS1 = BuildImageMenu(1,(APTR)MenuBrush,ImageLine1,50,8,1,0);
+   MenuLS2 = BuildImageMenu(1,(APTR)MenuBrush,ImageLine2,50,8,1,0);
+\end{verbatim}
+}
+   
+\newpage
+\section{\sloppy MxMenu(parent, menuitem1, menuitem2)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input:  & struct Menu     &  *parent    & Pointer to start of menu list \\
+   I/O:    & struct MenuItem &  *menuitem1 & Pointer to item or subitem \\
+           & struct MenuItem &  *menuitem2 & Pointer to item or subitem \\
+   Returns:& int             &             & 0: Failure, 1: Success \\
+\end{tabular}
+}\vspace{1ex}
+            
+   Makes two menu items, or subitems, mutually exclusive. The two 
+   (sub-)items must be in the same group (i.e.\ they must both be items of the same 
+menu or subitems of the same item). Note that {\tt parent} is the parent {\tt Menu} 
+even if these are sub-items.
+All pairs which are to exclude one another must be specified using 
+separate calls to \verb1MxMenu()1. Thus if {\tt item1}, {\tt item2} and {\tt item3} 
+are all to exclude one another, one must make 3 calls to {\tt MxMenu()}:
+\begin{verbatim}
+      MxMenu(menu3, item1, item2);
+      MxMenu(menu3, item1, item3);
+      MxMenu(menu3, item2, item3);
+\end{verbatim}
+   
+
+
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% MISC. & CLEANUP %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Miscellaneous and Cleanup Routines}
+
+
+\section{\sloppy SelectPens(scrn, tlpen, brpen)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input:  & struct Screen & *scrn  &        Screen for which pens to be found \\
+   Output: & int           & *tlpen &        The top left pen \\
+           & int           & *brpen &        The bottom right pen \\
+\end{tabular}
+}\vspace{1ex}
+            
+   Given a screen pointer (or NULL, in which case uses the Workbench),
+   calculates the `best' pair of pens to use for the 3D look. Ignoring Pen~0 (the 
+background pen), the darkest
+   available pen is selected for the bottom right. If a pen of the same
+   colour bias is available which is bright enough, this is selected for
+   top left; otherwise, the brightest pen is selected. The values returned for {\tt 
+tlpen} and {\tt brpen} may then be used in calls to {\tt BuildBoolGadget()} and 
+other gadget building routines to specify the pen colours explicitly.
+
+   
+\newpage
+\section{\sloppy DrawFrame(rp, left, top, width, height, tlpen, brpen, depress)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input: &  struct RastPort &  *rp     & Pointer to {\tt RastPort} \\
+          &  int             &  left    & Left X-coordinate \\
+          &  int             &  top     & Top Y-coordinate \\
+          &  int             &  width   & Width (in pixels)\\
+          &  int             &  height  & Height (in pixels) \\
+          &  int             &  tlpen   & Top left pen     (0: standard) \\
+          &  int             &  brpen   & Bottom right pen (0: standard) \\
+          &  int             &  depress & 0: Raised, 1: Depressed. \\
+\end{tabular}
+}\vspace{1ex}
+            
+   Draws a raised or depressed frame into a rastport. This can be used to produce a 
+raised, or depressed, `panel' in a window or requester-like window. Both {\tt tlpen} 
+and {\tt brpen} must be 0 to select pens automatically based on the OS version.
+The routine draws directly into the window's {\tt RastPort} and is thus best used 
+with windows as opposed to requester-like windows which will be removed and returned 
+to the screen frequently. For requester-like windows, it is better to use {\tt 
+BuildFrame()}.
+   
+
+\newpage
+\section{\sloppy BuildFrame(nw, left, top, width, height, tlpen, brpen, depress)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input: &  struct NewWindow&  *nw     & Pointer to \verb1NewWindow1 structure \\
+          &                  &          & to which border is to be linked. \\
+          &  int             &  left    & Left X-coordinate \\
+          &  int             &  top     & Top Y-coordinate \\
+          &  int             &  width   & Width \\
+          &  int             &  height  & Height \\
+          &  int             &  tlpen   & Top left pen     (0: standard) \\
+          &  int             &  brpen   & Bottom right pen (0: standard) \\
+          &  int             &  depress & 0: Raised, 1: Depressed. \\
+\end{tabular}
+}\vspace{1ex}
+            
+   Creates a raised or depressed frame by attaching it to a dummy gadget in
+   the {\tt NewWindow} gadget list. A dummy gadget is only created if one does not
+   already exist at position 0,0 in the window; if one already exists, the frame will 
+be added to it. Both {\tt tlpen} and {\tt brpen} 
+must be 0 to select pens automatically based on the OS version. The frame produced 
+is identical to that created by {\tt DrawFrame()}. {\tt BuildFrame()} is easier to 
+use than {\tt DrawFrame()} with requester-like windows, as the frame will be attached 
+to the {\tt NewWindow} structure and will be drawn automatically when {\tt 
+OpenWindow()} is called.
+
+\newpage
+\section{\sloppy DisplayWindowReq(Reqnw, wind)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input:  & struct NewWindow & *Reqnw &  NewWindow structure for \\
+           &                  &        &  window-based requester \\
+           & struct Window    & *wind  &  Parent window for requester. \\
+   Returns:& struct Window *  &        &  Pointer to created window. \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Displays a window to be used as a requester. A dummy true requester is also
+   attached to the parent window to lock its gadgets and menus. The
+   use of a dummy requester is the Commodore-recommended method to lock a
+   window while using another window as a requester.
+   
+\newpage
+\section{RemoveWindowReq(reqwind, parent)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input:  & struct Window &    *reqwind & Pointer to a window-based \\
+           &               &             & requester. \\
+           & struct Window &    *parent  & Pointer to the parent window.\\
+\end{tabular}
+}\vspace{1ex}
+   
+   Removes a window-based requester. The parent window locked by the call to 
+   DisplayWindowReq() will be unlocked by removing the dummy true requester.
+
+
+\newpage
+\section{\sloppy STSAutoRequest(wind, itext, oktext, cantext, posflags, negflags, xsize, ysize)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input:  & struct Window    & *wind   & Window with which requester is \\
+           &                  &         & associated \\
+           & struct IntuiText & *itext  & Text to display in requester \\
+           & struct IntuiText & *oktext & Text for OK gadget  \\
+           & struct IntuiText & *cantext& Text for CANCEL gadget \\
+           & ULONG            & posflags& IDCMP flags to satisfy as OK \\
+           & ULONG            & negflags& IDCMP flags to satisfy as CANCEL \\
+           & int              & xsize   & X size of requester (ignored) \\
+           & int              & ysize   & Y size of requester (ignored) \\
+   Returns:& int              &         & 0: Cancel clicked, 1: OK Clicked \\
+\end{tabular}
+}\vspace{1ex}
+
+   {\tt AutoRequest()} looks fine under V2.0, but looks bad under V1.3.
+   {\tt STSAutoRequest()} It is used identically to {\tt AutoRequest()}.
+
+   Under V2.0, this routine calls {\tt AutoRequest()}; under V1.3 it will 
+   display a window based requester which is designed to look like the
+   V2.0 AutoRequester.
+      
+   The requester window produced under V1.3 behaves as does the V2.0 AutoRequester:
+   the specified width {\tt xsize} and height {\tt ysize} are ignored and only the 
+   first {\tt IntuiText} structure in the {\tt oktext} and {\tt cantext} linked 
+   lists will be used. 
+   The V2.0 autodoc states that `some of the parameters of your {\tt IntuiText}'
+   are ignored. The code for {\tt STSAutoRequest()} ignores {\em all\/} the 
+   position data
+   in the {\tt itext IntuiText} linked list. Rather, each string is centred and the
+   spacing along the y-axis is optimised for the font used for each item of {\tt 
+   IntuiText}. This code actually performs better than the V2.0 system supplied
+   routine when large system screen text defaults are chosen by the end-user.
+   
+   The programmer may decide to recompile this routine so the STS supplied code
+   is used under V2.0 as well as V1.3. This is done by removing, or commenting
+   out the line:
+\begin{verbatim}
+   #define V2AUTOREQ 1
+\end{verbatim}
+   from the first line of the source file {\tt GadgetLib.c} and recompiling.
+
+   In common with the V2.0 {\tt AutoRequest()}, the \stslib\ supplied requester
+   does not lock the parent window against gadget and menu access. This is 
+   unlike ordinary requesters or those produced by\\ {\tt DisplayWindowReq()}.
+
+   The only limitation of the requester generated by the code in 
+   {\tt STSAutoRequester()} 
+   compared with the system supplied version is that it is not possible to respond
+   to the requester using the usual {\em Left-Amiga-V\/} (OK) and 
+   {\em Left-Amiga-B\/} key combinations.
+
+
+\newpage
+\section{\sloppy ReqMessage(wind, string, flag)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input:  & struct Window  &   *wind   & Window in which to issue message \\
+           & char           &   *string & String for message \\
+           & int            &   flag    & 0: OK/OK    1: OK/CANCEL \\
+   Returns:& int            &           & 0: CANCEL clicked, 1: OK clicked \\
+\end{tabular}
+}\vspace{1ex}
+
+   Displays a message in an {\tt STSAutoRequester()} and waits for the user to click 
+   a gadget. Returns a value depending on the gadget clicked. If {\tt flag} is
+   set to 0, both gadgets will be `OK'; if {\tt flag} is set to 1, an `OK' and
+   a `CANCEL' gadget will be displayed.
+   
+   
+\newpage
+\section{\sloppy Die(string)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input: &  char         &     *string & Character string. \\
+\end{tabular}
+}\vspace{1ex}
+
+   If {\tt IntuitionBase} is available, {\tt Die()} displays {\tt string} in an\\
+   {\tt STSAutoRequester()} and waits till the user clicks a gadget before 
+   calling the programmer supplied {\tt Cleanup()} routine. Otherwise displays 
+   the message on {\tt stdout} before calling {\tt Cleanup()} and exiting.
+
+   This routine is used by routines in \stslib\ and should be used by the
+   programmer to provide a central program death routine.
+
+\newpage
+\section{\sloppy FreeSTSGadgets(firstgadget)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input:  & struct Gadget &*firstgadget &   Start of gadget list \\
+   Returns:& struct Gadget * &           &   Start of list of any non-STS \\
+           &               &             & gadgets, which haven't been freed. \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Frees memory allocated by \verb1BuildBoolGadget()1 or\\ \verb1BuildStringGadget()1.
+Note that the gadget list must be detached from the Window before calling this
+   routine. Alternatively, it should be called {\em after\/} \verb1CloseWindow()1. 
+Checks the gadget's {\tt GadgetID} field to check the \verb1STS_GADGET1 bit has 
+been set. Any non-STS
+   gadgets will be linked back into a list, the head of which will be 
+   returned by the routine.
+
+\newpage
+\section{\sloppy FreeSTSMenus(menu)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input: &  struct Menu &   *menu   &       Pointer to start of menu list \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Frees {\tt Menu} structures, {\tt MenuItem} structures (items and subitems) and 
+associated {\tt IntuiText} structures which have been allocated by 
+\verb1BuildMenu()1 and \verb1BuildMenuItem()1.
+
+Note that there is no {\tt MenuID} field analagous to {\tt GadgetID} and there 
+is therefore no way of identifying STS built menus. Thus, if 
+\verb1FreeSTSMenus()1 is going to be called to free the memory allocated by 
+\verb1BuildMenu()1 and \verb1BuildMenuItem()1, any \verb1MenuItem1 structures which 
+are added manually should be malloc()'d and not declared as static variables.
+\verb1FreeSTSMenus()1 frees associated \verb1IntuiText1 structures, but it will not 
+attempt to free \verb1Image1 structures which are most likely to be static.
+
+\newpage
+\section{\sloppy FreeIText(itext)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input: &  struct IntuiText & *itext  &    Pointer to first text in list \\
+\end{tabular}
+}\vspace{1ex}
+
+   Frees a linked list of {\tt IntuiText} structures. This routine should be used
+to free memory allocated by {\tt CreateIText()} and is also called by 
+{\tt FreeSTSGadgets()}.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% MACROS %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Macros}
+
+These macros are defined in \verb1<sts/stslib.h>1 and are intented mainly for 
+internal use by the \stslib\ routines. However, they may also be used by the 
+programmer using \stslib.
+
+\section{\sloppy isSTS(gadg)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input:  & struct Gadget &    *gadg    &      Pointer to a gadget. \\
+   Returns:& BOOL          &             &                        \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Returns TRUE if this is an STS gadget; else returns FALSE.
+
+
+\section{\sloppy isCYCLE(gadg)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input:  & struct Gadget  &   *gadg   &       Pointer to a gadget. \\
+   Returns:& BOOL           &           &             \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Returns TRUE if this is an STS cycle gadget; else returns FALSE.
+
+
+\section{\sloppy isMX(gadg)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input:  & struct Gadget&     *gadg  &        Pointer to a gadget. \\
+   Returns:& BOOL         &            &                                \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Returns TRUE if this is an STS mutual exclude (radio button) gadget; else 
+returns FALSE.
+
+   
+\section{\sloppy isDUMMY(gadg)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input:   &struct Gadget &    *gadg   &       Pointer to a gadget. \\
+   Returns: &BOOL          &            &                          \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Returns TRUE if this is an STS dummy gadget; else returns FALSE.
+
+\section{\sloppy isSET(gadg)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input:   &struct Gadget &    *gadg   &       Pointer to a gadget. \\
+   Returns: &BOOL          &            &                          \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Returns TRUE if this gadget is activated; else returns FALSE.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% DEFINES %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Defines}
+   
+These are defined in \verb1<sts/stslib.h>1.
+
+\section{STS\_CHECKYSTEP}    Suggested step along the Y-axis for Check and
+                              Button Gadgets.
+
+\section{STS\_CYCLEYSTEP}    Suggested step along the Y-axis for cycle gadgets.
+
+\section{STS\_MAXUNDO}       
+Maximum size of undo buffer used by text gadgets.
+
+\section{STS\_GADGET}        
+Flag in gadget's {\tt GadgetID} field to indicate an STS gadget.
+
+\section{STS\_MXGADG}        
+Flag in gadget's {\tt GadgetID} field to indicate a mutual exclude gadget.
+
+\section{STS\_CYCLE}         
+Flag in gadget's {\tt GadgetID} field to indicate a cycle gadget.
+
+\section{STS\_DUMMY}         
+Flag in gadget's {\tt GadgetID} field to indicate a dummy gadget.
+
+\section{STS\_IDMASK}
+The flags \verb1STS_GADGET1, \verb1STS_MXGADG1, \verb1STS_CYCLE1 and 
+\verb1STS_DUMMY1 occupy the top 4 bits of the {\tt GadgetID} field of a gadget. 
+ANDing the {\tt GadgetID} with \verb1STS_IDMASK1 will leave the value stored in the 
+remaining bits allowing the programmer to use this part of the {\tt GadgetID} for 
+private purposes. Note that the bits used by \stslib\ are not guaranteed to remain 
+the same in future---additional bits may get used.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% INTERNALS %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Internal Routines}
+   The following routines are designed for internal use by the routines
+   above and are not meant to be called by the user.
+
+\section{\sloppy MakeGadgText(gadg, text, textpen)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   I/O:    & struct Gadget & *gadg     &     Gadget to which text is to be \\
+           &               &           &     linked \\
+   Input:  & char          & *text     &     Text string to place in gadget \\
+           & int           & textpen   &     Pen to use for text \\
+\end{tabular}
+}\vspace{1ex}
+            
+   Creates an \verb1IntuiText1 structure and links it to the gadget. The text will
+   be placed in the middle of the gadget. This is called by \verb1BuildBoolGadget()1.
+
+
+\section{\sloppy MakeGadgBorder(gadg, tlpen, brpen)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   I/O:   &  struct Gadget&  *gadg   &       Gadget to which border is to be  \\
+          &               &          &       linked \\
+   Input: &  int          &  tlpen   &       Top-left pen \\
+          &  int          &  brpen   &       Bottom-right pen \\
+\end{tabular}
+}\vspace{1ex}
+            
+   Creates a 3D border for a boolean type gadget. The pens must be specfied
+   correctly. This is called by \verb1BuildBoolGadget()1.
+   
+
+\section{\sloppy FreeBorders(bord)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input: &  struct Border & *bord   &       Pointer to first border in list \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Frees a linked list of {\tt Border} structures. This routine is called by 
+   {\tt FreeSTSGadgets()}.
+   
+
+\section{\sloppy MakeGadgDBorder(gadg, tlpen, brpen)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   I/O:   &  struct Gadget & *gadg     &     Gadget to which border is to be \\
+          &                &           &     linked \\
+   Input: &  int           & tlpen     &     Top-left pen \\
+          &  int           & brpen     &     Bottom-right pen \\
+\end{tabular}
+}\vspace{1ex}
+            
+   Creates a 3D double border for a string type gadget. The pens must be
+   specfied correctly. This is called by \verb1BuildStringGadget()1.
+   
+
+\section{\sloppy MakeStringInfo(gadg, textbuffer, nchar)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   I/O:   &  struct Gadget & *gadg        &  Gadget for which string info must \\
+          &                &              &  be created. \\
+   Input: &  char          & *textbuffer  &  Text buffer in which gadget text \\
+          &                &              &  will be stored. \\
+          &  int           & nchar        &  Size of buffer. \\
+\end{tabular}
+}\vspace{1ex}
+            
+   Creates the \verb1StringInfo1 structure for a string gadget and links it to the
+   gadget. This is called by \verb1BuildStringGadget()1.
+
+
+\section{\sloppy MakeCheckText(gadg, text, textpen, justification)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input: &  struct Gadget&  *gadg         & Gadget to which text is to be \\
+          &               &                & linked \\
+          &  char         &  *text         & Text string to place by gadget \\
+          &  int          &  textpen       & Pen to use for text \\
+          &  int          &  justification & Text justification \\
+\end{tabular}
+}\vspace{1ex}
+
+   Creates an \verb1IntuiText1 structure and links it to the gadget. The text will
+   be placed to the right or left of the gadget. 
+   This is called by \verb1MakeCheckBox()1.
+
+
+\section{\sloppy MakePropInfo(gadg, max, nstep, level, orientation)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   I/O:   &  struct Gadget & *gadg        &  Gadget for which prop info must \\
+          &                &              &  be created. \\
+   Input: &  int           & max          &  Max value reresented by slider \\
+          &  int           & nstep        &  Number of slider steps \\
+          &  int           & level        &  Initial slider level \\
+          &  int           & orientation  &  0: Horizontal, \\
+          &                &              &  1: Vertical \\
+\end{tabular}
+}\vspace{1ex}
+
+   Creates the \verb1PropInfo1 structure for a slider gadget and links it to the
+   gadget. This is called by \verb1BuildSliderGadget()1.
+
+
+\section{\sloppy MakePropBorder(parent, tlpen, brpen)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   I/O:  &   struct Gadget & *parent    &    Slider gadget for which border is \\
+         &                 &            &    to be created \\
+   Input:&   int           & tlpen      &    Top left pen \\
+         &   int           & brpen      &    Bottom right pen \\
+\end{tabular}
+}\vspace{1ex}
+
+   Makes a border for a slider gadget. Normally this is created
+   automatically by Intuition---one doesn't get to link a nice 3D border to
+   the \verb1Gadget1 structure. Thus this routine specifies the slider gadget to be 
+   borderless and links another dummy boolean gadget to it placed just to the top 
+   left of the slider, but with zero size. The 3D border is linked to this.
+
+
+\section{\sloppy SwitchMXGads(wind, gad1, gad2)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input: &  struct Window & *wind   &       Window containing gadgets \\
+          &  struct Gadget & *gad1   &       Pointer to gadget \\
+          &  struct Gadget & *gad2   &       Pointer to gadget \\
+\end{tabular}
+}\vspace{1ex}
+            
+   Selects {\tt gad1} and deselects {\tt gad2}. Called by \verb1HandleMXGadget()1.
+
+
+\section{\sloppy MakeCycleBorder(gadg, textpen, tlpen, brpen)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input: &  struct Gadget&  *gadg   &       Pointer to gadget \\
+          &  int          &  textpen &       Text pen (used for cyclic arrow) \\
+          &  int          &  tlpen   &       Top left pen \\
+          &  int          &  brpen   &       Bottom right pen \\
+\end{tabular}
+}\vspace{1ex}
+            
+   Creates the border for a cycle gadget (including the cyclic arrow).
+   Called by \verb1BuildCycleGadget()1
+   
+            
+\section{\sloppy MakeCycleText(gadg, textarray, textpen)}
+
+{\footnotesize
+\begin{tabular}{llll}
+   Input: &  struct Gadget&  *gadg        &  Pointer to gadget \\
+          &  char         &  *textarray[] &  Array of pointers to strings \\
+          &  int          &  textpen      &  Text pen \\
+\end{tabular}
+}\vspace{1ex}
+   
+   Creates an \verb1IntuiText1 structure for text in a cycle gadget and sets
+   the gadget's UserData field to point to an \verb1STS_Cycle1 structure which 
+   points to the rest of the strings and contains the current choice and number 
+   of choices.
+
+
+
+
+%
+% Input the index....
+%
+%\newpage
+%\input{stslib.index}
+
+\newpage
+\thispagestyle{empty}
+\begin{center}
+\Large\stslib\bf\ Bug Report
+\end{center}
+\vspace*{1ex}
+Please complete this form and return to {\sf SciTech Software}, 23 
+Stag Leys, Ashtead, Surrey, U.K., KT21 2TD.
+\vspace*{3em}
+
+Name:\hrulefill
+
+Address 1:\hrulefill
+
+Address 2:\hrulefill
+
+Town:\hrulefill
+
+County:\hrulefill
+
+Postcode:\hrulefill
+
+Country:\hrulefill
+
+\vspace*{2em}
+
+Computer: A500 / A500P / A600 / A1000 / A1500 / B2000 /
+
+\hspace*{2cm} A2500 / A3000 / A3000T
+
+Memory:\hrulefill
+
+Operating System: V1.3 / V2.04 / OTHER\hrulefill
+
+Other Software Running Concurrently:\hrulefill
+\vspace*{1em}
+
+Please describe the error or bug you are seeing.
+\vfill\vfill
+\begin{center}
+Thankyou for your assistance
+\end{center}
+
+\newpage
+\thispagestyle{empty}
+\begin{center}
+\Large\stslib\bf\ Enhancement Request
+\end{center}
+\vspace*{1ex}
+Please complete this form and return to {\sf SciTech Software}, 23 
+Stag Leys, Ashtead, Surrey, U.K., KT21 2TD.
+\vspace*{3em}
+
+Name:\hrulefill
+
+Address 1:\hrulefill
+
+Address 2:\hrulefill
+
+Town:\hrulefill
+
+County:\hrulefill
+
+Postcode:\hrulefill
+
+Country:\hrulefill
+
+\vspace*{2em}
+
+If there are any new features you would like to see incorporated in the software,
+please detail them below. All requests will be considered for addition to the 
+next version of the software.
+\vfill\vfill
+\begin{center}
+Thankyou for your assistance
+\end{center}
+\end{document}

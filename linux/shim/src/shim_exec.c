@@ -28,8 +28,10 @@
 #include <pthread.h>
 #include <unistd.h>
 #include <proto/exec.h>
+#include <dos/dosextens.h>
 #include <graphics/gfxbase.h>
 #include <intuition/intuitionbase.h>
+#include <rexx/rxslib.h>
 #include "shim_backend.h"
 #include "shim_device.h"
 
@@ -248,7 +250,12 @@ struct Task *FindTask(CONST_STRPTR name)
    if(this_task) return(this_task);
 
    pthread_once(&task_once, task_init_once);
-   if(!(t = calloc(1, sizeof(*t))))
+   /* Allocated as a struct Process, as programs on the Amiga are, so
+      code that casts FindTask(NULL) to struct Process * and uses its
+      fields (routines/GetAFile.c: pr_WindowPtr) stays in bounds.
+      pr_Task is the first member, so t points at the whole thing and
+      task_destroy()'s free(t) frees it. */
+   if(!(t = calloc(1, sizeof(struct Process))))
    {
       fprintf(stderr, "FindTask: out of memory\n");
       abort();
@@ -694,6 +701,9 @@ static const struct KnownLibrary {
    { "layers.library",    sizeof(struct Library),       NULL          },
    { "utility.library",   sizeof(struct Library),       NULL          },
    { "asl.library",       sizeof(struct Library),       NULL          },
+   /* ARexx: opens, so a program keeps its ARexx menus, but every macro
+    * launch is refused with a requester (shim_rexx.c). */
+   { "rexxsyslib.library", sizeof(struct RxsLib),       NULL          },
 };
 #define NKNOWN (sizeof(known) / sizeof(known[0]))
 

@@ -65,4 +65,8 @@ struct IOStdReq *CreateStdIO(struct MsgPort *port);
 void            DeleteStdIO(struct IOStdReq *ioReq);
 struct MsgPort *CreatePort(CONST_STRPTR name, LONG pri);
 void            DeletePort(struct MsgPort *port);
+
+/* Declared so every call has a prototype (Rxil's init.c); not yet
+ * implemented by the shim. */
+struct MsgPort *FindPort(CONST_STRPTR name);
 #endif

@@ -91,7 +91,7 @@ ReadData(struct FileHandle *fh)
    /* While there is data in the file */
    while(mygetsbuff(fh,buffer,sizeof(buffer),&iobuff))
    {
-      terminate(buffer);
+      TERMINATE(buffer);  /* 10.12.26 was terminate(): see macros.h V2.0 */
       
       /* If it's not a blank line */
       if((*buffer) && (*buffer != '\n') && (*buffer != '\r'))

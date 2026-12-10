@@ -29,6 +29,7 @@
 #include <stdio.h>
 #include <proto/dos.h>
 #include <proto/intuition.h>
+#include "mylib:AmigaSupp.h"  /* ReqMessage() etc. (10.12.26) */
 
 
 

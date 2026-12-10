@@ -1,0 +1,71 @@
+\contentsline {chapter}{\numberline {1}Distribution Information}{6}
+\contentsline {chapter}{\numberline {2}Introduction}{8}
+\contentsline {section}{\numberline {2.1}Installation}{9}
+\contentsline {section}{\numberline {2.2}Writing Code to Use \unhbox \voidb@x \hbox {\pbf STSLib}}{10}
+\contentsline {subsection}{\numberline {2.2.1}Special Requirements}{10}
+\contentsline {subsection}{\numberline {2.2.2}General Points}{11}
+\contentsline {section}{\numberline {2.3}Linking With \unhbox \voidb@x \hbox {\pbf STSLib}}{11}
+\contentsline {chapter}{\numberline {3}Window Building Routines}{13}
+\contentsline {section}{\numberline {3.1}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ BuildWindow(scrn, left, top, width, height, title, sizing, closegadget)}{13}
+\contentsline {chapter}{\numberline {4}Gadget Building Routines}{15}
+\contentsline {section}{\numberline {4.1}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ BuildBoolGadget(nw, text, left, top, xsize, ysize, textpen, tlpen, brpen, toggle, selected)}{15}
+\contentsline {section}{\numberline {4.2}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ MakeEndGadget(gadg)}{17}
+\contentsline {section}{\numberline {4.3}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ BuildStringGadget(nw, textbuffer, nchar, left, top, size, tlpen, brpen, justification, int\unhbox \voidb@x \kern .06em \vbox {\hrule width.3em}gadg)}{18}
+\contentsline {section}{\numberline {4.4}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ BuildCheckBox(nw, text, left, top, textpen, tlpen, brpen, selected, justification)}{19}
+\contentsline {section}{\numberline {4.5}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ BuildSliderGadget(nw, left, top, size, max, nstep, level, tlpen, brpen, orientation)}{20}
+\contentsline {section}{\numberline {4.6}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ BuildRadioButton(nw, text, left, top, textpen, tlpen, brpen, selected, justification, glist)}{21}
+\contentsline {section}{\numberline {4.7}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ BuildCycleGadget(nw, textarray, left, top, size, textpen, tlpen, brpen)}{22}
+\contentsline {chapter}{\numberline {5}Gadget Handling Routines}{23}
+\contentsline {section}{\numberline {5.1}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ WaitForEndGadget(wind)}{23}
+\contentsline {section}{\numberline {5.2}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ HandleSTSGadget(wind, gadg)}{24}
+\contentsline {section}{\numberline {5.3}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ HandleMXGadget(wind, gadg)}{26}
+\contentsline {section}{\numberline {5.4}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ HandleCycleGadget(wind, gadg)}{27}
+\contentsline {section}{\numberline {5.5}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ CycleChoice(gadg)}{28}
+\contentsline {section}{\numberline {5.6}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ MXChoice(glist)}{29}
+\contentsline {chapter}{\numberline {6}Text Routines}{30}
+\contentsline {section}{\numberline {6.1}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ MakeText(itext, text, pen, xpos, ypos, justification)}{30}
+\contentsline {section}{\numberline {6.2}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ BuildText(nw, text, pen, xpos, ypos, justif)}{31}
+\contentsline {chapter}{\numberline {7}Menu Building Routines}{32}
+\contentsline {section}{\numberline {7.1}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ BuildMenu(scrn, prevmenu, text)}{32}
+\contentsline {section}{\numberline {7.2}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ BuildMenuItem(scrn, type, parent, text, altkey, fpen, bpen, check, font)}{34}
+\contentsline {section}{\numberline {7.3}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ BuildImageMenu(type, parent, image\unhbox \voidb@x \kern .06em \vbox {\hrule width.3em}data, xsize, ysize, col)}{35}
+\contentsline {section}{\numberline {7.4}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ MxMenu(parent, menuitem1, menuitem2)}{36}
+\contentsline {chapter}{\numberline {8}Miscellaneous and Cleanup Routines}{37}
+\contentsline {section}{\numberline {8.1}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SelectPens(scrn, tlpen, brpen)}{37}
+\contentsline {section}{\numberline {8.2}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DrawFrame(rp, left, top, width, height, tlpen, brpen, depress)}{38}
+\contentsline {section}{\numberline {8.3}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ BuildFrame(nw, left, top, width, height, tlpen, brpen, depress)}{39}
+\contentsline {section}{\numberline {8.4}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DisplayWindowReq(Reqnw, wind)}{40}
+\contentsline {section}{\numberline {8.5}RemoveWindowReq(reqwind, parent)}{41}
+\contentsline {section}{\numberline {8.6}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ STSAutoRequest(wind, itext, oktext, cantext, posflags, negflags, xsize, ysize)}{42}
+\contentsline {section}{\numberline {8.7}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ReqMessage(wind, string, flag)}{44}
+\contentsline {section}{\numberline {8.8}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Die(string)}{45}
+\contentsline {section}{\numberline {8.9}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ FreeSTSGadgets(firstgadget)}{46}
+\contentsline {section}{\numberline {8.10}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ FreeSTSMenus(menu)}{47}
+\contentsline {section}{\numberline {8.11}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ FreeIText(itext)}{48}
+\contentsline {chapter}{\numberline {9}Macros}{49}
+\contentsline {section}{\numberline {9.1}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ isSTS(gadg)}{49}
+\contentsline {section}{\numberline {9.2}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ isCYCLE(gadg)}{49}
+\contentsline {section}{\numberline {9.3}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ isMX(gadg)}{49}
+\contentsline {section}{\numberline {9.4}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ isDUMMY(gadg)}{50}
+\contentsline {section}{\numberline {9.5}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ isSET(gadg)}{50}
+\contentsline {chapter}{\numberline {10}Defines}{51}
+\contentsline {section}{\numberline {10.1}STS\unhbox \voidb@x \kern .06em \vbox {\hrule width.3em}CHECKYSTEP}{51}
+\contentsline {section}{\numberline {10.2}STS\unhbox \voidb@x \kern .06em \vbox {\hrule width.3em}CYCLEYSTEP}{51}
+\contentsline {section}{\numberline {10.3}STS\unhbox \voidb@x \kern .06em \vbox {\hrule width.3em}MAXUNDO}{51}
+\contentsline {section}{\numberline {10.4}STS\unhbox \voidb@x \kern .06em \vbox {\hrule width.3em}GADGET}{51}
+\contentsline {section}{\numberline {10.5}STS\unhbox \voidb@x \kern .06em \vbox {\hrule width.3em}MXGADG}{51}
+\contentsline {section}{\numberline {10.6}STS\unhbox \voidb@x \kern .06em \vbox {\hrule width.3em}CYCLE}{52}
+\contentsline {section}{\numberline {10.7}STS\unhbox \voidb@x \kern .06em \vbox {\hrule width.3em}DUMMY}{52}
+\contentsline {section}{\numberline {10.8}STS\unhbox \voidb@x \kern .06em \vbox {\hrule width.3em}IDMASK}{52}
+\contentsline {chapter}{\numberline {11}Internal Routines}{53}
+\contentsline {section}{\numberline {11.1}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ MakeGadgText(gadg, text, textpen)}{53}
+\contentsline {section}{\numberline {11.2}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ MakeGadgBorder(gadg, tlpen, brpen)}{53}
+\contentsline {section}{\numberline {11.3}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ FreeBorders(bord)}{54}
+\contentsline {section}{\numberline {11.4}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ MakeGadgDBorder(gadg, tlpen, brpen)}{54}
+\contentsline {section}{\numberline {11.5}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ MakeStringInfo(gadg, textbuffer, nchar)}{54}
+\contentsline {section}{\numberline {11.6}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ MakeCheckText(gadg, text, textpen, justification)}{54}
+\contentsline {section}{\numberline {11.7}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ MakePropInfo(gadg, max, nstep, level, orientation)}{55}
+\contentsline {section}{\numberline {11.8}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ MakePropBorder(parent, tlpen, brpen)}{55}
+\contentsline {section}{\numberline {11.9}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SwitchMXGads(wind, gad1, gad2)}{55}
+\contentsline {section}{\numberline {11.10}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ MakeCycleBorder(gadg, textpen, tlpen, brpen)}{56}
+\contentsline {section}{\numberline {11.11}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ MakeCycleText(gadg, textarray, textpen)}{56}

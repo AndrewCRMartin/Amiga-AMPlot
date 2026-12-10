@@ -70,6 +70,7 @@
 
 /***** Includes for the E.A. IFF routines *****/
 #include <iff/ilbm.h>
+#include "mylib:AmigaSupp.h"  /* ReqMessage() etc. (10.12.26) */
 
 /***** Structures and macros *****/
 typedef struct

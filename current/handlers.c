@@ -42,6 +42,7 @@
 
 ****************************************************************************/
 #include "includes.h"
+#include "mylib:PDLib.h"     /* DoColorWindow() (10.12.26)              */
 
 #define ISCHECKED(x) ((x)->Flags & CHECKED)
 static char SaveFileName[MAXBUFF];
@@ -783,7 +784,7 @@ StylePie(APTR object)
 */
 ToggleErrors(APTR object)
 {
-   if(object == NULL)   toggle(graph.errors);
+   if(object == NULL)   TOGGLE(graph.errors);
    else                 graph.errors = ISCHECKED(MenuErrors);
    
    return(0);
@@ -1036,7 +1037,7 @@ ToggleLogX(APTR object)
             ok;
    DATASET  *d;
    
-   if(object == NULL)   toggle(graph.logx);
+   if(object == NULL)   TOGGLE(graph.logx);
    else                 graph.logx = ISCHECKED(MenuLogX);
 
    ok = TRUE;
@@ -1110,7 +1111,7 @@ ToggleLogY(APTR object)
             ok;
    DATASET  *d;
    
-   if(object == NULL)   toggle(graph.logy);
+   if(object == NULL)   TOGGLE(graph.logy);
    else                 graph.logy = ISCHECKED(MenuLogY);
 
    ok = TRUE;
@@ -1181,7 +1182,7 @@ breakout:
 */
 ToggleBoxed(APTR object)
 {
-   if(object == NULL)   toggle(graph.boxed);
+   if(object == NULL)   TOGGLE(graph.boxed);
    else                 graph.boxed = ISCHECKED(MenuBoxed);
    
    return(0);
@@ -1199,7 +1200,7 @@ ToggleBoxed(APTR object)
 */
 ToggleGrid(APTR object)
 {
-   if(object == NULL)   toggle(graph.grid);
+   if(object == NULL)   TOGGLE(graph.grid);
    else                 graph.grid = ISCHECKED(MenuGrid);
    
    if(graph.grid)
@@ -1507,7 +1508,7 @@ restart:
 */
 ToggleFZero(APTR object)
 {
-   if(object == NULL)   toggle(graph.fzero);
+   if(object == NULL)   TOGGLE(graph.fzero);
    else                 graph.fzero = ISCHECKED(MenuFZero);
    
    if(graph.fzero)
@@ -2150,7 +2151,7 @@ SetRegress(APTR object)
 */
 ToggleRobust(APTR object)
 {
-   if(object == NULL)   toggle(fitting.robust);
+   if(object == NULL)   TOGGLE(fitting.robust);
    else                 fitting.robust = ISCHECKED(MenuRobust);
    
    return(0);
@@ -2923,7 +2924,7 @@ RunMacro(APTR object)
 */
 ToggleRexxDeb(APTR object)
 {
-   if(object == NULL)   toggle(rexx.debug);
+   if(object == NULL)   TOGGLE(rexx.debug);
    else                 rexx.debug = ISCHECKED(MenuDebRexx);
 
    if(rexx.debug)    WriteMessage("ARexx debugging started.");

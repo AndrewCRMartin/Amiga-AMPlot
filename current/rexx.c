@@ -416,12 +416,31 @@ void RexxGet(struct RexxMsg *rexxmsg)
 }
 
 /***************************************************************************/
+/*>static void RexxFitFailed(double *p, int np)
+   ---------------------------------------------
+   The ARexx fitting macro could not be run: return zeros and switch the
+   ARexx fit off (as the menu shows), so the rest of the fit does not try
+   again for every point.
+   10.12.26 Original
+*/
+static void RexxFitFailed(double *p, int np)
+{
+   int j;
+
+   for(j=0; j<np; j++) p[j] = 0.0;
+   fitting.rexx = FALSE;
+   Uncheck(MenuRexxFit);
+}
+
+/***************************************************************************/
 /*>RexxFunc(double x, double *p, int np)
    -------------------------------------
    Function to fit via ARexx
    30.04.92 Original
    01.05.92 Added check on positive rexx.count and on system() return
    02.07.92 Changed to specify directory for rxset
+   10.12.26 If the macro cannot be run, switches the ARexx fit off, so the
+            rest of this fit does not try (and ask) again for every point
 */
 void RexxFunc(double x, 
               double *p, 
@@ -429,6 +448,14 @@ void RexxFunc(double x,
 {
    char     buffer[80];
    ULONG    Signals;
+   int      j;
+
+   /* 10.12.26 Switched off by a failure earlier in this fit           */
+   if(!fitting.rexx)
+   {
+      for(j=0; j<np; j++) p[j] = 0.0;
+      return;
+   }
    
    if(fitting.rexxmacro[0])
    {
@@ -443,7 +470,11 @@ void RexxFunc(double x,
       SetFuncParam(0, fitting.rexxmacro);    /* Function name              */
       SetFuncParam(1, ValBuff);              /* The value for expansion    */
       SetFuncParam(2, NPBuff);               /* Degree of polynomial       */
-      LaunchFunc();
+      if(LaunchFunc())                       /* 10.12.26 Not launched      */
+      {
+         RexxFitFailed(p, np);
+         return;
+      }
 #else                                        /* Launch via a macro         */
       sprintf(buffer,"REXXC:rxset AMPLOTX %f",x);
       if(system(buffer))
@@ -455,9 +486,7 @@ void RexxFunc(double x,
          }
          else
          {
-            int j;
-            
-            for(j=0; j<np; j++) p[j] = 0.0;
+            RexxFitFailed(p, np);            /* 10.12.26                   */
             return;
          }
       }
@@ -472,14 +501,16 @@ void RexxFunc(double x,
          }
          else
          {
-            int j;
-            
-            for(j=0; j<np; j++) p[j] = 0.0;
+            RexxFitFailed(p, np);            /* 10.12.26                   */
             return;
          }
       }
 
-      LaunchCmd(fitting.rexxmacro);
+      if(LaunchCmd(fitting.rexxmacro))       /* 10.12.26 Not launched      */
+      {
+         RexxFitFailed(p, np);
+         return;
+      }
 #endif
 
       /* To start, we have no values back */

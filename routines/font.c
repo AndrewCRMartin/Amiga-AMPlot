@@ -66,6 +66,8 @@
 
    Revision History:
    =================
+   10.12.26 Includes "mylib:general.h" rather than "general.h", like the
+            other library routines (the same file on the Amiga).
 
 ***************************************************************************/
 
@@ -85,7 +87,7 @@
 
 #include "macros.h"
 #include "font.h"
-#include "general.h"
+#include "mylib:general.h"
 
 /*------------------------------------------------------------------------*/
 /* Prototypes

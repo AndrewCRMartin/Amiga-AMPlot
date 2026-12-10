@@ -93,4 +93,16 @@ void DrawBorder(struct RastPort *rp, struct Border *border,
 /* Memory */
 APTR AllocRemember(struct Remember **rememberKey, ULONG size, ULONG flags);
 void FreeRemember(struct Remember **rememberKey, BOOL reallyForget);
+
+/* Declared so every call in the original sources has a prototype; not
+ * yet implemented by the shim. */
+/* Public screens (V36; current/handlers.c) */
+void  GetDefaultPubScreen(STRPTR nameBuffer);
+void  SetDefaultPubScreen(STRPTR name);
+UWORD SetPubScreenModes(ULONG modes);
+/* Window depth (current/messages.c, routines/messages.c) */
+void  WindowToFront(struct Window *window);
+void  WindowToBack(struct Window *window);
+/* Requesters (STSLib/Windows.c) */
+void  InitRequester(struct Requester *requester);
 #endif

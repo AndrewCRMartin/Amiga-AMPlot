@@ -44,6 +44,7 @@
 #include "includes.h"
 #include <libraries/diskfont.h>
 #include <intuition/intuitionbase.h>
+#include "mylib:general.h"    /* StringToLower() (10.12.26)                */
 
 /***************************************************************************/
 /* Local structure definitions

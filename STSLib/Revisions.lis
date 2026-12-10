@@ -1,0 +1,41 @@
+   V1.1     19.11.91
+   =================
+   Original release
+   
+   
+   V1.01    24.01.92
+   A bit of tidying up; a few very small fixes.
+
+   V1.02    04.02.92
+   Added DisplayWindowReq() and RemoveWindowReq().
+   
+   V1.03    04.03.92
+   Added extra pixel to Y-spacing of MenuItems. 
+   Added IDCMP_CLOSEWINDOW to IDCMPFlags of NewWindow, if closewindow gadget
+   requested.
+   Added BuildText()
+
+   V1.04    12.03.92
+   Die() was calling return() rather than exit()!
+   Changed DisplayWindowReq() and RemoveWindowReq() always to lock the
+   parent window. RemoveWindowReq() now has a second parameter.
+   
+   V1.05    27.03.92
+   Changed SwitchMXGads(), so it can accept a NULL window pointer. This is
+   to allow HandleMXGadget() to be called with a NULL window pointer when
+   the gadgets are not attached to a window.
+   
+   V1.06    31.03.92
+   Added MXChoice().
+
+   V1.07    16.04.92
+   Split source into separate files
+
+   V1.08    14.05.92
+   Added BuildImageMenu()
+
+   V1.2     14.05.92
+   =================
+   New release to include revisions V1.01--V1.08
+   
+   

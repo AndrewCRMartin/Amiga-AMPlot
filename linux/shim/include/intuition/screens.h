@@ -68,6 +68,11 @@ struct Screen {
 /* PubScreenStatus() flags */
 #define PSNF_PRIVATE   0x0001
 
+/* SetPubScreenModes() modes (V36). current/handlers.c:201 sets SHANGHAI:
+ * Workbench windows open on the default public screen. */
+#define SHANGHAI       0x0001
+#define POPPUBSCREEN   0x0002
+
 /* OpenScreenTags() / OpenScreenTagList() tags (V36) */
 #define SA_Dummy       (TAG_USER + 32)
 #define SA_Left        (SA_Dummy + 0x0001)

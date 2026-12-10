@@ -1,0 +1,48 @@
+CFLAGS = -RSTSLib.lib
+OFILES = BuildBoolGadget.o BuildCycleGadget.o BuildSliderGadget.o Cleanup.o \
+         Menus.o Text.o BuildCheckBox.o BuildRadioButton.o BuildStringGadget.o \
+         Die.o Handlers.o Misc.o Windows.o
+
+
+STSLib.lib  :  $(OFILES)
+
+
+
+BuildBoolGadget.o    :  BuildBoolGadget.c
+   lc $(CFLAGS)         BuildBoolGadget.c         
+
+BuildCycleGadget.o   :  BuildCycleGadget.c
+   lc $(CFLAGS)         BuildCycleGadget.c         
+
+BuildSliderGadget.o  :  BuildSliderGadget.c
+   lc $(CFLAGS)         BuildSliderGadget.c         
+
+Cleanup.o            :  Cleanup.c
+   lc $(CFLAGS)         Cleanup.c         
+
+Menus.o              :  Menus.c
+   lc $(CFLAGS)         Menus.c         
+
+BuildCheckBox.o      :  BuildCheckBox.c
+   lc $(CFLAGS)         BuildCheckBox.c         
+
+BuildRadioButton.o   :  BuildRadioButton.c
+   lc $(CFLAGS)         BuildRadioButton.c         
+
+BuildStringGadget.o  :  BuildStringGadget.c
+   lc $(CFLAGS)         BuildStringGadget.c         
+
+Die.o                :  Die.c
+   lc $(CFLAGS)         Die.c         
+
+Handlers.o           :  Handlers.c
+   lc $(CFLAGS)         Handlers.c         
+
+Misc.o               :  Misc.c
+   lc $(CFLAGS)         Misc.c         
+
+Text.o               :  Text.c
+   lc $(CFLAGS)         Text.c         
+
+Windows.o            :  Windows.c
+   lc $(CFLAGS)         Windows.c         

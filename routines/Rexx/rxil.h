@@ -34,6 +34,9 @@
  *
  *    06.04.92 10:05
  *    Changed SetupREXX() prototype to return int.
+ *
+ *    10.12.26
+ *    LaunchCmd() and LaunchFunc() return LONG (0 if launched).
  */
 
 #ifndef RXIL_H
@@ -452,12 +455,12 @@ void  ProcessReturns(void);
 int   CloseREXX(struct Window *wind,
                 int force);
 
-void  LaunchCmd(char *buf);
+LONG  LaunchCmd(char *buf);
 
 int   SetFuncParam(int pos,
                    char *string);
 
-void  LaunchFunc(void);
+LONG  LaunchFunc(void);
 
 void  RexxReturnUsed(void);
 

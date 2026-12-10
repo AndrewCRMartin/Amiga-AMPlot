@@ -1,0 +1,180 @@
+# AMPlot on Linux: builds the original Amiga C sources against the SDL2
+# AmigaOS shim, without changing a line of them.
+#
+#   cmake -S linux -B build && cmake --build build && ctest --test-dir build
+#
+# Every original source file is compiled with
+#
+#   -I linux/shim/include     <exec/types.h>, <proto/exec.h>, <sts/stslib.h>,
+#                             ... resolve to the shim
+#   -I linux/shim/mylib       "mylib:...", "m:...", "MyLib:..." and case
+#                             aliases ("Plots_protos.h"): wrappers that
+#                             include the original headers
+#   -include linux/shim/include/amiga_compat.h
+#                             forced in first: Amiga types with Amiga
+#                             widths, and SAS/C's compiler extensions
+#                             (__chip, far, register __a0, ...) emptied
+#
+# (target amiga_original). The libraries mirror what current/linkfile
+# links on the Amiga:
+#
+#   stslib        STSLib/*.c                user:stslib/stslib.lib
+#   amlib         routines/ (and the        M:amihelp.lib, M:pdlib.lib,
+#                 GetAFile, ColReq parts)   M:amlib.lib
+#   rxil          routines/Rexx/            M:Rexx/rxil.lib
+#   amiga_shim    linux/shim/src/*.c        LIB:amiga.lib, lc.lib, lcm.lib:
+#                                           the OS and SAS/C, over SDL2
+#
+# They are static libraries, so, as with blink, a module is linked only
+# if something needs it.
+#
+# The program: current/*.c (the 21 objects of current/linkfile) are always
+# compiled (amplot_objects). Linking them into the amplot executable is a
+# separate target, not built by default, because the shim does not yet
+# implement every call AMPlot makes:
+#
+#   cmake --build build --target amplot     lists what is still missing
+
+cmake_minimum_required(VERSION 3.16)
+project(AMPlotLinux C)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)   # used by tools/check64.py
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+   set(CMAKE_BUILD_TYPE RelWithDebInfo)
+endif()
+
+get_filename_component(TOP ${CMAKE_CURRENT_SOURCE_DIR}/.. ABSOLUTE)
+set(SHIM_DIR ${CMAKE_CURRENT_SOURCE_DIR}/shim)
+
+find_package(SDL2 REQUIRED CONFIG COMPONENTS SDL2 SDL2test)
+find_package(Threads REQUIRED)
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+
+# The original sources include AmigaDOS names such as "mylib:general.h",
+# which the shim provides as files with a colon in their names. In a
+# dependency file make reads that colon as rule syntax, and every build
+# after the first fails ("multiple target patterns"). This launcher
+# drops those wrapper files from each .d file; the original headers they
+# include stay listed (tools/depfile_nocolon.py).
+set(ORIGINAL_LAUNCHER
+   ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/depfile_nocolon.py)
+
+# ---------------------------------------------------------------------
+# How every original source file is compiled
+# ---------------------------------------------------------------------
+add_library(amiga_original INTERFACE)
+target_include_directories(amiga_original INTERFACE
+   ${SHIM_DIR}/include
+   ${SHIM_DIR}/mylib)
+target_compile_options(amiga_original INTERFACE
+   "SHELL:-include ${SHIM_DIR}/include/amiga_compat.h"
+   # Exec lists are walked through type-punned head/tail nodes
+   # (shim/include/exec/lists.h).
+   -fno-strict-aliasing
+   # C89, the dialect SAS/C 6 compiled: a function defined without a
+   # return type is int there, so GCC stops warning about the hundreds
+   # of them. (It still warns, untagged, "data definition has no type",
+   # about the K&R prototypes in headers that have no type at all, such
+   # as routines/AmigaSupp.h; those cannot be switched off alone.) GNU
+   # extensions keep // comments (routines/Rexx/rxil_fix/).
+   -std=gnu89
+   # C89 also allows calls to undeclared functions, silently. On a
+   # 64-bit host such a call truncates a returned pointer to int, so it
+   # is an error here. amiga_compat.h declares the OS functions in every
+   # file; the original sources declare their own. The other warnings
+   # that matter here (pointer/integer casts) are on by default.
+   -Werror=implicit-function-declaration)
+
+# ---------------------------------------------------------------------
+# The shim: AmigaOS (exec, dos, intuition, graphics, asl, timer) and the
+# SAS/C library extras, on SDL2
+# ---------------------------------------------------------------------
+file(GLOB SHIM_SOURCES CONFIGURE_DEPENDS ${SHIM_DIR}/src/*.c)
+add_library(amiga_shim STATIC ${SHIM_SOURCES})
+target_compile_definitions(amiga_shim PRIVATE _GNU_SOURCE)
+target_include_directories(amiga_shim PUBLIC ${SHIM_DIR}/include)
+target_compile_options(amiga_shim PRIVATE
+   "SHELL:-include ${SHIM_DIR}/include/amiga_compat.h"
+   -fno-strict-aliasing)
+target_link_libraries(amiga_shim PUBLIC
+   SDL2::SDL2 SDL2::SDL2test Threads::Threads m)
+# Every system() call in the original code goes to the shim's, which
+# translates AmigaDOS names (shim_system.c).
+target_link_options(amiga_shim INTERFACE -Wl,--wrap=system)
+
+# ---------------------------------------------------------------------
+# STSLib (user:stslib/stslib.lib)
+# ---------------------------------------------------------------------
+file(GLOB STSLIB_SOURCES CONFIGURE_DEPENDS ${TOP}/STSLib/*.c)
+add_library(stslib STATIC ${STSLIB_SOURCES})
+target_link_libraries(stslib PRIVATE amiga_original)
+
+# ---------------------------------------------------------------------
+# SciTech's general library routines (M:amihelp.lib, M:pdlib.lib,
+# M:amlib.lib): all of routines/, plus the old file requester that
+# GetAFile() falls back to without asl.library (get_fname) and the
+# colour requester (DoColorWindow). Test programs in these files are
+# behind #ifdef and are not compiled.
+# ---------------------------------------------------------------------
+file(GLOB AMLIB_SOURCES CONFIGURE_DEPENDS ${TOP}/routines/*.c)
+list(APPEND AMLIB_SOURCES
+   ${TOP}/routines/GetAFile/getfile.c
+   ${TOP}/routines/GetAFile/safeclose.c
+   ${TOP}/routines/ColReq/color.c
+   ${TOP}/routines/ColReq/colordat.c
+   ${TOP}/routines/ColReq/hsl.c)
+add_library(amlib STATIC ${AMLIB_SOURCES})
+target_link_libraries(amlib PRIVATE amiga_original)
+
+# Two functions are defined twice among the libraries. The original
+# files are left alone; instead their definitions are made weak, from a
+# forced-in header, so the right one wins (see each header):
+#   AslRequestTags: routines/GetAFile.c's reads varargs as a 68000 stack
+#                   frame; the shim's is used.
+#   ReqMessage:     STSLib's, as blink chose on the Amiga (stslib.lib is
+#                   first in current/linkfile); routines/text.c's is weak.
+set_source_files_properties(${TOP}/routines/GetAFile.c PROPERTIES
+   COMPILE_OPTIONS "-include;${SHIM_DIR}/weak/weak_AslRequestTags.h")
+set_source_files_properties(${TOP}/routines/text.c PROPERTIES
+   COMPILE_OPTIONS "-include;${SHIM_DIR}/weak/weak_ReqMessage.h")
+
+# ---------------------------------------------------------------------
+# Rxil, the ARexx interface library (M:Rexx/rxil.lib). Only part of its
+# source is in the repository (the S1 revision's shell and fixes); the
+# rest of rxil.lib exists only as a 68000 binary.
+# ---------------------------------------------------------------------
+add_library(rxil STATIC
+   ${TOP}/routines/Rexx/rxil_shell.c
+   ${TOP}/routines/Rexx/rxil_fix/check_port.c
+   ${TOP}/routines/Rexx/rxil_fix/handle_return.c
+   ${TOP}/routines/Rexx/rxil_fix/init.c)
+target_link_libraries(rxil PRIVATE amiga_original)
+
+# ---------------------------------------------------------------------
+# AMPlot (current/linkfile)
+# ---------------------------------------------------------------------
+set(AMPLOT_SOURCES
+   main.c menus.c requesters.c handlers.c FileIO.c plots.c commands.c
+   axes.c fonts.c plotting.c svdfit.c smooth.c robust.c rexx.c
+   psroutines.c barchart.c Piechart.c hpgl.c messages.c dr2d.c iffutil.c)
+list(TRANSFORM AMPLOT_SOURCES PREPEND ${TOP}/current/)
+
+add_library(amplot_objects OBJECT ${AMPLOT_SOURCES})
+target_link_libraries(amplot_objects PRIVATE amiga_original)
+
+add_executable(amplot EXCLUDE_FROM_ALL $<TARGET_OBJECTS:amplot_objects>)
+# Library order as in current/linkfile.
+target_link_libraries(amplot PRIVATE stslib amlib rxil amiga_shim)
+
+set_target_properties(stslib amlib rxil amplot_objects PROPERTIES
+   C_COMPILER_LAUNCHER "${ORIGINAL_LAUNCHER}")
+
+# ---------------------------------------------------------------------
+# Tests
+# ---------------------------------------------------------------------
+enable_testing()
+# Every #include in every original source resolves (tools/check_includes.py).
+add_test(NAME include_paths
+         COMMAND Python3::Interpreter
+                 ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_includes.py
+                 ${CMAKE_C_COMPILER})

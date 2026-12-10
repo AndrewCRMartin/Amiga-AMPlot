@@ -228,9 +228,12 @@ DoPlot(int destination,
             }
             else
             {
-               LaunchCmd(rexx.RexxMacro);
-               rexx.fromrexx=TRUE;
-               WaitForRexx();
+               /* 10.12.26 Wait only if the macro was launched */
+               if(LaunchCmd(rexx.RexxMacro) == 0)
+               {
+                  rexx.fromrexx=TRUE;
+                  WaitForRexx();
+               }
             }
          }
 
@@ -260,9 +263,12 @@ DoPlot(int destination,
             }
             else
             {
-               LaunchCmd(rexx.RexxMacro);
-               rexx.fromrexx=TRUE;
-               WaitForRexx();
+               /* 10.12.26 Wait only if the macro was launched */
+               if(LaunchCmd(rexx.RexxMacro) == 0)
+               {
+                  rexx.fromrexx=TRUE;
+                  WaitForRexx();
+               }
             }
          }
 
@@ -812,7 +818,7 @@ DoSmooth(int               dest,
          char buffer[24];
          
          sprintf(buffer,"Dataset %d",dsetnum);
-         ReqMessage2(MainWind,buffer,"No memory for smoothing", buffer, 0);
+         ReqMessage2(MainWind,buffer,"No memory for smoothing",0); /* 10.12.26 removed 5th arg */
          continue;
       }
 
@@ -831,7 +837,7 @@ DoSmooth(int               dest,
          char buffer[24];
          
          sprintf(buffer,"Dataset %d",dsetnum);
-         ReqMessage2(MainWind,buffer,"No memory for smoothing", buffer, 0);
+         ReqMessage2(MainWind,buffer,"No memory for smoothing",0); /* 10.12.26 removed 5th arg */
          continue;
       }
       
@@ -953,7 +959,7 @@ DoRobust(int               dest,
          char buffer[24];
          
          sprintf(buffer,"Dataset %d",dsetnum);
-         ReqMessage2(MainWind,buffer,"No memory for fitting", buffer, 0);
+         ReqMessage2(MainWind,buffer,"No memory for fitting",0); /* 10.12.26 removed 5th arg */
          continue;
       }
       else if(retval == 1)

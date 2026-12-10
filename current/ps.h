@@ -190,4 +190,13 @@ int PSVText(double   x,
             char     *label, 
             char     *lfont, 
             double   lsize);
+/* 10.12.26 ACRM: declared, as they are called from plotting.c and handlers.c */
+struct Window;
+int PSArc(double xc, double yc, double rad, double start, double end);
+int PSTriangle(double X, double Y, double size);
+int PSInvTriangle(double X, double Y, double size);
+int PSFillTriangle(double X, double Y, double size);
+int PSFillInvTriangle(double X, double Y, double size);
+int PSPlus(double X, double Y, double size);
+int PSFixBoundingBox(struct Window *wind, char *filename);
 

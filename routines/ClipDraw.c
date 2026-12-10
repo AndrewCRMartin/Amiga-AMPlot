@@ -81,6 +81,7 @@ UBYTE CLP_CodeP1,
 
 /* Function types */
 UBYTE Quadrant();
+int   ClipEdge();   /* 10.12.26 called before defined */
       
 ClipDraw(rp,x0,y0,x1,y1,left,up,right,down)
 struct   RastPort    *rp;

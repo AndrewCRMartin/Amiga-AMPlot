@@ -47,6 +47,14 @@
 #define __interrupt
 #define __aligned
 
+/* The same SAS/C/Lattice storage keywords without underscores:
+   routines/svdfit.c declares `static double far SVD_b[NMAX]` (lines 123,
+   195, 453). No source uses far, near or chip as an identifier; the
+   audit checked. */
+#define far
+#define near
+#define chip
+
 /* `register __a0 char *p` -> `char *p`. `register` alone is still valid C,
    but it is emptied too, because a `register` parameter has no address. */
 #define register
@@ -153,6 +161,17 @@ typedef intptr_t        BSTR;
 
 #define BYTEMASK        0xFF
 
+/*
+ * SAS/C's <math.h> defines PI; glibc's does not (it has M_PI, under
+ * _DEFAULT_SOURCE). current/hpgl.c, psroutines.c and smooth.c use PI
+ * with only <math.h> included. routines/macros.h defines PI only
+ * #ifndef AMIGA and #ifndef PI, so on the Amiga PI always came from
+ * <math.h>, and with this definition the same holds here.
+ */
+#ifndef PI
+#define PI              3.14159265358979323846
+#endif
+
 #endif /* EXEC_TYPES_H */
 
 /* ------------------------------------------------------------------ */
@@ -165,5 +184,50 @@ _Static_assert(sizeof(LONG)  == 4, "LONG must be 32 bits");
 _Static_assert(sizeof(BOOL)  == 2, "BOOL must be 16 bits");
 _Static_assert(sizeof(APTR)  == sizeof(void *), "APTR must hold a pointer");
 _Static_assert(sizeof(BPTR)  >= sizeof(void *), "BPTR must hold a pointer");
+
+/* ------------------------------------------------------------------ */
+/* 3. OS function prototypes, in every file                            */
+/* ------------------------------------------------------------------ */
+/*
+ * Many original files call OS functions with no prototype in scope:
+ * AMPlot's includes.h brings in only the intuition, graphics and dos
+ * prototypes, current/psroutines.c none, Rxil <proto/exec.h> only
+ * #ifdef LATTICE, routines/GetAFile/getfile.c only #ifdef MANX. SAS/C
+ * took such a call as returning int, which on the Amiga is as wide as a
+ * pointer. On a 64-bit host it is not: IntuitionBase = OpenLibrary(...)
+ * (current/main.c:324), GetMsg(), AllocMem(), CreatePort(), ... would
+ * lose the upper half of the pointer they return.
+ *
+ * So every file gets the prototypes of the libraries the sources use.
+ * Only the clib/ headers, which declare functions: the proto/ headers
+ * also declare library base variables (IntuitionBase, ...), which some
+ * sources declare themselves with other types (getfile.c: IMPORT struct
+ * Library *IntuitionBase).
+ *
+ * The build makes a call to an undeclared function an error for the
+ * original sources (linux/CMakeLists.txt), so a new one cannot slip in.
+ */
+#include <clib/exec_protos.h>
+#include <clib/dos_protos.h>
+#include <clib/graphics_protos.h>
+#include <clib/intuition_protos.h>
+#include <clib/diskfont_protos.h>
+#include <clib/icon_protos.h>
+#include <clib/iffparse_protos.h>
+#include <clib/asl_protos.h>
+#include <clib/alib_protos.h>
+
+/*
+ * The same for SAS/C's own library extras, which its <dos.h> and
+ * <string.h> declared (glibc's do not):
+ *   getcd()            current directory (current/main.c:740;
+ *                      implemented in shim_sasc.c)
+ *   stcu_d(), stcul_d() unsigned int/long to decimal string, returning
+ *                      its length (Rxil init.c:162,220; not yet
+ *                      implemented by the shim)
+ */
+int getcd(int drive, char *path);
+int stcu_d(char *out, unsigned int value);
+int stcul_d(char *out, unsigned long value);
 
 #endif /* AMIGA_COMPAT_H */

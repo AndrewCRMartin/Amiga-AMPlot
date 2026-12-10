@@ -35,5 +35,8 @@ static int svbksb(double **u,
                   int np,
                   double *b,
                   double *x);
+/* 10.12.26 ACRM: declared, as they are called from plots.c */
+int svdvar(double *v[], int ma, double *w, double *var);
+int svdcov(double *v[], int ma, double *w, double *cvm[]);
 static double sign(double a,
                    double b);

@@ -1,0 +1,19 @@
+.key quickver
+format drive df0: name STSLib noicons <quickver>
+;
+;
+makedir df0:c
+copy user:mog/distribution/c/MuchMore  df0:c       clone
+;
+copy user:stslib/install               df0:        clone
+copy user:stslib/STSLib.lib            df0:        clone
+copy user:stslib/STSLib.lib_V5.1       df0:        clone
+copy include:sts/*.h                   df0:        clone
+copy user:stslib/*.readme              df0:        clone
+copy user:pd/other/STSLib.readme.info  df0:        clone
+copy user:stslib/Revisions.lis         df0:        clone
+;
+makedir df0:source
+copy user:stslib/*.c                   df0:source  clone
+copy user:stslib/sts_include.h         df0:source  clone
+copy user:stslib/makefile              df0:source  clone
