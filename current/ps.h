@@ -168,6 +168,10 @@ int PSFont(char *fontname,
 int PSSetDash(char *linepatt);
 int PSClearDash(void);
 int PSThick(double thickness);
+#ifdef __linux__
+int PSColour(unsigned long rgb);          /* 10.12.26                */
+int PSPenColour(void);
+#endif
 int PSROffText(double X,
                double Y,
                double offset,

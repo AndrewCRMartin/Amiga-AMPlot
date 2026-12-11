@@ -26,6 +26,12 @@ int DR2DDraw(double x,
              double y);
 int DR2DStroke(void);
 int DR2DCloseStroke(void);
+#ifdef __linux__
+int DR2DSetPenColour(int pen,
+                     int own,
+                     ULONG rgb);
+int DR2DPen(int pen);
+#endif
 int DR2DThick(double thick);
 int DR2DSetDash(int pattern);
 int DR2DFillRect(double x1,

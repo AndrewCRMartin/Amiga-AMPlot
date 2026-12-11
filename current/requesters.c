@@ -654,19 +654,32 @@ struct NewWindow *BuildPaperReq(struct Screen *scrn)
    ------------------------------------------------------
    Builds the Set Pens requester
    04.03.92 Original
+   10.12.26 Linux: a button showing each pen's colour, which opens the
+            colour selector; the thickness column further right
 */
 struct NewWindow *BuildSetPensReq(struct Screen *scrn)
 {
    struct NewWindow *nw;
+#ifdef __linux__
+   int              pen;
+
+   nw = BuildWindow(scrn,10,10,212,165," Define Pens",0,0);
+#else
    nw = BuildWindow(scrn,10,10,200,165," Define Pens",0,0);
+#endif
 
    SetPensOK     = BuildBoolGadget(nw,"OK",    -1,-1,6,1,1,tlpen,brpen,0,0);
    SetPensCancel = BuildBoolGadget(nw,"Cancel",-2,-1,6,1,1,tlpen,brpen,0,0);
    MakeEndGadget(SetPensOK);
    MakeEndGadget(SetPensCancel);
 
+#ifdef __linux__
+   BuildText(nw,"Colour",   1,35, 20,0);
+   BuildText(nw,"Thickness",1,114,20,0);
+#else
    BuildText(nw,"Colour",   1,35, 20,0);
    BuildText(nw,"Thickness",1,102,20,0);
+#endif
 
    BuildStringGadget(nw,SetPen1ColBuff,        3, 40, 35, 3,tlpen,brpen,2,1);
    BuildStringGadget(nw,SetPen2ColBuff,        3, 40, 50, 3,tlpen,brpen,2,1);
@@ -675,12 +688,27 @@ struct NewWindow *BuildSetPensReq(struct Screen *scrn)
    BuildStringGadget(nw,SetPen5ColBuff,        3, 40, 95, 3,tlpen,brpen,2,1);
    BuildStringGadget(nw,SetPen6ColBuff,        3, 40,110, 3,tlpen,brpen,2,1);
 
+#ifdef __linux__
+   BuildStringGadget(nw,SetPen1ThickBuff,NUMBUFF,112,35, 8,tlpen,brpen,2,0);
+   BuildStringGadget(nw,SetPen2ThickBuff,NUMBUFF,112,50, 8,tlpen,brpen,2,0);
+   BuildStringGadget(nw,SetPen3ThickBuff,NUMBUFF,112,65, 8,tlpen,brpen,2,0);
+   BuildStringGadget(nw,SetPen4ThickBuff,NUMBUFF,112,80, 8,tlpen,brpen,2,0);
+   BuildStringGadget(nw,SetPen5ThickBuff,NUMBUFF,112,95, 8,tlpen,brpen,2,0);
+   BuildStringGadget(nw,SetPen6ThickBuff,NUMBUFF,112,110,8,tlpen,brpen,2,0);
+
+   /* The pens' colours: no text, so the shim draws them and the handler
+      (SetPens()) fills them with the colour */
+   for(pen=0; pen<MAXPEN; pen++)
+      SetPenSwatch[pen] = BuildBoolGadget(nw,NULL,74,33+15*pen,1,1,
+                                          1,tlpen,brpen,0,0);
+#else
    BuildStringGadget(nw,SetPen1ThickBuff,NUMBUFF,100,35, 8,tlpen,brpen,2,0);
    BuildStringGadget(nw,SetPen2ThickBuff,NUMBUFF,100,50, 8,tlpen,brpen,2,0);
    BuildStringGadget(nw,SetPen3ThickBuff,NUMBUFF,100,65, 8,tlpen,brpen,2,0);
    BuildStringGadget(nw,SetPen4ThickBuff,NUMBUFF,100,80, 8,tlpen,brpen,2,0);
    BuildStringGadget(nw,SetPen5ThickBuff,NUMBUFF,100,95, 8,tlpen,brpen,2,0);
    BuildStringGadget(nw,SetPen6ThickBuff,NUMBUFF,100,110,8,tlpen,brpen,2,0);
+#endif
 
    BuildText(nw,"1",1,30,35, 1);
    BuildText(nw,"2",1,30,50, 1);

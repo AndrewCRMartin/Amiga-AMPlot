@@ -285,6 +285,8 @@ AMDraw(int                 dest,
    25.06.92 Added HPGL support
    16.07.92 Added DR2D support
    10.12.26 Linux: the pen's thickness on the screen too
+   10.12.26 Linux: the pen's own colour (Project/Set Pens) in PS and
+            DR2D output; black for a pen without one, as before
 */   
 AMSetPen(int               dest,
          struct FileHandle *fh,
@@ -303,12 +305,18 @@ AMSetPen(int               dest,
       break;
    case DEST_PS:
       PSThick(pens[pen-1].thickness);
+#ifdef __linux__
+      PSColour(pens[pen-1].ownrgb ? pens[pen-1].rgb : 0);   /* 10.12.26 */
+#endif
       break;
    case DEST_HPGL:
       HPGLPen(pen);
       break;
    case DEST_DR2D:
       DR2DThick(pens[pen-1].thickness);
+#ifdef __linux__
+      DR2DPen(pen);                                         /* 10.12.26 */
+#endif
       break;
    default:
       break;
@@ -1584,6 +1592,7 @@ ScreenMark(struct RastPort *RasP,
             PSFixBoundingBox() routine takes care of all this. Increased
             size of xmax border for DR2D plots.
    10.12.26 Linux: screen lines start 1pt wide, as PostScript's do
+   10.12.26 Linux: the pens' colours go into the DR2D colour map
 */
 AMInitPlot(int                dest,
            struct FileHandle  *fh, 
@@ -1697,6 +1706,14 @@ AMInitPlot(int                dest,
       lab1size = DR2DStrWidth(buffer, fontnum, (double)(XLabel.PSSize/72.0));
       xmax = output.xsize + MAX((2.0 * graph.dpsize/72.0), lab1size);
 
+#ifdef __linux__
+      /* 10.12.26 The pens' colours, for the colour map                   */
+      {
+         int pen;
+         for(pen=1; pen<=MAXPEN; pen++)
+            DR2DSetPenColour(pen, pens[pen-1].ownrgb, pens[pen-1].rgb);
+      }
+#endif
       if(InitDR2D(output.filename, EPSFxoff, xmax, EPSFyoff, ymax, 
                   output.AltFont))
       {
@@ -1940,6 +1957,8 @@ AMSetPattern(int dest, struct FileHandle *fh, int pattern)
    11.06.92 Added hatched fill support.
    16.07.92 Added DR2D support
    22.07.92 Fixed outline drawing for -ve bars.
+   10.12.26 Linux: PS fills reset to the pen colour (PSPenColour()), not
+            black
 */
 AMRect(int                 dest,
        struct FileHandle   *fh,
@@ -2024,8 +2043,12 @@ AMRect(int                 dest,
          myputs(PSFile,"closepath\n");
          myputs(PSFile,"fill\n");
 
+#ifdef __linux__
+         PSPenColour();             /* 10.12.26 Back to the pen colour     */
+#else
          /* Reset to black */
          myputs(PSFile,"0.000 setgray\n");
+#endif
       }
       else                          /* Fill it as chosen                   */
       {
@@ -2045,8 +2068,12 @@ AMRect(int                 dest,
             myputs(PSFile,"fill\n");
             myputs(PSFile,"stroke\n");
    
+#ifdef __linux__
+            PSPenColour();          /* 10.12.26 Back to the pen colour     */
+#else
             /* Reset to black */
             myputs(PSFile,"0.000 setgray\n");
+#endif
          }
       }
       break;
@@ -2370,6 +2397,8 @@ CalcWedgeBounds(double xcent,
    25.06.92 Added HPGL support
    16.07.92 Added DR2D support
    17.07.92 Changed DR2D to use MIN(xsize,ysize) for scaling
+   10.12.26 Linux: PS fills reset to the pen colour (PSPenColour()), not
+            black
 */
 
 AMWedge(int                dest, 
@@ -2499,8 +2528,12 @@ AMWedge(int                dest,
             /* Fill what we've just done */
             myputs(PSFile,"fill\n");
    
+#ifdef __linux__
+            PSPenColour();          /* 10.12.26 Back to the pen colour     */
+#else
             /* Reset the grey shade */
             myputs(PSFile,"0.000 setgray\n");
+#endif
          }
       }
 

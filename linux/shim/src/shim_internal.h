@@ -370,6 +370,11 @@ void  shim_display_lower(struct ShimScreen *s);
  * which the backend shows Amiga windows, when host-pixel windows are
  * shown as they are; 1 if it has none */
 int   shim_display_host_scale(void);
+/* HostPaletteRequest() (amiga_host.h): FALSE where there is no such
+ * dialog (SDL); else *result is the colour chosen, or -1 (Cancel) */
+BOOL  shim_native_palette_request(struct Window *w, const char *title,
+                                  int first, int count, int current,
+                                  int *result);
 /* HostDisplaySize() (amiga_host.h): the desktop's work area, or 0 x 0 */
 void  shim_display_host_size(int *w, int *h);
 /* Input from a host window (the event lands in that window, whatever

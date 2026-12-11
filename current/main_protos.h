@@ -17,3 +17,8 @@ int ProcessToolTypes(void);
 int GetScreenSizes(int *ScrHeight,
                    int *ScrWidth);
 int UpdateChecks(void);
+#ifdef __linux__
+int SyncComplementColours(void);                /* 10.12.26                */
+ULONG ScreenRGB(int colour);
+int SetPenScreenColour(int pen);
+#endif

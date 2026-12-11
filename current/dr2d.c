@@ -49,6 +49,9 @@
             the file is the same on machines with another byte order or
             alignment. Unchanged on the Amiga. DR2DDraw() no longer writes
             past the end of the path array.
+   10.12.26 Linux: pens' colours (DR2DSetPenColour(), DR2DPen()): the
+            colour map has one for each pen after its 7 greys, and filled
+            marks are filled in the pen colour, not black.
 
 ****************************************************************************/
 /* Includes
@@ -108,6 +111,12 @@ static int        NumDR2DFonts   = 0,     /* Number of knwon font names    */
 static IEEE       DR2DFontx      = 0.007, /* Current font dimensions       */
                   DR2DFonty      = 0.014,
                   CurDR2DThick   = 0.014; /* Current line thickness        */
+#ifdef __linux__
+#define DR2DGREYS     7                   /* 10.12.26 Colours 0-6: greys   */
+#define DR2DMAXPEN    6                   /* Colour 7+n: pen n+1's colour  */
+static ULONG      DR2DPenRGB[DR2DMAXPEN]; /* Pens' colours (0xRRGGBB)      */
+static int        DR2DPenOwn[DR2DMAXPEN]; /* ...if they have one           */
+#endif
 
 /***************************************************************************/
 /* Writing chunk data in the Amiga's layout. 10.12.26
@@ -172,6 +181,8 @@ static long WriteIEEEs(IEEE *values, long n)
             if the file is already active.
    17.07.92 Corrected BBOX chunk.
    20.07.92 Added alternate `Greek' font setup. Fixed restart.
+   10.12.26 Linux: the colour map also has the pens' colours
+            (DR2DSetPenColour())
 */
 InitDR2D(char     *filename,
          double   xmin,
@@ -266,8 +277,28 @@ InitDR2D(char     *filename,
       IFFERROR       = PutChunk(iff, ID_DRHD, (long)(p - chunk), chunk);
    }
    
+#ifdef __linux__
+   /* 10.12.26 The greys, then each pen's colour (black if it has none)   */
+   if(!IFFERROR)
+   {
+      UBYTE pcmap[3 * (DR2DGREYS + DR2DMAXPEN)];
+      int   i;
+
+      for(i=0; i<3*DR2DGREYS; i++)
+         pcmap[i] = (UBYTE)cmap[i];
+      for(i=0; i<DR2DMAXPEN; i++)
+      {
+         ULONG rgb = DR2DPenOwn[i] ? DR2DPenRGB[i] : 0;
+         pcmap[3*(DR2DGREYS+i)]   = (UBYTE)(rgb >> 16);
+         pcmap[3*(DR2DGREYS+i)+1] = (UBYTE)(rgb >> 8);
+         pcmap[3*(DR2DGREYS+i)+2] = (UBYTE)rgb;
+      }
+      IFFERROR = PutChunk(iff, ID_CMAP, (long)sizeof(pcmap), pcmap);
+   }
+#else
    /* Write a b&w colour map */
    if(!IFFERROR)     IFFERROR = PutChunk(iff, ID_CMAP, 21, cmap);
+#endif
 
    /* Define known fonts */
    if(!IFFERROR)     IFFERROR = DefineDR2DFonts();
@@ -705,6 +736,42 @@ DR2DCloseStroke(void)
 
    return(IFFERROR);
 }
+
+#ifdef __linux__
+/***************************************************************************/
+/*>DR2DSetPenColour(int pen, int own, ULONG rgb)
+   ---------------------------------------------
+   Linux only: pen (1-6) has colour rgb (0xRRGGBB) if own, else is black.
+   Call before InitDR2D(), which writes the colour map.
+   10.12.26 Original
+*/
+DR2DSetPenColour(int pen, int own, ULONG rgb)
+{
+   if(pen >= 1 && pen <= DR2DMAXPEN)
+   {
+      DR2DPenOwn[pen-1] = own;
+      DR2DPenRGB[pen-1] = rgb;
+   }
+   return(0);
+}
+
+/***************************************************************************/
+/*>DR2DPen(int pen)
+   ----------------
+   Linux only: draw in pen's (1-6) colour: its own, or black.
+   10.12.26 Original
+*/
+DR2DPen(int pen)
+{
+   if(pen >= 1 && pen <= DR2DMAXPEN && DR2DPenOwn[pen-1])
+      CurDR2DColour = DR2DGREYS + pen - 1;
+   else
+      CurDR2DColour = 6;
+   if(!IFFERROR)
+      SetDR2DAttributes(CurDR2DDash, CurDR2DFill, CurDR2DColour, CurDR2DThick);
+   return(0);
+}
+#endif
 
 /***************************************************************************/
 /*>DR2DThick(double thick)
@@ -1324,6 +1391,7 @@ DR2DArc(double xc,
    16.07.92 Removed nested FORMs for fills. Changed to DR2DCloseStroke().
             Added circle support.
    17.07.92 Added casting of calls to AMMove() and AMDraw()
+   10.12.26 Linux: filled marks in the pen colour, not black
 */
 DR2DMark(double x, 
          double y, 
@@ -1354,7 +1422,11 @@ DR2DMark(double x,
       break;
    case 3:                             /* Filled square                    */
       /* Set the fill pattern */
+#ifdef __linux__
+      SetDR2DAttributes(CurDR2DDash, 1, CurDR2DColour, CurDR2DThick);
+#else
       SetDR2DAttributes(CurDR2DDash, 1, 6, CurDR2DThick);
+#endif
    
       /* Draw the actual box */
       DR2DMove((double)(x-size), (double)(y-size));
@@ -1380,7 +1452,11 @@ DR2DMark(double x,
       break;
    case 5:                             /* Filled circle                    */
       /* Set the fill pattern */
+#ifdef __linux__
+      SetDR2DAttributes(CurDR2DDash, 1, CurDR2DColour, CurDR2DThick);
+#else
       SetDR2DAttributes(CurDR2DDash, 1, 6, CurDR2DThick);
+#endif
    
       DR2DMove(x+size, y);
       for(ang=(2*PI)/180.0; ang <= 2*PI; ang += ((2*PI)/18.0))
@@ -1405,7 +1481,11 @@ DR2DMark(double x,
       break;
    case 7:                             /* Filled diamond                   */
       /* Set the fill pattern */
+#ifdef __linux__
+      SetDR2DAttributes(CurDR2DDash, 1, CurDR2DColour, CurDR2DThick);
+#else
       SetDR2DAttributes(CurDR2DDash, 1, 6, CurDR2DThick);
+#endif
    
       /* Draw the actual box */
       DR2DMove((double)(x-size), (double)(y));
@@ -1425,7 +1505,11 @@ DR2DMark(double x,
       break;
    case 9:                             /* Filled triangle                  */
       /* Set the fill pattern */
+#ifdef __linux__
+      SetDR2DAttributes(CurDR2DDash, 1, CurDR2DColour, CurDR2DThick);
+#else
       SetDR2DAttributes(CurDR2DDash, 1, 6, CurDR2DThick);
+#endif
    
       /* Draw the actual box */
       DR2DMove((double)(x-size), (double)(y-size));
@@ -1444,7 +1528,11 @@ DR2DMark(double x,
       break;
    case 11:                            /* Filled inverted triangle         */
       /* Set the fill pattern */
+#ifdef __linux__
+      SetDR2DAttributes(CurDR2DDash, 1, CurDR2DColour, CurDR2DThick);
+#else
       SetDR2DAttributes(CurDR2DDash, 1, 6, CurDR2DThick);
+#endif
    
       /* Draw the actual box */
       DR2DMove((double)(x-size), (double)(y+size));

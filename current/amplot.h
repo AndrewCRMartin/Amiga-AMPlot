@@ -83,7 +83,12 @@
 #define RASX         WIDTH    /* Max raster dimensions                     */
 #define RASY         HEIGHT
 
+#ifdef __linux__
+#define NCOMM            77   /* Number of keywords (10.12.26 RGBPALETTE,
+                                 PENRGB)                                   */
+#else
 #define NCOMM            75   /* Number of keywords                        */
+#endif
 #define MAXNUMPARAM       5   /* Max number of numeric parameters          */
 #define MAXSTRPARAM       7   /* Max number of string parameters           */
 #define MAXSTRLEN        80   /* Max length of returned string             */
@@ -100,6 +105,12 @@
 #define SCREENPIXPERPT    4.0 /* 10.12.26 Screen line thickness: pixels a
                                  point, so the thinnest default pen
                                  (0.25pt) is one pixel                     */
+#define SCREENDEPTH         4 /* 10.12.26 Screen bitplanes: the 4 palette
+                                 colours, then a colour for each pen of
+                                 its own and, at 12 to 15, the
+                                 palette's again for COMPLEMENT drawing    */
+#define PENRGBBASE          4 /* 10.12.26 Screen colour of pen 1's own
+                                 colour (pen n's is this + n - 1)         */
 #else
 #define ABUFFSIZE       400   /* Number of points in area buffer *2.5      */
 #endif
@@ -124,6 +135,11 @@ typedef struct
                join,          /* Join datapoints                           */
                colour,        /* Output pen colour                         */
                screencolour;  /* Screen pen colour                         */
+#ifdef __linux__
+   int         ownrgb;        /* 10.12.26 The pen has its own screen colour
+                                 (rgb), not palette colour screencolour  */
+   ULONG       rgb;           /* 10.12.26 That colour: 0xRRGGBB            */
+#endif
 }  PEN;
 
 /* GRAPH is used to store overall details of the graph.                    */

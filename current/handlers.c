@@ -589,17 +589,171 @@ PlotDR2D(APTR object)
 
 #endif /* !DEMO_VERSION */
 
+#ifdef __linux__
+/***************************************************************************/
+/* 10.12.26 Linux only: the pens' colours in Set Pens (SetPens())         */
+
+/* The pens' colour number buffers                                         */
+static char *PenColBuff(int pen)
+{
+   switch(pen)
+   {
+   case 0:  return(SetPen1ColBuff);
+   case 1:  return(SetPen2ColBuff);
+   case 2:  return(SetPen3ColBuff);
+   case 3:  return(SetPen4ColBuff);
+   case 4:  return(SetPen5ColBuff);
+   default: return(SetPen6ColBuff);
+   }
+}
+
+/* The palette colour a pen's colour number is shown in, as SetPens()
+   works it out                                                            */
+static int PaletteColour(int colour)
+{
+   int screencolour;
+
+   if(colour < 0) colour = -colour;
+   screencolour = colour-(int)(colour/display.NColours)*display.NColours;
+   if(screencolour == 0)
+      screencolour = display.NColours-1;
+   return(screencolour);
+}
+
+/* Fill a pen's button with its colour: its own (rgb, own set), or the
+   palette colour of the number typed for it                               */
+static void DrawPenSwatch(struct Window *wind, int pen, int own, ULONG rgb)
+{
+   struct Gadget *g = SetPenSwatch[pen];
+   int           colour,
+                 number = 0;
+
+   if(own)
+   {
+      colour = PENRGBBASE+pen;
+      SetRGB32(&MyScreen->ViewPort, (ULONG)colour,
+               ((rgb >> 16) & 0xFF) * 0x01010101UL,
+               ((rgb >>  8) & 0xFF) * 0x01010101UL,
+               ( rgb        & 0xFF) * 0x01010101UL);
+   }
+   else
+   {
+      sscanf(PenColBuff(pen), "%d", &number);
+      colour = PaletteColour(number);
+   }
+   SetDrMd(wind->RPort, JAM1);
+   SetAPen(wind->RPort, colour);
+   RectFill(wind->RPort, g->LeftEdge+3, g->TopEdge+2,
+            g->LeftEdge+g->Width-4, g->TopEdge+g->Height-3);
+}
+
+/* A pen's button was clicked: the colour selector, starting from the
+   pen's colour. Any of 2^24 colours can be chosen: that becomes the pen's
+   own colour                                                              */
+static void PickPenColour(struct Window *wind, int pen, int *own, ULONG *rgb)
+{
+   char  title[40];
+   int   entry  = PENRGBBASE+pen,
+         number = 0;
+   LONG  result;
+   ULONG start;
+
+   if(own[pen])
+   {
+      start = rgb[pen];
+   }
+   else
+   {
+      sscanf(PenColBuff(pen), "%d", &number);
+      start = ScreenRGB(PaletteColour(number));
+   }
+   SetRGB32(&MyScreen->ViewPort, (ULONG)entry,
+            ((start >> 16) & 0xFF) * 0x01010101UL,
+            ((start >>  8) & 0xFF) * 0x01010101UL,
+            ( start        & 0xFF) * 0x01010101UL);
+
+   sprintf(title, "Pen %d Colour", pen+1);
+   result = HostPaletteRequest(wind, (CONST_STRPTR)title, entry, 1, entry);
+   if(result >= 0)
+   {
+      own[pen] = TRUE;
+      rgb[pen] = ScreenRGB(entry);
+   }
+   else if(result == -2)
+   {
+      WriteMessage("Choosing a pen colour needs the desktop (GTK) display");
+   }
+}
+
+/* WaitForEndGadget(), but returning any gadget released                   */
+static struct Gadget *WaitForGadgetUp(struct Window *Wind)
+{
+   struct IntuiMessage  *message;
+   struct Gadget        *gadget = NULL;
+
+   while(gadget == NULL)
+   {
+      Wait(1<<Wind->UserPort->mp_SigBit);
+      while((message=(struct IntuiMessage *)GetMsg(Wind->UserPort))!=NULL)
+      {
+         if(message->Class == IDCMP_GADGETUP && gadget == NULL)
+            gadget = (struct Gadget *)message->IAddress;
+         ReplyMsg((struct Message *)message);
+         if(gadget != NULL) HandleSTSGadget(Wind, gadget);
+      }
+   }
+   return(gadget);
+}
+
+/* Set Pens until OK or Cancel: the pens' buttons open the colour selector;
+   own[] and rgb[] are the pens' own colours chosen                       */
+static struct Gadget *SetPensWait(struct Window *wind, int *own, ULONG *rgb)
+{
+   struct Gadget *gadget;
+   int           pen;
+
+   for(pen=0; pen<MAXPEN; pen++)
+      DrawPenSwatch(wind, pen, own[pen], rgb[pen]);
+   for(;;)
+   {
+      gadget = WaitForGadgetUp(wind);
+      if(gadget == SetPensOK || gadget == SetPensCancel)
+         return(gadget);
+      for(pen=0; pen<MAXPEN; pen++)
+         if(gadget == SetPenSwatch[pen])
+            PickPenColour(wind, pen, own, rgb);
+      for(pen=0; pen<MAXPEN; pen++)
+         DrawPenSwatch(wind, pen, own[pen], rgb[pen]);
+   }
+}
+#endif
+
 /***************************************************************************/
 /*>SetPens(APTR object)
    --------------------
    Display and process requester to set pen colours and thicknesses.
    04.03.92 Framework
    30.03.92 Original
+   10.12.26 Linux: each pen's button opens the colour selector, giving the
+            pen a colour of its own; a colour number typed (changed) puts
+            it back on that palette colour
 */
 SetPens(APTR object)
 {
    struct Window *ReqWind;
    int           pen;
+#ifdef __linux__
+   int           own[MAXPEN],
+                 oldcolour[MAXPEN];
+   ULONG         rgb[MAXPEN];
+
+   for(pen=0; pen<MAXPEN; pen++)
+   {
+      own[pen]       = pens[pen].ownrgb;
+      rgb[pen]       = pens[pen].rgb;
+      oldcolour[pen] = pens[pen].colour;
+   }
+#endif
    
    /* Set buffers */
    sprintf(SetPen1ColBuff,"%d",pens[0].colour);
@@ -620,7 +774,11 @@ SetPens(APTR object)
 
    /* Display requester and get responses */
    ReqWind = DisplayWindowReq(NWSetPens,MainWind);
+#ifdef __linux__
+   if(SetPensWait(ReqWind, own, rgb) != SetPensCancel)
+#else
    if(WaitForEndGadget(ReqWind) != SetPensCancel)
+#endif
    {
       sscanf(SetPen1ColBuff,  "%d", &pens[0].colour);
       sscanf(SetPen2ColBuff,  "%d", &pens[1].colour);
@@ -645,8 +803,22 @@ SetPens(APTR object)
             colour-(int)(colour/display.NColours)*display.NColours;
          if(pens[pen].screencolour == 0)
             pens[pen].screencolour = display.NColours-1;
+#ifdef __linux__
+         /* 10.12.26 Its own colour, unless a new number was typed      */
+         pens[pen].ownrgb = own[pen] && pens[pen].colour == oldcolour[pen];
+         pens[pen].rgb    = rgb[pen];
+         SetPenScreenColour(pen);
+#endif
       }
    }
+#ifdef __linux__
+   else
+   {
+      /* 10.12.26 Cancel: the pens' own colours as they were              */
+      for(pen=0; pen<MAXPEN; pen++)
+         SetPenScreenColour(pen);
+   }
+#endif
 
    RemoveWindowReq(ReqWind,MainWind);
    
@@ -3333,10 +3505,19 @@ SetFillType(APTR object)
    -----------------------
    Puts up the palette window. 
    02.07.92 Original
+   10.12.26 Linux: the desktop's colour selector (any of 2^24 colours for
+            each of the 4 palette colours), where there is one
 */
 SetPalette(APTR object)
 {
+#ifdef __linux__
+   if(HostPaletteRequest(MainWind, (CONST_STRPTR)"Screen Palette", 0, 4, 0)
+      == -2)
+      DoColorWindow(MyScreen,10,10,1,TRUE);
+   SyncComplementColours();
+#else
    DoColorWindow(MyScreen,10,10,1,TRUE);
+#endif
 
 /*
 //   {

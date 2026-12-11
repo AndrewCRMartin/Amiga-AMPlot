@@ -27,6 +27,17 @@
  *                    and the screen; the program gets IDCMP_NEWSIZE.
  *                    SizeWindow(), ChangeWindowBox() and WindowLimits()
  *                    work as on the Amiga.
+ *   HostPaletteRequest(win, title, first, count, current)
+ *                    a desktop dialog for the colours first to
+ *                    first+count-1 of win's screen: the user picks one
+ *                    (current to start with) and can make it any of
+ *                    the 16.7 million colours, with a colour editor or
+ *                    as red, green and blue of 0 to 255. The screen's
+ *                    colours change as the user changes them; Cancel
+ *                    puts them back. With count 1, just that colour is
+ *                    edited. Returns the colour chosen, -1 for Cancel,
+ *                    or -2 where there is no such dialog (SDL: use
+ *                    something else).
  *   SetLineWidth(rp, w)
  *                    Draw() draws its lines w pixels wide (1: as on the
  *                    Amiga), in the line pattern, with round ends. It
@@ -50,5 +61,7 @@ double HostScale(void);
 void   HostDisplaySize(LONG *width, LONG *height);
 LONG   TextUp(struct RastPort *rp, CONST_STRPTR string, ULONG count);
 void   SetLineWidth(struct RastPort *rp, LONG width);
+LONG   HostPaletteRequest(struct Window *window, CONST_STRPTR title,
+                          LONG first, LONG count, LONG current);
 
 #endif

@@ -43,7 +43,11 @@
  *                       it; "reply 1" or "reply 0" answers a message box
  *                       (AutoRequest(): positive or negative);
  *                       "dumpdialog <file.png>" writes the open message
- *                       box or file chooser;
+ *                       box, file chooser or palette dialog;
+ *                       "palette <n> [<r> <g> <b>]" picks colour n in
+ *                       the palette dialog (and makes it r, g, b: 0 to
+ *                       255), and "reply 1" or "reply 0" ends it (OK or
+ *                       Cancel);
  *                       "dumpmenu <Menu>[/<Item>] <file.png>" writes
  *                       what a menu's items show; "size <w> <h>
  *                       [<title>]" resizes the first window, or the
@@ -122,6 +126,7 @@ static struct NWin *root = NULL;        /* the first window: the others
 static int  host_focus = 0;             /* in a focus-in handler        */
 static GtkWidget *file_dialog = NULL;   /* open file chooser (scripts)  */
 static GtkWidget *msg_dialog = NULL;    /* open AutoRequest() (scripts) */
+static GtkWidget *pal_dialog = NULL;    /* open palette dialog (scripts)*/
 static char *file_answer = NULL;        /* a script's answer to it      */
 /* The file chooser refuses GTK_RESPONSE_ACCEPT with nothing selected in
  * it: a script's answer has its own response */
@@ -2008,6 +2013,240 @@ BOOL shim_native_auto_request(struct Window *w, const char *body,
 }
 
 /* ================================================================ */
+/* Palette (HostPaletteRequest(): amiga_host.h)                      */
+/* ================================================================ */
+/* The screen's colours first..first+count-1 as swatches (none for one
+ * colour); the chosen one's colour, any of 2^24, in GTK's colour editor
+ * and as red, green and blue of 0 to 255. Changes are made to the
+ * screen as they are made (so the windows show them); Cancel puts the
+ * colours back. */
+struct PalDlg {
+   struct ShimScreen *s;
+   int        first, count, sel, syncing;
+   GtkWidget *swatch[256];
+   GtkWidget *chooser, *spin[3];
+};
+static struct PalDlg *pal_cur = NULL;
+
+static gboolean pal_draw_swatch(GtkWidget *wd, cairo_t *cr, gpointer data)
+{
+   struct PalDlg *p = pal_cur;
+   int   i = GPOINTER_TO_INT(data);
+   ULONG c;
+   if(!p) return(FALSE);
+   c = shim_cm_rgb24(&p->s->colormap, i);
+   cairo_set_source_rgb(cr, ((c >> 16) & 0xFF) / 255.0,
+                        ((c >> 8) & 0xFF) / 255.0, (c & 0xFF) / 255.0);
+   cairo_rectangle(cr, 0, 0, gtk_widget_get_allocated_width(wd),
+                   gtk_widget_get_allocated_height(wd));
+   cairo_fill_preserve(cr);
+   cairo_set_source_rgb(cr, 0.3, 0.3, 0.3);
+   cairo_set_line_width(cr, 1.0);
+   cairo_stroke(cr);
+   return(FALSE);
+}
+
+/* Show the chosen colour in the editor and the numbers */
+static void pal_show(struct PalDlg *p)
+{
+   ULONG   c = shim_cm_rgb24(&p->s->colormap, p->sel);
+   GdkRGBA rgba;
+   p->syncing++;
+   gtk_spin_button_set_value(GTK_SPIN_BUTTON(p->spin[0]), (c >> 16) & 0xFF);
+   gtk_spin_button_set_value(GTK_SPIN_BUTTON(p->spin[1]), (c >> 8) & 0xFF);
+   gtk_spin_button_set_value(GTK_SPIN_BUTTON(p->spin[2]), c & 0xFF);
+   rgba.red   = ((c >> 16) & 0xFF) / 255.0;
+   rgba.green = ((c >> 8) & 0xFF) / 255.0;
+   rgba.blue  = (c & 0xFF) / 255.0;
+   rgba.alpha = 1.0;
+   gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(p->chooser), &rgba);
+   p->syncing--;
+}
+
+/* Make the chosen colour r, g, b (0 to 255) */
+static void pal_set(struct PalDlg *p, int r, int g, int b)
+{
+   SetRGB32(&p->s->screen.ViewPort, (ULONG)p->sel, (ULONG)r * 0x01010101u,
+            (ULONG)g * 0x01010101u, (ULONG)b * 0x01010101u);
+   gtk_widget_queue_draw(p->swatch[p->sel - p->first]);
+   present_all();
+}
+
+static void pal_select(struct PalDlg *p, int i)
+{
+   int k;
+   if(i < p->first || i >= p->first + p->count) return;
+   p->sel = i;
+   p->syncing++;
+   for(k = 0; k < p->count; k++)
+      gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(p->swatch[k]),
+                                   k == i - p->first);
+   p->syncing--;
+   pal_show(p);
+}
+
+static void pal_on_swatch(GtkToggleButton *b, gpointer data)
+{
+   struct PalDlg *p = pal_cur;
+   if(!p || p->syncing) return;
+   (void)b;
+   pal_select(p, GPOINTER_TO_INT(data));
+}
+
+static void pal_on_spin(GtkSpinButton *sb, gpointer data)
+{
+   struct PalDlg *p = pal_cur;
+   (void)sb; (void)data;
+   if(!p || p->syncing) return;
+   pal_set(p, gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(p->spin[0])),
+           gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(p->spin[1])),
+           gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(p->spin[2])));
+   pal_show(p);
+}
+
+static void pal_on_chooser(GObject *o, GParamSpec *ps, gpointer data)
+{
+   struct PalDlg *p = pal_cur;
+   GdkRGBA rgba;
+   (void)ps; (void)data;
+   if(!p || p->syncing) return;
+   gtk_color_chooser_get_rgba(GTK_COLOR_CHOOSER(o), &rgba);
+   pal_set(p, (int)(rgba.red * 255.0 + 0.5), (int)(rgba.green * 255.0 + 0.5),
+           (int)(rgba.blue * 255.0 + 0.5));
+   p->syncing++;
+   gtk_spin_button_set_value(GTK_SPIN_BUTTON(p->spin[0]),
+                             (int)(rgba.red * 255.0 + 0.5));
+   gtk_spin_button_set_value(GTK_SPIN_BUTTON(p->spin[1]),
+                             (int)(rgba.green * 255.0 + 0.5));
+   gtk_spin_button_set_value(GTK_SPIN_BUTTON(p->spin[2]),
+                             (int)(rgba.blue * 255.0 + 0.5));
+   p->syncing--;
+}
+
+BOOL shim_native_palette_request(struct Window *w, const char *title,
+                                 int first, int count, int current,
+                                 int *result)
+{
+   struct NWin *pn = w ? nwin_of(w) : NULL;
+   struct ShimWindow *was = shim_active_window();
+   struct ShimScreen *s;
+   struct PalDlg p;
+   ULONG  saved[256];
+   GtkWidget *dlg, *content, *grid, *hbox, *lab;
+   static const char *names[3] = { "Red", "Green", "Blue" };
+   char  *t;
+   gint   r;
+   int    i;
+
+   *result = -1;
+   if(!gtk_up) return(FALSE);
+   if(!pn) pn = root;
+   if(!pn || !(s = screen_of(pn->sw))) return(FALSE);
+   if(first < 0) first = 0;
+   if(count > s->colormap.Count - first) count = s->colormap.Count - first;
+   if(count > 256) count = 256;
+   if(count < 1) return(FALSE);
+   if(current < first || current >= first + count) current = first;
+
+   memset(&p, 0, sizeof(p));
+   p.s     = s;
+   p.first = first;
+   p.count = count;
+   p.sel   = current;
+   for(i = 0; i < count; i++) saved[i] = shim_cm_rgb24(&s->colormap, first + i);
+
+   dlg = gtk_dialog_new();
+   t = utf8(title ? title : "Palette");
+   gtk_window_set_title(GTK_WINDOW(dlg), t);
+   g_free(t);
+   if(pn) gtk_window_set_transient_for(GTK_WINDOW(dlg), GTK_WINDOW(pn->top));
+   gtk_window_set_modal(GTK_WINDOW(dlg), TRUE);
+   gtk_window_set_resizable(GTK_WINDOW(dlg), FALSE);
+   gtk_window_set_position(GTK_WINDOW(dlg), GTK_WIN_POS_CENTER_ON_PARENT);
+   content = gtk_dialog_get_content_area(GTK_DIALOG(dlg));
+   gtk_container_set_border_width(GTK_CONTAINER(content), 12);
+   gtk_box_set_spacing(GTK_BOX(content), 10);
+
+   /* the colours, eight to a row, each with its number */
+   grid = gtk_grid_new();
+   gtk_grid_set_row_spacing(GTK_GRID(grid), 4);
+   gtk_grid_set_column_spacing(GTK_GRID(grid), 4);
+   gtk_widget_set_halign(grid, GTK_ALIGN_CENTER);
+   for(i = 0; i < count; i++)
+   {
+      GtkWidget *b = gtk_toggle_button_new(), *box, *da;
+      char num[8];
+      box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+      da  = gtk_drawing_area_new();
+      gtk_widget_set_size_request(da, 32, 24);
+      g_signal_connect(da, "draw", G_CALLBACK(pal_draw_swatch),
+                       GINT_TO_POINTER(first + i));
+      snprintf(num, sizeof(num), "%d", first + i);
+      gtk_box_pack_start(GTK_BOX(box), da, FALSE, FALSE, 0);
+      gtk_box_pack_start(GTK_BOX(box), gtk_label_new(num), FALSE, FALSE, 0);
+      gtk_container_add(GTK_CONTAINER(b), box);
+      gtk_widget_set_focus_on_click(b, FALSE);
+      g_signal_connect(b, "toggled", G_CALLBACK(pal_on_swatch),
+                       GINT_TO_POINTER(first + i));
+      gtk_grid_attach(GTK_GRID(grid), b, i % 8, i / 8, 1, 1);
+      p.swatch[i] = b;
+   }
+   gtk_box_pack_start(GTK_BOX(content), grid, FALSE, FALSE, 0);
+   gtk_widget_set_no_show_all(grid, count == 1);
+
+   /* its colour */
+   p.chooser = gtk_color_chooser_widget_new();
+   gtk_color_chooser_set_use_alpha(GTK_COLOR_CHOOSER(p.chooser), FALSE);
+   g_object_set(p.chooser, "show-editor", TRUE, NULL);
+   g_signal_connect(p.chooser, "notify::rgba", G_CALLBACK(pal_on_chooser),
+                    NULL);
+   gtk_box_pack_start(GTK_BOX(content), p.chooser, FALSE, FALSE, 0);
+
+   hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+   gtk_widget_set_halign(hbox, GTK_ALIGN_CENTER);
+   for(i = 0; i < 3; i++)
+   {
+      lab = gtk_label_new(names[i]);
+      gtk_widget_set_margin_start(lab, i ? 12 : 0);
+      gtk_box_pack_start(GTK_BOX(hbox), lab, FALSE, FALSE, 0);
+      p.spin[i] = gtk_spin_button_new_with_range(0, 255, 1);
+      gtk_spin_button_set_numeric(GTK_SPIN_BUTTON(p.spin[i]), TRUE);
+      g_signal_connect(p.spin[i], "value-changed", G_CALLBACK(pal_on_spin),
+                       NULL);
+      gtk_box_pack_start(GTK_BOX(hbox), p.spin[i], FALSE, FALSE, 0);
+   }
+   gtk_box_pack_start(GTK_BOX(content), hbox, FALSE, FALSE, 0);
+
+   gtk_dialog_add_button(GTK_DIALOG(dlg), "_Cancel", GTK_RESPONSE_CANCEL);
+   gtk_dialog_add_button(GTK_DIALOG(dlg), "_OK", GTK_RESPONSE_OK);
+   gtk_dialog_set_default_response(GTK_DIALOG(dlg), GTK_RESPONSE_OK);
+
+   pal_cur = &p;
+   pal_select(&p, current);
+   gtk_widget_show_all(dlg);
+   pal_dialog = dlg;
+   r = gtk_dialog_run(GTK_DIALOG(dlg));
+   pal_dialog = NULL;
+   pal_cur = NULL;
+   gtk_widget_destroy(dlg);
+   if(r == GTK_RESPONSE_OK)
+      *result = p.sel;
+   else
+   {
+      for(i = 0; i < count; i++)
+         SetRGB32(&s->screen.ViewPort, (ULONG)(first + i),
+                  ((saved[i] >> 16) & 0xFF) * 0x01010101u,
+                  ((saved[i] >> 8) & 0xFF) * 0x01010101u,
+                  (saved[i] & 0xFF) * 0x01010101u);
+      present_all();
+   }
+   if(was && was->native) gtk_window_present(GTK_WINDOW(
+                                            ((struct NWin *)was->native)->top));
+   while(gtk_events_pending()) gtk_main_iteration_do(FALSE);
+   return(TRUE);
+}
+
+/* ================================================================ */
 /* Event script (AMIGA_EVENT_SCRIPT)                                 */
 /* ================================================================ */
 static FILE   *script = NULL;
@@ -2496,7 +2735,8 @@ static void script_step(BOOL idle)
       if(!strcmp(cmd, "dumpdialog"))
       {
          /* the open message box (or file chooser) as a PNG */
-         GtkWidget *dlg = msg_dialog ? msg_dialog : file_dialog;
+         GtkWidget *dlg = msg_dialog ? msg_dialog :
+                          pal_dialog ? pal_dialog : file_dialog;
          cairo_surface_t *surf;
          cairo_t *cr;
          int  w, h;
@@ -2518,6 +2758,38 @@ static void script_step(BOOL idle)
             script_fail("cannot write", arg);
          cairo_surface_destroy(surf);
          continue;
+      }
+      if(!strcmp(cmd, "palette"))
+      {
+         int n = -1, cr = -1, cg = -1, cb = -1;
+         if(!pal_dialog || !pal_cur)
+         {
+            fseek(script, pos, SEEK_SET);
+            script_line--;
+            script_until = now_ms() + 20;
+            return;
+         }
+         if(sscanf(arg, "%d %d %d %d", &n, &cr, &cg, &cb) < 1)
+         {
+            script_fail("bad palette", line);
+            continue;
+         }
+         pal_select(pal_cur, n);
+         if(cb >= 0)
+         {
+            gtk_spin_button_set_value(GTK_SPIN_BUTTON(pal_cur->spin[0]), cr);
+            gtk_spin_button_set_value(GTK_SPIN_BUTTON(pal_cur->spin[1]), cg);
+            gtk_spin_button_set_value(GTK_SPIN_BUTTON(pal_cur->spin[2]), cb);
+         }
+         continue;
+      }
+      if(!strcmp(cmd, "reply") && pal_dialog)
+      {
+         GtkWidget *dlg = pal_dialog;
+         pal_dialog = NULL;
+         gtk_dialog_response(GTK_DIALOG(dlg), atoi(arg) ? GTK_RESPONSE_OK
+                                                        : GTK_RESPONSE_CANCEL);
+         return;
       }
       if(!strcmp(cmd, "reply"))
       {
@@ -2612,7 +2884,7 @@ static void script_step(BOOL idle)
 static gboolean script_timer(gpointer data)
 {
    (void)data;
-   if(file_dialog || msg_dialog) script_step(TRUE);
+   if(file_dialog || msg_dialog || pal_dialog) script_step(TRUE);
    return(G_SOURCE_CONTINUE);
 }
 

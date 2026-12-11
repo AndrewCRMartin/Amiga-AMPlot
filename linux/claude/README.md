@@ -107,14 +107,69 @@ commit
 
 push
 
+add docs/amplot.pdf and the .sty files to the commit and push
+
 ====================== END OF AMIGA-STYLE PORT =====================
 
-TODO:
+Change the menus and the requesters/windows to look like native linux
+  windows. If it is easier to remove the shim and rewrite the original
+  code to use SDL2 directly, then you may do so.
+
+ the 'Lines > Style' menu item is not working to change the line style
+
+he text is poor and pixelated
+
+commit
+
+ The numbers on the x-axis need to be moved down by about 0.2 of the text height
+
+redo all the scaling so it is navive Linux rather than relying on Amiga size pixels, etc.
+  Changing the original code is fine, but ensure it is in #ifdef __linux__ blocks with the old
+  Amiga code retained in #else clauses
+
+If I do a scatter plot, then it looks fine (using the default Pen 1). If I then use 'Style >
+  Line Setup...' to change the point marker from the default cross, it doesn't work. Although
+  it changes, when you exit that dialogue the graph disappears and when you go back to 'Style >
+  Line Setup...' it has been reset to the blank marker. This didn't happen with the
+  Amiga-style version.
+
+commit
+
+make the title for the y-axis properly rotated text rather than reading down the screen
+
+commit
+
+add the ability to resize the window and make the messages/console window much smaller
+
+
+make the messages window smaller in the x-axis as well - about 1/3rd of the current size and
+  make it resizeable
+
+commit
 
 'Project > Set Pens' - the pen thickness isn't working on screen
 
-'Project > Screen Palette' - the colour range should be 0-255 for Linux rather than 0-16. Implement a proper palette selector rather than only being able to put in the numbers. Also in 'Project > Set Pens' - allow coloured lines using the same palette selector.
+
+'Project > Set Pens' shows default pens ranging from 0.25 to 2.0 in size. Currently, on
+  screen, 0.25 and 0.5 look the same, so everything should be increased in size on screen such
+  that 0.25 is 1 pixel
+
+ Change the axis ticks to be half the thickness of the axis
+
+commit
+
+'Project > Screen Palette' - the colour range should be 0-255 for Linux rather than 0-16. Implement a proper palette selector rather than only being able to put in the numbers. Also in 'Project > Set Pens', allow coloured lines using the same palette selector. Make sure you use the full 16.7 million colour palette for the palette selector and for the Pens. The screen palette will still be restricted to picking just 4 of those.
+
+
+
+TODO:
+
+Make the pointer look better with 'WAIT' and the cross
+
+Replace the current method of specifying a font by giving the name in a text box with a proper font selector. The same selector should be used everywhere that a font can be specified in the interface.
 
 Modify the PostScript and DR2D plotting code to use the actual colours specified for pens.
+
+Can you find a Rexx library for linux that can allow a 'Rexx port' for a script to interact as it did with ARexx?
 
 

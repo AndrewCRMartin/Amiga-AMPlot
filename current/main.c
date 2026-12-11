@@ -485,6 +485,9 @@ OpenDisplay(void)
    if(HostHeight > NewScreenStructure.Height)
       NewScreenStructure.Height = HostHeight;
 
+   /* 10.12.26 Colours for the pens' own colours (SCREENDEPTH)       */
+   NewScreenStructure.Depth = SCREENDEPTH;
+
    /* The message window: four lines of text, with its title bar and
       bottom border */
    MsgHeight = (int)(4 * 8 * display.ppt + 0.5) + 14;
@@ -540,6 +543,9 @@ OpenDisplay(void)
    }
    
    ShowTitle(MyScreen,FALSE);
+#ifdef __linux__
+   SyncComplementColours();                    /* 10.12.26             */
+#endif
 
    /* Calculate top position of message window */
    ConTop = display.WYSize;
@@ -806,6 +812,7 @@ HandleEvent(APTR object)
    13.08.92 Now switches off pie setup as well as pie
    15.09.92 Added output.fixbounds
    10.12.26 Linux: plot size in the desktop's pixels (display.ppt)
+   10.12.26 Linux: pens start with no colours of their own
 */
 SetDefaults(int NoTooltypes)
 {
@@ -925,6 +932,16 @@ SetDefaults(int NoTooltypes)
    pens[3].join         = FALSE;
    pens[4].join         = FALSE;
    pens[5].join         = FALSE;
+#ifdef __linux__
+   {
+      int pen;                                  /* 10.12.26 Palette colours */
+      for(pen=0; pen<MAXPEN; pen++)
+      {
+         pens[pen].ownrgb = FALSE;
+         pens[pen].rgb    = 0;
+      }
+   }
+#endif
    
    /* Barchart style details */
    barstyle.shrink      = 200.0/20.0;           /* 20% shrink factor       */
@@ -1104,6 +1121,68 @@ OnPieMenus(void)
 
    return(0);
 }
+
+#ifdef __linux__
+/***************************************************************************/
+/*>SyncComplementColours(void)
+   ---------------------------
+   Linux only: the screen has SCREENDEPTH bitplanes, so COMPLEMENT drawing
+   (the zoom box, etc.) turns palette colour n into colour 15-n, not 3-n.
+   Colours 12 to 15 are made palette colours 0 to 3, so colour 15-n looks
+   like 3-n, as it did. Call after changing the palette.
+   10.12.26 Original
+*/
+SyncComplementColours(void)
+{
+   ULONG rgb[3];
+   int   i,
+         top = (1 << SCREENDEPTH) - 1;
+
+   for(i=0; i<4; i++)
+   {
+      GetRGB32(MyScreen->ViewPort.ColorMap, (ULONG)i, 1, rgb);
+      SetRGB32(&MyScreen->ViewPort, (ULONG)(top-3+i), rgb[0], rgb[1], rgb[2]);
+   }
+   return(0);
+}
+
+/***************************************************************************/
+/*>ScreenRGB(int colour)
+   ---------------------
+   Linux only: screen colour number colour as 0xRRGGBB.
+   10.12.26 Original
+*/
+ULONG ScreenRGB(int colour)
+{
+   ULONG rgb[3];
+
+   GetRGB32(MyScreen->ViewPort.ColorMap, (ULONG)colour, 1, rgb);
+   return(((rgb[0] >> 24) << 16) | ((rgb[1] >> 24) << 8) | (rgb[2] >> 24));
+}
+
+/***************************************************************************/
+/*>SetPenScreenColour(int pen)
+   ---------------------------
+   Linux only: if pen (0 to MAXPEN-1) has a colour of its own, puts it in
+   the pen's screen colour (PENRGBBASE+pen) and has the pen draw in that.
+   Otherwise leaves the pen's palette colour (screencolour) as it is.
+   10.12.26 Original
+*/
+SetPenScreenColour(int pen)
+{
+   ULONG rgb = pens[pen].rgb;
+
+   if(pens[pen].ownrgb)
+   {
+      SetRGB32(&MyScreen->ViewPort, (ULONG)(PENRGBBASE+pen),
+               ((rgb >> 16) & 0xFF) * 0x01010101UL,
+               ((rgb >>  8) & 0xFF) * 0x01010101UL,
+               ( rgb        & 0xFF) * 0x01010101UL);
+      pens[pen].screencolour = PENRGBBASE+pen;
+   }
+   return(0);
+}
+#endif
 
 /***************************************************************************/
 /*>ClearWindow(struct Window *wind)

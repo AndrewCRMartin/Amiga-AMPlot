@@ -83,6 +83,8 @@
       PSSetDash(linepatt)        Set dashed lines
       PSClearDash()              Clear dashed lines
       PSThick(thickness)         Set line thickness
+      PSColour(rgb)              Set the pen colour (Linux)
+      PSPenColour()              Set it again, after grey fills (Linux)
       PSEnd()                    End of page
 
 *****************************************************************************
@@ -159,6 +161,10 @@
       V1.12AMIGA  12.06.92
       Added spacing and size control for hatching
 
+      10.12.26 Linux: PSColour() and PSPenColour(), a pen colour that
+      lines, marks, text and hatching are drawn in. Fills of grey reset
+      to it, not to black.
+
 ****************************************************************************/
 /* Defines
 */
@@ -198,6 +204,9 @@ static double  PSXMin = 0.0,        /* These are used for BoundingBox info */
                PSYMin = 0.0,
                PSYMax = 0.0,
                TextHeight = 10.0;
+#ifdef __linux__
+static unsigned long PSRGB = 0;     /* 10.12.26 The pen colour: 0xRRGGBB  */
+#endif
 
 /***************************************************************************/
 /*>PSInit(char *FName, char *creator, double EPSFxoff, double EPSFyoff,
@@ -238,6 +247,9 @@ PSInit(char    *FName,
    myputs(PSFile,"%%For: (Amiga)\n");
    sprintf(PS_pbuf,"%%%%Title: (%s)\n",FName);
    myputs(PSFile,PS_pbuf);
+#ifdef __linux__
+   PSRGB = 0;                       /* 10.12.26 Black, the PostScript's   */
+#endif
    time(&time_value);
    time_struc = localtime(&time_value);
    sprintf(PS_pbuf,"%%%%CreationDate: %s",asctime(time_struc));
@@ -548,6 +560,7 @@ PSBox(double X,
    07.05.92 Removed scaling so size expressed in pt's
    23.06.92 Added UpdateLimits()
    30.06.92 Removed redundant sprintf()'s
+   10.12.26 Linux: filled in the pen colour (PSColour()), not black
 */
 PSFillBox(double X,
           double Y,
@@ -570,7 +583,11 @@ PSFillBox(double X,
            X,size,Y,size);
    myputs(PSFile,PS_pbuf);
    myputs(PSFile,"closepath\n");
+#ifdef __linux__
+   myputs(PSFile,"fill\n");        /* 10.12.26 in the pen colour       */
+#else
    myputs(PSFile,"0 setgray\nfill\n");
+#endif
 
    UpdateLimits(X,Y, size, size);
    UpdateLimits(X,Y,-size,-size);
@@ -610,6 +627,7 @@ PSCircle(double X,
    07.05.92 Removed scaling so size expressed in pt's
    23.06.92 Added UpdateLimits()
    30.06.92 Removed redundant sprintf()'s
+   10.12.26 Linux: filled in the pen colour (PSColour()), not black
 */
 PSFillCircle(double X,
              double Y,
@@ -620,7 +638,11 @@ PSFillCircle(double X,
    myputs(PSFile,"newpath");
    sprintf(PS_pbuf,"%7.4f xunits %7.4f yunits %7.4f circle\n",X,Y,size);
    myputs(PSFile,PS_pbuf);
+#ifdef __linux__
+   myputs(PSFile,"fill\n");        /* 10.12.26 in the pen colour       */
+#else
    myputs(PSFile,"0 setgray\nfill\n");
+#endif
 
    UpdateLimits(X,Y, size, size);
    UpdateLimits(X,Y,-size,-size);
@@ -671,6 +693,7 @@ PSDiamond(double X,
    07.05.92 Removed scaling so size expressed in pt's
    23.06.92 Added UpdateLimits()
    30.06.92 Removed redundant sprintf()'s
+   10.12.26 Linux: filled in the pen colour (PSColour()), not black
 */
 PSFillDiamond(double X,
               double Y,
@@ -693,7 +716,11 @@ PSFillDiamond(double X,
            X,Y,size);
    myputs(PSFile,PS_pbuf);
    myputs(PSFile,"closepath\n");
+#ifdef __linux__
+   myputs(PSFile,"fill\n");        /* 10.12.26 in the pen colour       */
+#else
    myputs(PSFile,"0 setgray\nfill\n");
+#endif
 
    UpdateLimits(X,Y, size, size);
    UpdateLimits(X,Y,-size,-size);
@@ -1231,6 +1258,43 @@ PSThick(double thickness)
    return(0);
 }
 
+#ifdef __linux__
+/***************************************************************************/
+/*>PSColour(unsigned long rgb)
+   ---------------------------
+   Linux only: set the pen colour (0xRRGGBB). Lines, marks, text and
+   hatching are drawn in it, and grey fills reset to it.
+   10.12.26 Original
+*/
+PSColour(unsigned long rgb)
+{
+   PSRGB = rgb & 0xFFFFFFUL;
+   return(PSPenColour());
+}
+
+/***************************************************************************/
+/*>PSPenColour(void)
+   -----------------
+   Linux only: make the pen colour (PSColour()) current again, as after a
+   grey or white fill.
+   10.12.26 Original
+*/
+PSPenColour(void)
+{
+   if(PSRGB == 0)
+      myputs(PSFile,"0.000 setgray\n");
+   else
+   {
+      sprintf(PS_pbuf,"%.3f %.3f %.3f setrgbcolor\n",
+              ((PSRGB >> 16) & 0xFF) / 255.0,
+              ((PSRGB >>  8) & 0xFF) / 255.0,
+              ( PSRGB        & 0xFF) / 255.0);
+      myputs(PSFile,PS_pbuf);
+   }
+   return(0);
+}
+#endif
+
 /***************************************************************************/
 /*>PSROffText(double X, double Y, double offset, char *label)
    ----------------------------------------------------------
@@ -1458,6 +1522,7 @@ PSShowText(char *text)
    -------------------------------------------------------------------
    Draws a hatched fill box
    23.06.92 Added UpdateLimits()
+   10.12.26 Linux: hatched in the pen colour (PSColour())
 */
 PSHatchBox(double x1, double y1, double x2, double y2, int pattern)
 {
@@ -1471,8 +1536,13 @@ PSHatchBox(double x1, double y1, double x2, double y2, int pattern)
    myputs(PSFile,"closepath\n");
    myputs(PSFile,"fill\n");
    
+#ifdef __linux__
+   /* 10.12.26 Reset to the pen colour: hatching is drawn in it */
+   PSPenColour();
+#else
    /* Reset pen to black */
    myputs(PSFile,"0.000 setgray\n");
+#endif
 
    /* Define the clipping path */
    myputs(PSFile,"gsave\n");

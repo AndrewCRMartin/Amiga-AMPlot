@@ -544,6 +544,8 @@ DATASET *AllocDataset(int     ndata,
    10.12.26 PFILL angles written in degrees, as PFILL reads them (and
             as PSTART is written): they were written in radians, so a
             reloaded pie chart's fills were on the wrong slices.
+   10.12.26 Linux: pens' own colours (PENRGB) and the palette at 0-255 a
+            gun (RGBPALETTE, after the Amiga's PALETTE)
 */
 SaveGraph(struct FileHandle *fh)
 {
@@ -625,6 +627,18 @@ SaveGraph(struct FileHandle *fh)
               i+1, pens[i].colour, pens[i].thickness);
       myputs(fh, buffer);
    }
+#ifdef __linux__
+   for(i=0;i<MAXPEN;i++)                        /* 10.12.26             */
+   {
+      if(pens[i].ownrgb)
+      {
+         sprintf(buffer,"PENRGB %d %3lu %3lu %3lu\n", i+1,
+                 (pens[i].rgb >> 16) & 0xFF, (pens[i].rgb >> 8) & 0xFF,
+                 pens[i].rgb & 0xFF);
+         myputs(fh, buffer);
+      }
+   }
+#endif
    
 /* Boxed */
    if(graph.boxed)      myputs(fh,"BOXED\n");
@@ -663,6 +677,15 @@ SaveGraph(struct FileHandle *fh)
       sprintf(buffer,"PALETTE %3d %3d %3d %3d\n",i,R,G,B);
       myputs(fh,buffer);
    }
+#ifdef __linux__
+   for(i=0; i<4; i++)                           /* 10.12.26 0-255 a gun */
+   {
+      ULONG rgb = ScreenRGB(i);
+      sprintf(buffer,"RGBPALETTE %3d %3lu %3lu %3lu\n", i,
+              (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+      myputs(fh,buffer);
+   }
+#endif
    
 /* ARexx macro */   
    if(rexx.RexxMacro[0] != '\0')

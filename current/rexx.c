@@ -1406,6 +1406,7 @@ void RexxReplot(struct RexxMsg *rexxmsg)
    07.07.92 Added extra commands.
    09.07.92 Added extra commands.
    13.07.92 Added OffMenu() of ARexx menu, if Rexx not available
+   10.12.26 Linux: RGBPALETTE and PENRGB
 */
 InitRexx(void)
 {
@@ -1521,7 +1522,14 @@ InitRexx(void)
    MAKECOM(rexx_cmd_table[106],"AUTOON",     &RexxAutoOn,  0, 0,  FALSE, RXIL_PUBLIC);
    MAKECOM(rexx_cmd_table[107],"AUTOOFF",    &RexxAutoOff, 0, 0,  FALSE, RXIL_PUBLIC);
    MAKECOM(rexx_cmd_table[108],"REPLOT",     &RexxReplot,  0, 0,  FALSE, RXIL_PUBLIC);
+#ifdef __linux__
+   /* Added 10.12.26: colours of 0-255 a gun */
+   MAKECOM(rexx_cmd_table[109],"RGBPALETTE", &RexxParseNoR,4, 4,  FALSE, RXIL_PUBLIC);
+   MAKECOM(rexx_cmd_table[110],"PENRGB",     &RexxParse,   4, 4,  FALSE, RXIL_PUBLIC);
+   MAKECOM(rexx_cmd_table[111],NULL,         NULL,         0, 0,  FALSE, 0          );
+#else
    MAKECOM(rexx_cmd_table[109],NULL,         NULL,         0, 0,  FALSE, 0          );
+#endif
 
    rexx.gotrexx = TRUE;
 

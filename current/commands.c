@@ -69,6 +69,9 @@
    24.07.92 COLUMNS now OnMenu()'s the Pie menu if just one column.
    13.08.92 Now also OnMenu()'s Pie setup.
    10.12.26 numparam[] is double, as parse() V1.5 (mylib:parse.c) fills it
+   10.12.26 Linux: RGBPALETTE and PENRGB (colours of 0-255 a gun); SETPEN
+            puts the pen back on its palette colour; PALETTE keeps the
+            COMPLEMENT colours up to date
 */
 process_command(char    *buffer,          /* Command line buffer           */
                 DATASET *current_data,    /* Pointer to current dataset    */
@@ -125,6 +128,9 @@ process_command(char    *buffer,          /* Command line buffer           */
                pens[pen].screencolour = display.NColours-1;
          }
          pens[pen].thickness = numparam[2];
+#ifdef __linux__
+         pens[pen].ownrgb    = FALSE;   /* 10.12.26 the palette colour   */
+#endif
          break;
       case 1:  /* XY                                                       */
          graph.style = STYLE_LINE;
@@ -356,6 +362,9 @@ process_command(char    *buffer,          /* Command line buffer           */
          G   = RANGECHECK((int)numparam[2], 0,15);
          B   = RANGECHECK((int)numparam[3], 0,15);
          SetRGB4(&MyScreen->ViewPort,pen,(UBYTE)R,(UBYTE)G,(UBYTE)B);
+#ifdef __linux__
+         SyncComplementColours();       /* 10.12.26                      */
+#endif
          break;
       case 43: /* EWIDTH width                                             */
          graph.ebarwidth = numparam[0];
@@ -494,6 +503,26 @@ process_command(char    *buffer,          /* Command line buffer           */
          rexx.debug = TRUE;
          Check(MenuDebRexx);
          break;
+#ifdef __linux__
+      case 75: /* RGBPALETTE scrpen r g b    (10.12.26: 0-255 a gun)       */
+         pen = RANGECHECK((int)numparam[0], 0,  3);
+         R   = RANGECHECK((int)numparam[1], 0,255);
+         G   = RANGECHECK((int)numparam[2], 0,255);
+         B   = RANGECHECK((int)numparam[3], 0,255);
+         SetRGB32(&MyScreen->ViewPort, (ULONG)pen, (ULONG)R * 0x01010101UL,
+                  (ULONG)G * 0x01010101UL, (ULONG)B * 0x01010101UL);
+         SyncComplementColours();
+         break;
+      case 76: /* PENRGB pen r g b    (10.12.26: the pen's own colour)     */
+         pen = RANGECHECK((int)numparam[0], 1, MAXPEN) - 1;
+         R   = RANGECHECK((int)numparam[1], 0,255);
+         G   = RANGECHECK((int)numparam[2], 0,255);
+         B   = RANGECHECK((int)numparam[3], 0,255);
+         pens[pen].ownrgb = TRUE;
+         pens[pen].rgb    = ((ULONG)R << 16) | ((ULONG)G << 8) | (ULONG)B;
+         SetPenScreenColour(pen);
+         break;
+#endif
       case 28: /* FILL number x y                                           */
          if(graph.style == STYLE_PIE)
          {
@@ -676,6 +705,7 @@ CacheKeytext(int labnum, char *text)
    27.03.92 Original
    03.07.92 Added lots of extra commands
    28.07.92 Changed BAR to BARCHART
+   10.12.26 Linux: RGBPALETTE and PENRGB
 */
 InitParser(void)
 {
@@ -765,6 +795,11 @@ InitParser(void)
    MAKEKEY(keywd[72],"REXXWRITE",NUMBER,0);
    MAKEKEY(keywd[73],"MACRO",    STRING,1);
    MAKEKEY(keywd[74],"REXXDEBUG",NUMBER,0);
+#ifdef __linux__
+   /* Added 10.12.26: colours of 0-255 a gun                              */
+   MAKEKEY(keywd[75],"RGBPALETTE",NUMBER,4);
+   MAKEKEY(keywd[76],"PENRGB",   NUMBER,4);
+#endif
 
    return(0);
 }

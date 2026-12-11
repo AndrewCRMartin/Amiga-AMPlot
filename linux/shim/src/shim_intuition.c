@@ -42,6 +42,17 @@ void HostDisplaySize(LONG *width, LONG *height)
    if(height) *height = h;
 }
 
+/* HostPaletteRequest() (amiga_host.h) */
+LONG HostPaletteRequest(struct Window *window, CONST_STRPTR title,
+                        LONG first, LONG count, LONG current)
+{
+   int r = -1;
+   if(!shim_native_palette_request(window, (const char *)title, (int)first,
+                                   (int)count, (int)current, &r))
+      return(-2);
+   return(r);
+}
+
 double HostScale(void)
 {
    return((double)shim_display_host_scale());

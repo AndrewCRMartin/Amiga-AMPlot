@@ -314,6 +314,11 @@ char              PaperXSizeBuff[NUMBUFF],
                   PieLabAngleBuff[NUMBUFF],
                   PieLabDistBuff[NUMBUFF];
 
+#ifdef __linux__
+/* 10.12.26 Set Pens: a button showing each pen's colour, which opens the
+   colour selector */
+struct Gadget     *SetPenSwatch[MAXPEN];
+#endif
 
 #else /*********************************************************************/
 
@@ -587,5 +592,9 @@ extern char             PaperXSizeBuff[NUMBUFF],
                         PieLabSizeBuff[NUMBUFF],
                         PieLabAngleBuff[NUMBUFF],
                         PieLabDistBuff[NUMBUFF];
+
+#ifdef __linux__
+extern struct Gadget    *SetPenSwatch[MAXPEN];       /* 10.12.26          */
+#endif
 
 #endif
