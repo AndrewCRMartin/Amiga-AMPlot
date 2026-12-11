@@ -57,6 +57,8 @@
  *                       one whose title has that text in it (as the
  *                       user would), to a picture area of w x h host
  *                       pixels;
+ *                       "wheel <x> <y> up|down" turns the mouse wheel
+ *                       there;
  *                       "dump" writes all
  *                       the windows at their places on the screen, at
  *                       the picture scale, as PNG if the name ends in
@@ -788,6 +790,14 @@ static gboolean on_scroll(GtkWidget *wd, GdkEventScroll *e, gpointer data)
    else if(e->direction == GDK_SCROLL_SMOOTH && e->delta_y != 0)
       k = e->delta_y < 0 ? 0x7A : 0x7B;
    else return(TRUE);
+   /* Over a console: it scrolls */
+   shim_input_target(n->sw);
+   if(shim_input_wheel(s, k == 0x7A))
+   {
+      shim_input_target(NULL);
+      return(TRUE);
+   }
+   shim_input_target(NULL);
    shim_input_activate(n->sw);
    shim_input_key(s, k, 0, qualifiers(e->state));
    shim_input_key(s, (UWORD)(k | IECODE_UP_PREFIX), 0, qualifiers(e->state));
@@ -3227,6 +3237,21 @@ static void script_step(BOOL idle)
           !strcmp(cmd, "rdown") || !strcmp(cmd, "rup")))
       {
          script_mouse(s, cmd, x1, y1);
+         return;
+      }
+      if(sscanf(arg, "%d %d", &x1, &y1) == 2 && !strcmp(cmd, "wheel"))
+      {
+         struct NWin *n = window_at(x1, y1);
+         BOOL up = strstr(arg, "up") != NULL;
+         if(n) shim_input_target(n->sw);
+         shim_input_mouse(s, x1, y1, 0);
+         if(!shim_input_wheel(s, up))
+         {
+            UWORD k = up ? 0x7A : 0x7B;
+            shim_input_key(s, k, 0, 0);
+            shim_input_key(s, (UWORD)(k | IECODE_UP_PREFIX), 0, 0);
+         }
+         shim_input_target(NULL);
          return;
       }
       script_fail("cannot understand", line);

@@ -767,6 +767,7 @@ static void handle_event(SDL_Event *e)
          int up = e->wheel.direction == SDL_MOUSEWHEEL_FLIPPED
                   ? e->wheel.y < 0 : e->wheel.y > 0;
          UWORD k = up ? 0x7A : 0x7B;
+         if(shim_input_wheel(s, up)) break;   /* over a console */
          shim_input_key(s, k, 0, qualifiers());
          shim_input_key(s, (UWORD)(k | IECODE_UP_PREFIX), 0, qualifiers());
       }

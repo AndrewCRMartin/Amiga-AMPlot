@@ -11,10 +11,17 @@
  *   FF  clear the console;
  *   ESC [ ... and CSI ... control sequences are read and ignored.
  * Writing below the last line scrolls the text up. The console keeps its
- * characters, so it redraws them itself when it scrolls, and when its
- * window is resized (shim_console_window_size()): it then has as many
- * columns and lines as fit, keeping the text at the cursor's line and
- * those above it (lines are not wrapped again).
+ * last 1000 lines (of up to 256 characters), so it redraws them itself
+ * when it scrolls, and when its window is resized
+ * (shim_console_window_size()): it then has as many columns and lines as
+ * fit (lines are not wrapped again), with the last line at the bottom.
+ *
+ * Unlike the Amiga's, the console has a scroll bar on the right of the
+ * window (when there are more lines than show), to look back at older
+ * lines: clicking above or below the knob
+ * moves a page, dragging the knob moves the text with it, and the mouse
+ * wheel over the window moves three lines (shim_console_press(), ..._wheel()
+ * from shim_intuition.c). Writing to the console shows its end again.
  *
  * In a host-pixel window (WA_HostPixels: amiga_host.h) the window's
  * font is the Amiga's 8-pixel one, which would be tiny there, so the
@@ -34,15 +41,24 @@
 #include "shim_internal.h"
 #include "shim_device.h"
 
+/* Lines kept (the oldest are dropped) and the widest line kept */
+#define CON_LINES 1000
+#define CON_W     256
+
 struct ShimConsole {
    struct ShimConsole *next; /* all open consoles                       */
    struct Window *win;
    int   left, top;          /* inside the borders, in the window       */
-   int   cols, rows;
+   int   iw, ih;             /* the inside's size                       */
+   int   cols, rows;         /* the text area, in characters            */
    int   cw, ch, base;       /* character cell and baseline             */
-   int   col, row;           /* cursor                                  */
+   int   sbw;                /* the scroll bar's width                  */
+   int   col;                /* cursor column, on the last line         */
    int   esc;                /* 0, or inside an ESC/CSI sequence        */
-   char *text;               /* rows x cols characters, ' ' when empty  */
+   char *text;               /* CON_LINES x CON_W, a ring, ' ' if empty */
+   int   first;              /* the ring's oldest line                  */
+   int   nlines;             /* lines in it (at least 1: the cursor's)  */
+   int   view;               /* the line shown at the top, from oldest  */
    struct TextFont *font;    /* opened for a host-pixel window, or NULL */
    struct TextFont *was;     /* the window's font before it             */
 };
@@ -51,58 +67,159 @@ struct ShimConsole {
 
 static struct ShimConsole *consoles = NULL;
 
+/* The scroll bar being dragged, and where in the knob it was taken */
+static struct ShimConsole *dragging = NULL;
+static int                 drag_grab;
+
+static char *con_line(struct ShimConsole *c, int i)
+{
+   return(c->text + (size_t)((c->first + i) % CON_LINES) * CON_W);
+}
+
+/* The top line when the last one is at the bottom */
+static int con_bottom(struct ShimConsole *c)
+{
+   return(c->nlines > c->rows ? c->nlines - c->rows : 0);
+}
+
 static void con_draw_row(struct ShimConsole *c, int row)
 {
    struct RastPort *rp = c->win->RPort;
-   int y = c->top + row * c->ch;
+   int y = c->top + row * c->ch, i = c->view + row;
 
    SetDrMd(rp, JAM2);
    SetAPen(rp, 0);
    RectFill(rp, c->left, y, c->left + c->cols * c->cw - 1, y + c->ch - 1);
+   if(i >= c->nlines) return;
    SetAPen(rp, 1);
    SetBPen(rp, 0);
    Move(rp, c->left, y + c->base);
-   Text(rp, (CONST_STRPTR)(c->text + (size_t)row * c->cols), (ULONG)c->cols);
+   Text(rp, (CONST_STRPTR)con_line(c, i), (ULONG)c->cols);
+}
+
+/* The scroll bar's track (y and height, in the window) and knob */
+static void con_knob(struct ShimConsole *c, int *ty, int *th, int *ky,
+                     int *kh)
+{
+   int total = c->nlines > c->rows ? c->nlines : c->rows;
+   int range = total - c->rows;
+
+   *ty = c->top + 2;
+   *th = c->ih - 4;
+   if(*th < 1) *th = 1;
+   *kh = (int)((long)*th * c->rows / total);
+   if(*kh < c->sbw) *kh = c->sbw;
+   if(*kh > *th) *kh = *th;
+   *ky = *ty + (range ? (int)((long)(*th - *kh) * c->view / range) : 0);
+}
+
+/* The scroll bar, on the right of the inside: a line on its left, the
+ * knob a bar with rounded ends. Only when there are more lines than
+ * show; its room is kept empty otherwise (so the text does not move) */
+static void con_draw_bar(struct ShimConsole *c)
+{
+   struct RastPort *rp = c->win->RPort;
+   int x = c->left + c->iw - c->sbw, ty, th, ky, kh, kx0, kx1;
+
+   if(c->iw < c->sbw || c->ih < 1) return;
+   SetDrMd(rp, JAM2);
+   SetAPen(rp, 0);
+   RectFill(rp, x, c->top, x + c->sbw - 1, c->top + c->ih - 1);
+   if(c->nlines <= c->rows) return;       /* all of it shows: no bar */
+   SetAPen(rp, 1);
+   RectFill(rp, x, c->top, x, c->top + c->ih - 1);
+   con_knob(c, &ty, &th, &ky, &kh);
+   kx0 = x + 1 + c->sbw / 4;
+   kx1 = x + c->sbw - 1 - c->sbw / 4;
+   if(kx1 < kx0) kx1 = kx0;
+   if(kh > 2 && kx1 > kx0)
+   {
+      RectFill(rp, kx0, ky + 1, kx1, ky + kh - 2);
+      RectFill(rp, kx0 + 1, ky, kx1 - 1, ky);
+      RectFill(rp, kx0 + 1, ky + kh - 1, kx1 - 1, ky + kh - 1);
+   }
+   else
+      RectFill(rp, kx0, ky, kx1, ky + kh - 1);
+}
+
+static void con_redraw(struct ShimConsole *c)
+{
+   int r;
+   for(r = 0; r < c->rows; r++) con_draw_row(c, r);
+   con_draw_bar(c);
+}
+
+/* Show from line `view` (kept within the text) */
+static void con_scroll_to(struct ShimConsole *c, int view)
+{
+   int bottom = con_bottom(c);
+   if(view > bottom) view = bottom;
+   if(view < 0) view = 0;
+   if(view == c->view) return;
+   c->view = view;
+   con_redraw(c);
 }
 
 static void con_clear(struct ShimConsole *c)
 {
-   int r;
-   memset(c->text, ' ', (size_t)c->rows * c->cols);
-   for(r = 0; r < c->rows; r++) con_draw_row(c, r);
-   c->col = c->row = 0;
+   memset(c->text, ' ', (size_t)CON_LINES * CON_W);
+   c->first  = 0;
+   c->nlines = 1;
+   c->col    = 0;
+   c->view   = 0;
+   con_redraw(c);
 }
 
-/* Down a line, scrolling at the bottom */
+/* Down a line: a new last line, the oldest dropped when there are
+ * CON_LINES; the text scrolls up when the new line is below the bottom */
 static void con_newline(struct ShimConsole *c)
 {
-   int r;
    c->col = 0;
-   if(++c->row < c->rows) return;
-   c->row = c->rows - 1;
-   memmove(c->text, c->text + c->cols, (size_t)(c->rows - 1) * c->cols);
-   memset(c->text + (size_t)(c->rows - 1) * c->cols, ' ', (size_t)c->cols);
-   for(r = 0; r < c->rows; r++) con_draw_row(c, r);
+   if(c->nlines < CON_LINES)
+      c->nlines++;
+   else
+      c->first = (c->first + 1) % CON_LINES;
+   memset(con_line(c, c->nlines - 1), ' ', CON_W);
+   if(c->nlines > c->rows || c->view)
+   {
+      c->view = con_bottom(c);
+      con_redraw(c);
+   }
+   else
+      con_draw_bar(c);
 }
 
 static void con_put(struct ShimConsole *c, UBYTE ch)
 {
    struct RastPort *rp = c->win->RPort;
    char s = (char)ch;
+   int  row;
 
    if(c->col >= c->cols) con_newline(c);
-   c->text[(size_t)c->row * c->cols + c->col] = s;
-   SetDrMd(rp, JAM2);
-   SetAPen(rp, 1);
-   SetBPen(rp, 0);
-   Move(rp, c->left + c->col * c->cw, c->top + c->row * c->ch + c->base);
-   Text(rp, (CONST_STRPTR)&s, 1);
+   if(c->col >= CON_W) return;
+   con_line(c, c->nlines - 1)[c->col] = s;
+   row = c->nlines - 1 - c->view;
+   if(row >= 0 && row < c->rows)
+   {
+      SetDrMd(rp, JAM2);
+      SetAPen(rp, 1);
+      SetBPen(rp, 0);
+      Move(rp, c->left + c->col * c->cw, c->top + row * c->ch + c->base);
+      Text(rp, (CONST_STRPTR)&s, 1);
+   }
    c->col++;
 }
 
 static void con_write(struct ShimConsole *c, const UBYTE *p, LONG n)
 {
    LONG i;
+
+   /* Output shows the end of the text, as a terminal does */
+   if(n > 0 && c->view != con_bottom(c))
+   {
+      c->view = con_bottom(c);
+      con_redraw(c);
+   }
    for(i = 0; i < n; i++)
    {
       UBYTE ch = p[i];
@@ -138,40 +255,37 @@ static void con_write(struct ShimConsole *c, const UBYTE *p, LONG n)
    }
 }
 
-/* The window's size changed: a grid that fits its inside, with the old
- * one's text, its bottom line the cursor's (or as low as it was) */
-static void con_fit(struct ShimConsole *c)
+/* The text area and scroll bar for the window's inside */
+static void con_size(struct ShimConsole *c)
 {
    struct Window *w = c->win;
-   int iw = w->Width  - w->BorderLeft - w->BorderRight;
-   int ih = w->Height - w->BorderTop  - w->BorderBottom;
-   int cols = iw / c->cw, rows = ih / c->ch, r, n, drop;
-   char *text;
+   c->left = w->BorderLeft;
+   c->top  = w->BorderTop;
+   c->iw   = w->Width  - w->BorderLeft - w->BorderRight;
+   c->ih   = w->Height - w->BorderTop  - w->BorderBottom;
+   c->cols = (c->iw - c->sbw) / c->cw;
+   c->rows = c->ih / c->ch;
+   if(c->cols < 1)     c->cols = 1;
+   if(c->cols > CON_W) c->cols = CON_W;
+   if(c->rows < 1)     c->rows = 1;
+}
 
-   if(cols < 1) cols = 1;
-   if(rows < 1) rows = 1;
-   if(cols != c->cols || rows != c->rows)
-   {
-      if(!(text = malloc((size_t)rows * cols))) return;
-      memset(text, ' ', (size_t)rows * cols);
-      drop = c->row - (rows - 1);              /* lines lost at the top  */
-      if(drop < 0) drop = 0;
-      n = cols < c->cols ? cols : c->cols;
-      for(r = drop; r < c->rows && r - drop < rows; r++)
-         memcpy(text + (size_t)(r - drop) * cols,
-                c->text + (size_t)r * c->cols, (size_t)n);
-      free(c->text);
-      c->text = text;
-      c->row -= drop;
-      c->cols = cols;
-      c->rows = rows;
-      if(c->col > cols) c->col = cols;
-   }
-   SetDrMd(w->RPort, JAM2);
-   SetAPen(w->RPort, 0);
-   if(iw > 0 && ih > 0)
-      RectFill(w->RPort, c->left, c->top, c->left + iw - 1, c->top + ih - 1);
-   for(r = 0; r < c->rows; r++) con_draw_row(c, r);
+/* The window's size changed: as many columns and lines as now fit (the
+ * lines are not wrapped again), the last line still at the bottom if it
+ * was, older lines coming back into view if there is more room */
+static void con_fit(struct ShimConsole *c)
+{
+   struct RastPort *rp = c->win->RPort;
+   BOOL at_bottom = c->view == con_bottom(c);
+
+   con_size(c);
+   if(at_bottom || c->view > con_bottom(c)) c->view = con_bottom(c);
+   if(c->col > c->cols) c->col = c->cols;
+   SetDrMd(rp, JAM2);
+   SetAPen(rp, 0);
+   if(c->iw > 0 && c->ih > 0)
+      RectFill(rp, c->left, c->top, c->left + c->iw - 1, c->top + c->ih - 1);
+   con_redraw(c);
 }
 
 void shim_console_window_size(struct Window *w)
@@ -181,13 +295,73 @@ void shim_console_window_size(struct Window *w)
       if(c->win == w) con_fit(c);
 }
 
+static struct ShimConsole *con_of(struct Window *w)
+{
+   struct ShimConsole *c;
+   for(c = consoles; c; c = c->next)
+      if(c->win == w) return(c);
+   return(NULL);
+}
+
+BOOL shim_console_press(struct Window *w, int x, int y)
+{
+   struct ShimConsole *c = con_of(w);
+   int ty, th, ky, kh;
+
+   if(!c || c->nlines <= c->rows || x < c->left + c->iw - c->sbw || x >= c->left + c->iw ||
+      y < c->top || y >= c->top + c->ih)
+      return(FALSE);
+   con_knob(c, &ty, &th, &ky, &kh);
+   if(y < ky)
+      con_scroll_to(c, c->view - (c->rows > 1 ? c->rows - 1 : 1));
+   else if(y >= ky + kh)
+      con_scroll_to(c, c->view + (c->rows > 1 ? c->rows - 1 : 1));
+   else
+   {
+      dragging  = c;
+      drag_grab = y - ky;
+   }
+   return(TRUE);
+}
+
+BOOL shim_console_dragging(void)
+{
+   return(dragging != NULL);
+}
+
+void shim_console_drag(int x, int y)
+{
+   struct ShimConsole *c = dragging;
+   int ty, th, ky, kh, range;
+
+   if(!c) return;
+   y -= c->win->TopEdge;
+   (void)x;
+   con_knob(c, &ty, &th, &ky, &kh);
+   range = con_bottom(c);
+   if(th > kh && range)
+      con_scroll_to(c, (int)(((long)(y - drag_grab - ty) * range +
+                              (th - kh) / 2) / (th - kh)));
+}
+
+void shim_console_release(void)
+{
+   dragging = NULL;
+}
+
+BOOL shim_console_wheel(struct Window *w, int lines)
+{
+   struct ShimConsole *c = con_of(w);
+   if(!c) return(FALSE);
+   con_scroll_to(c, c->view + lines);
+   return(TRUE);
+}
+
 static BYTE con_open(ULONG unit, struct IORequest *io, ULONG flags)
 {
    struct IOStdReq    *std = (struct IOStdReq *)io;
    struct Window      *w   = (struct Window *)std->io_Data;
    struct ShimConsole *c;
-   int iw, ih;
-
    (void)flags;
    if((LONG)unit != CONU_STANDARD && (LONG)unit != CONU_CHARMAP &&
       (LONG)unit != CONU_SNIPMAP)
@@ -215,23 +389,19 @@ static BYTE con_open(ULONG unit, struct IORequest *io, ULONG flags)
    c->cw   = w->RPort->TxWidth  ? w->RPort->TxWidth  : SHIM_FONT_W;
    c->ch   = w->RPort->TxHeight ? w->RPort->TxHeight : SHIM_FONT_H;
    c->base = w->RPort->TxBaseline;
-   c->left = w->BorderLeft;
-   c->top  = w->BorderTop;
-   iw = w->Width  - w->BorderLeft - w->BorderRight;
-   ih = w->Height - w->BorderTop  - w->BorderBottom;
-   c->cols = iw / c->cw;
-   c->rows = ih / c->ch;
-   if(c->cols < 1) c->cols = 1;
-   if(c->rows < 1) c->rows = 1;
-   if(!(c->text = malloc((size_t)c->rows * c->cols)))
+   c->sbw  = c->cw + c->cw / 2;
+   con_size(c);
+   if(!(c->text = malloc((size_t)CON_LINES * CON_W)))
    {
       free(c);
       return(IOERR_OPENFAIL);
    }
-   memset(c->text, ' ', (size_t)c->rows * c->cols);
+   memset(c->text, ' ', (size_t)CON_LINES * CON_W);
+   c->nlines = 1;
    c->next  = consoles;
    consoles = c;
    io->io_Unit = (struct Unit *)c;
+   con_draw_bar(c);
    return(0);
 }
 
@@ -241,6 +411,7 @@ static void con_close(struct IORequest *io)
    if(!c) return;
    for(pp = &consoles; *pp; pp = &(*pp)->next)
       if(*pp == c) { *pp = c->next; break; }
+   if(dragging == c) dragging = NULL;
    if(c->font)
    {
       if(c->win->RPort->Font == c->font)

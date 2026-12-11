@@ -349,6 +349,19 @@ void  shim_native_window_size(struct ShimWindow *sw);
 void  shim_input_size(struct ShimWindow *sw, int width, int height);
 /* A window's new size, to a console in it (shim_console.c) */
 void  shim_console_window_size(struct Window *w);
+/* A console's scroll bar: a press at (x, y) in the window (TRUE if it
+ * was on the scroll bar), dragging its knob (screen coordinates) and
+ * letting go; the wheel over the window (lines: + down, - up; TRUE if
+ * the window has a console) */
+BOOL  shim_console_press(struct Window *w, int x, int y);
+BOOL  shim_console_dragging(void);
+void  shim_console_drag(int x, int y);
+void  shim_console_release(void);
+BOOL  shim_console_wheel(struct Window *w, int lines);
+/* The mouse wheel over the screen (the window under the pointer, or the
+ * host window it came from): TRUE if a console there took it; if not,
+ * the backend sends it as raw keys 0x7A/0x7B to the active window */
+BOOL  shim_input_wheel(struct ShimScreen *s, BOOL up);
 /* The menu strip was set, cleared or an item en/disabled */
 void  shim_native_menus(struct Window *w);
 /* A gadget was drawn, added, removed or changed state */

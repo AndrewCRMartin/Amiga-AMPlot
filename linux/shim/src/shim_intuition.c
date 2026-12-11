@@ -1344,11 +1344,22 @@ void shim_input_size(struct ShimWindow *sw, int width, int height)
    maxh = w->MaxHeight ? w->MaxHeight : w->Height;
    if(width  > maxw) width  = maxw;
    if(height > maxh) height = maxh;
-   /* where it is: no wider or taller than the screen leaves room for */
-   if(width  > w->WScreen->Width  - w->LeftEdge)
-      width  = w->WScreen->Width  - w->LeftEdge;
-   if(height > w->WScreen->Height - w->TopEdge)
-      height = w->WScreen->Height - w->TopEdge;
+   /* where it is: no wider or taller than the screen leaves room for;
+      a host window (native windows) has its own place on the desktop,
+      so it may be as large as the screen, the Amiga window moving left
+      or up in the screen to have the room (change_box()) */
+   if(shim_native())
+   {
+      if(width  > w->WScreen->Width)  width  = w->WScreen->Width;
+      if(height > w->WScreen->Height) height = w->WScreen->Height;
+   }
+   else
+   {
+      if(width  > w->WScreen->Width  - w->LeftEdge)
+         width  = w->WScreen->Width  - w->LeftEdge;
+      if(height > w->WScreen->Height - w->TopEdge)
+         height = w->WScreen->Height - w->TopEdge;
+   }
    if(width  < minw) width  = minw;
    if(height < minh) height = minh;
    change_box(sw, w->LeftEdge, w->TopEdge, width, height);
@@ -1863,6 +1874,7 @@ void shim_input_mouse(struct ShimScreen *s, int x, int y, UWORD qual)
    all_window_mouse();
    if(shim_menu_active())        { shim_menu_move(x, y); return; }
    if(drag) { move_window(drag, x - drag_dx, y - drag_dy); return; }
+   if(shim_console_dragging())   { shim_console_drag(x, y); return; }
    if(shim_gadget_tracking())    { shim_gadget_move(x, y, qual); return; }
    if(active && (active->window.Flags & REPORTMOUSE))
       shim_idcmp(&active->window, MOUSEMOVE, 0, qual, NULL);
@@ -1904,6 +1916,7 @@ void shim_input_button(struct ShimScreen *s, int button, BOOL down, int x,
       press_taken = 0;
       if(shim_menu_active()) return;
       if(drag) { drag = NULL; return; }
+      if(shim_console_dragging()) { shim_console_release(); return; }
       if(shim_gadget_tracking()) { shim_gadget_release(x, y, qual); return; }
       if(active && !taken)
          shim_idcmp(&active->window, MOUSEBUTTONS, SELECTUP, qual, NULL);
@@ -1938,6 +1951,7 @@ void shim_input_button(struct ShimScreen *s, int button, BOOL down, int x,
       }
       return;
    }
+   if(shim_console_press(w, x, y)) return;
    if(shim_gadget_press(w, NULL, x, y, qual)) return;
    press_taken = 0;
    shim_idcmp(w, MOUSEBUTTONS, SELECTDOWN, qual, NULL);
@@ -1960,6 +1974,17 @@ void shim_input_key(struct ShimScreen *s, UWORD rawkey, UBYTE ascii,
       shim_idcmp(w, VANILLAKEY, ascii, qual, NULL);
    else
       shim_idcmp(w, RAWKEY, rawkey, qual, NULL);
+}
+
+BOOL shim_input_wheel(struct ShimScreen *s, BOOL up)
+{
+   struct ShimWindow *sw;
+   if(s != shim_front_screen() || shim_menu_active() ||
+      shim_gadget_tracking() || drag)
+      return(FALSE);
+   if(!(sw = window_at(s, mouse_x, mouse_y)) || sw->window.FirstRequest)
+      return(FALSE);
+   return(shim_console_wheel(&sw->window, up ? -3 : 3));
 }
 
 /* The host window (s) or the whole display (s NULL: quit) is being

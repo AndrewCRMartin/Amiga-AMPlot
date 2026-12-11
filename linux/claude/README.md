@@ -164,14 +164,26 @@ Add the pen colours to the PostScript and DR2D output
 
 Make the pointer look better with 'WAIT' and the cross
 
-
-
-
-TODO:
-
 Replace the current method of specifying a font by giving the name in a text box with a proper font selector. The same selector should be used everywhere that a font can be specified in the interface. Again this needs to be in #ifdef __linux__ blocks.
 
 Add a scroll bar to the messages window so older messages can be accessed. Currently when the window is small older messages do not appear when the window is resized.
+
+The scrollbar doesn't resize when I resize the message window. In addition, it should only appear when there are more messages than can be seen in the window at its current size.
+
+TODO:
+
+Change the default screen palette to swap colours 0 and 2 (i.e. 0 should be #FFFFFF and 2 should be #AAAAAA)
+
+
+Add support for SVG output
+
+Add support for PNG output
+
+Add support for PDF output
+
+Since the new line widths were implemented, redrawing of the 'Fit > Regression' line has become very slow; the other regression lines are still as fast as they were.
+
+With 'Fit > Regression', there is an option to write the fitting information to a file. The messages window reports that this is called AMPlotFit.data, but I don't know where this file is written. Add a file requester to specify its name and location and make sure it only gets written when parameters for the fit, or the dataset have been changed (rather than every time the line is redrawn).
 
 Can you find a Rexx library for linux that can allow a 'Rexx port' for a script to interact as it did with ARexx?
 
