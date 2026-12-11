@@ -3334,13 +3334,22 @@ static void wake_hook(void)
    if(gtk_up) g_main_context_wakeup(NULL);
 }
 
+/* GetMsg() found the port empty: a program polling in a loop (AMPlot
+ * checks for an abort at each step of a fitted curve). Pumping can take
+ * tens of milliseconds (showing the window, GTK's own drawing), so the
+ * gap to the next pump is nine times as long as this one took: polling
+ * takes at most a tenth of the time, and input still arrives within a
+ * fraction of a second */
 static void poll_hook(void)
 {
-   guint32 now = now_ms();
-   if(now - last_poll < 5) return;
-   last_poll = now;
+   static guint32 gap = 5;
+   guint32 now = now_ms(), took;
+   if(now - last_poll < gap) return;
    script_step(FALSE);
    shim_display_pump(0);
+   last_poll = now_ms();
+   took = last_poll - now;
+   gap = 5 + 9 * (took < 30 ? took : 30);
 }
 
 /* A buffer swap: show it now, then keep to AMIGA_FPS */

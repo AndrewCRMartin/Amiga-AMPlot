@@ -994,14 +994,21 @@ static void wake_hook(void)
    SDL_PushEvent(&e);
 }
 
-/* GetMsg() found the port empty: a program polling in a loop. */
+/* GetMsg() found the port empty: a program polling in a loop (AMPlot
+ * checks for an abort at each step of a fitted curve). Pumping can take
+ * many milliseconds (showing the window), so the gap to the next pump is
+ * nine times as long as this one took: polling takes at most a tenth of
+ * the time, and input still arrives within a fraction of a second */
 static void poll_hook(void)
 {
-   Uint32 now = SDL_GetTicks();
-   if(!SDL_TICKS_PASSED(now, last_poll + 5)) return;
-   last_poll = now;
+   static Uint32 gap = 5;
+   Uint32 now = SDL_GetTicks(), took;
+   if(!SDL_TICKS_PASSED(now, last_poll + gap)) return;
    script_step(FALSE);
    shim_display_pump(0);
+   last_poll = SDL_GetTicks();
+   took = last_poll - now;
+   gap = 5 + 9 * (took < 30 ? took : 30);
 }
 
 /* A buffer swap: show it now, then keep to AMIGA_FPS. */
