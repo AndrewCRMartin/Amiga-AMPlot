@@ -236,13 +236,15 @@ int shim_regina_run(const char *path, const char *source,
 
 #else /* !SHIM_HAVE_REGINA */
 
-/* Not reached: without Regina, ARexx is not available (shim_rexx.c) */
+/* A Rexx macro, with only Lua macros built in (shim_lua.c) */
 int shim_regina_run(const char *path, const char *source,
                     int argc, const char *const *argv,
                     int function, const char *env,
                     long *rc, char **result)
 {
-   (void)path; (void)source; (void)argc; (void)argv; (void)function; (void)env;
+   (void)source; (void)argc; (void)argv; (void)function; (void)env;
+   fprintf(stderr, "Rexx macros are not available (built without "
+           "Regina REXX; Lua macros are): %s\n", path);
    *rc     = 0;
    *result = NULL;
    return(48);                           /* "Failure in system service" */

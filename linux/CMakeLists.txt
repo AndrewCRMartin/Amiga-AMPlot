@@ -88,7 +88,8 @@ target_compile_options(amiga_original INTERFACE
 # SAS/C library extras, on SDL2
 # ---------------------------------------------------------------------
 file(GLOB SHIM_SOURCES CONFIGURE_DEPENDS ${SHIM_DIR}/src/*.c)
-list(REMOVE_ITEM SHIM_SOURCES ${SHIM_DIR}/src/shim_regina.c)   # see below
+list(REMOVE_ITEM SHIM_SOURCES ${SHIM_DIR}/src/shim_regina.c   # see below
+                              ${SHIM_DIR}/src/shim_lua.c)
 # The display: GTK 3 (native windows, menus and widgets: amiga_gtk.c) if
 # it is installed, else SDL2 (one window showing the Amiga screen:
 # amiga_sdl.c). -DAMIGA_BACKEND=SDL chooses SDL2.
@@ -130,10 +131,13 @@ else()
    message(STATUS "Shim fonts: built-in font only "
                   "(FreeType and fontconfig not found)")
 endif()
-# ARexx (shim_rexx.c, shim_regina.c): macros run on Regina REXX, if its
-# library and header are installed (Fedora: regina-rexx-devel; Debian:
-# libregina3-dev). Optional: without it ARexx is "not available", as on
-# an Amiga without ARexx, and the Rexx menu is greyed out.
+# ARexx (shim_rexx.c, shim_regina.c, shim_lua.c): macros run on Regina
+# REXX, if its library and header are installed (Fedora:
+# regina-rexx-devel; Debian: libregina3-dev), and macros in Lua on Lua
+# 5.3 or later, if it is installed (Fedora: lua-devel; Debian:
+# liblua5.4-dev; -DAMIGA_LUA=OFF leaves it out). Both are optional:
+# without either, ARexx is "not available", as on an Amiga without
+# ARexx, and the Macros menu is greyed out.
 # shim_regina.c, the one file that includes Regina's <rexxsaa.h>, is
 # compiled on its own, without amiga_compat.h: Regina's LONG, ULONG,
 # SHORT... are not the Amiga's.
@@ -158,7 +162,31 @@ if(REGINA_INCLUDE_DIR AND REGINA_LIBRARY)
                                          ${REGINA_INCLUDE_DIR})
    target_link_libraries(rx PRIVATE ${REGINA_LIBRARY})
 else()
-   message(STATUS "Shim ARexx: not available (Regina REXX not found)")
+   message(STATUS "Shim ARexx: Rexx macros not available "
+                  "(Regina REXX not found)")
+endif()
+
+# Lua macros: shim_lua.c, the one file that includes Lua's headers, is
+# compiled on its own too.
+option(AMIGA_LUA "Run Lua macros, if Lua is installed" ON)
+add_library(shim_lua OBJECT ${SHIM_DIR}/src/shim_lua.c)
+target_sources(amiga_shim PRIVATE $<TARGET_OBJECTS:shim_lua>)
+if(AMIGA_LUA AND PkgConfig_FOUND)
+   pkg_search_module(SHIM_LUA IMPORTED_TARGET
+                     lua5.4 lua-5.4 lua54 lua5.3 lua-5.3 lua53 lua>=5.3)
+endif()
+if(SHIM_LUA_FOUND)
+   target_compile_definitions(amiga_shim PRIVATE SHIM_HAVE_LUA)
+   target_compile_definitions(shim_lua   PRIVATE SHIM_HAVE_LUA)
+   target_link_libraries(shim_lua   PRIVATE PkgConfig::SHIM_LUA)
+   target_link_libraries(amiga_shim PUBLIC  PkgConfig::SHIM_LUA)
+   message(STATUS "Shim ARexx: Lua macros (Lua ${SHIM_LUA_VERSION})")
+else()
+   message(STATUS "Shim ARexx: Lua macros not available "
+                  "(Lua 5.3 or later not found)")
+endif()
+if((REGINA_INCLUDE_DIR AND REGINA_LIBRARY) OR SHIM_LUA_FOUND)
+   target_compile_definitions(amiga_shim PRIVATE SHIM_HAVE_AREXX)
 endif()
 # Every system() call in the original code goes to the shim's, which
 # translates AmigaDOS names (shim_system.c).

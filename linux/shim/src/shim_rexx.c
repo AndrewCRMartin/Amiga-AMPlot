@@ -1,7 +1,8 @@
-/* ARexx for the shim, on Regina REXX.
+/* ARexx for the shim, with macros in Rexx (on Regina REXX) or Lua.
  *
- * With Regina (SHIM_HAVE_REGINA, linux/CMakeLists.txt), this is what
- * ARexx was to an Amiga program:
+ * With Regina, Lua or both (SHIM_HAVE_AREXX; SHIM_HAVE_REGINA,
+ * SHIM_HAVE_LUA: linux/CMakeLists.txt), this is what ARexx was to an
+ * Amiga program:
  *
  *   rexxsyslib.library  opens (shim_exec.c). Messages, argstrings,
  *                       IsRexxMsg(), ErrorMsg() and amiga.lib's
@@ -10,7 +11,8 @@
  *                       (shim_exec.c: CreatePort(), FindPort()).
  *   Macros              RxilLaunch() runs each macro in a thread of its
  *                       own (as ARexx ran each in a process of its own)
- *                       on Regina (shim_regina.c). Its commands to
+ *                       on Regina (shim_regina.c), or if it is a Lua
+ *                       macro, on Lua (shim_lua.c). Its commands to
  *                       ADDRESS "AMPlot.1" arrive at the program's port
  *                       as ARexx messages, through Rxil's own
  *                       RxilCheckPort() (routines/Rexx/rxil_fix/), and the
@@ -28,14 +30,16 @@
  *                       dispatch through the program's command table.
  *
  * Macros are found as ARexx found them: the name as given, then with
- * the extension (".rexx"), in the current directory and then in REXX:
- * (an assign: AMIGA_ASSIGN_REXX, else ~/.config/amiga/REXX). Amiga paths
- * are translated (shim_dospath.c).
+ * the extension (".rexx"), and then with ".lua", in the current
+ * directory and then in REXX: (an assign: AMIGA_ASSIGN_REXX, else
+ * ~/.config/amiga/REXX). Amiga paths are translated (shim_dospath.c). A
+ * macro is a Lua macro if its name ends in ".lua" or its first line is
+ * a "#!" line naming lua; any other is Rexx.
  *
- * Without Regina, rexxsyslib.library does not open, as on an Amiga
+ * Without either, rexxsyslib.library does not open, as on an Amiga
  * without ARexx: RxilInit() and so SetupREXX() fail, and the program
- * greys out its ARexx menu items itself (AMPlot: the Rexx menu and
- * Fit/Rexx fit). Anything that still tries to run a macro (an AMPlot
+ * greys out its ARexx menu items itself (AMPlot: the Macros menu and
+ * Fit/Macro fit). Anything that still tries to run a macro (an AMPlot
  * data file's REXXFIT command, say) reaches RxilLaunch(), which puts up
  * a requester saying ARexx is not available, and returns failure.
  */
@@ -67,7 +71,7 @@ struct RexxDef;
 
 int shim_rexx_available(void)
 {
-#ifdef SHIM_HAVE_REGINA
+#ifdef SHIM_HAVE_AREXX
    return(1);
 #else
    return(0);
@@ -211,8 +215,11 @@ LONG ErrorMsg(ULONG code, struct RexxArg **errmsg)
    char buf[64];
 
    if(!errmsg) return(FALSE);
-   snprintf(buf, sizeof(buf), "Rexx error %lu (see the terminal)",
-            (unsigned long)code);
+   if(code == SHIM_LUA_ERROR)
+      snprintf(buf, sizeof(buf), "Lua error (see the terminal)");
+   else
+      snprintf(buf, sizeof(buf), "Rexx error %lu (see the terminal)",
+               (unsigned long)code);
    memset(&text, 0, sizeof(text));
    strcpy((char *)text.arg.ra_Buff, buf);
    text.arg.ra_Length = (UWORD)strlen(buf);
@@ -566,7 +573,7 @@ static struct Proxy *proxies = NULL;
 
 struct MsgPort *shim_rexx_remote_port(const char *name, int nocase)
 {
-#ifdef SHIM_HAVE_REGINA
+#ifdef SHIM_HAVE_AREXX
    struct Proxy *p;
    int           fd;
 
@@ -677,7 +684,7 @@ static int is_file(const char *path)
 static int find_macro(const char *name, const char *ext, char *host,
                       size_t hostsize)
 {
-   char        try_name[2][512], amiga[600];
+   char        try_name[3][512], amiga[600];
    const char *last = strrchr(name, '/');
    int         ntry = 0, i, has_dir;
 
@@ -688,6 +695,8 @@ static int find_macro(const char *name, const char *ext, char *host,
    snprintf(try_name[ntry++], sizeof(try_name[0]), "%s", name);
    if(!strchr(last, '.') && ext && *ext)
       snprintf(try_name[ntry++], sizeof(try_name[0]), "%s.%s", name, ext);
+   if(!strchr(last, '.'))
+      snprintf(try_name[ntry++], sizeof(try_name[0]), "%s.lua", name);
 
    for(i = 0; i < ntry; i++)
    {
@@ -703,6 +712,25 @@ static int find_macro(const char *name, const char *ext, char *host,
       }
    }
    return(0);
+}
+
+/* Is the macro at this host path in Lua? Its name ends in ".lua", or
+ * its first line is a "#!" line naming lua. */
+static int is_lua(const char *path)
+{
+   const char *dot = strrchr(path, '.');
+   char        line[256];
+   FILE       *fp;
+   int         lua = 0;
+
+   if(dot && !strcasecmp(dot, ".lua")) return(1);
+   if((fp = fopen(path, "r")) != NULL)
+   {
+      if(fgets(line, sizeof(line), fp) && line[0] == '#' && line[1] == '!')
+         lua = (strstr(line, "lua") != NULL);
+      fclose(fp);
+   }
+   return(lua);
 }
 
 /* The thread that runs one macro: the RexxMsg it was launched with is
@@ -757,9 +785,9 @@ static void *macro_thread(void *arg)
       msg->rm_Result1 = RC_WARN;
       msg->rm_Result2 = ERR10_001;
    }
-   else if((err = shim_regina_run(path, NULL, argc, argv, function,
-                                  (char *)msg->rm_CommAddr, &rc,
-                                  &result)) != 0)
+   else if((err = (is_lua(path) ? shim_lua_run : shim_regina_run)
+                  (path, NULL, argc, argv, function,
+                   (char *)msg->rm_CommAddr, &rc, &result)) != 0)
    {
       msg->rm_Result1 = RC_ERROR;
       msg->rm_Result2 = err;
@@ -868,7 +896,7 @@ void RxilCleanupReturn(struct RxilInvocation *rxi)
  * (RxilCheckPort(), RxilGetReturn()). */
 LONG RxilLaunch(struct RxilInvocation *rxi)
 {
-#ifdef SHIM_HAVE_REGINA
+#ifdef SHIM_HAVE_AREXX
    struct RexxMsg *msg;
    struct MsgPort *reply;
    int             i, n = 0;

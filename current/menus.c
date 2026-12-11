@@ -73,6 +73,8 @@
    11.12.26 Added SVG plot menu item
    11.12.26 Added PNG plot menu item
    11.12.26 Added PDF plot menu item
+   11.12.26 Linux: Rexx menu is Macros, Rexx fit is Macro fit (macros
+            may be ARexx or Lua)
 */
 struct Menu *BuildAllMenus(struct Screen *scrn)
 {
@@ -83,7 +85,12 @@ struct Menu *BuildAllMenus(struct Screen *scrn)
    TextMenu    =  BuildMenu(scrn, AxesMenu,     "Text");
    LinesMenu   =  BuildMenu(scrn, TextMenu,     "Lines");
    FitMenu     =  BuildMenu(scrn, LinesMenu,    "Fit");
+#ifdef __linux__
+   /* Macros may be in ARexx or Lua (11.12.26) */
+   RexxMenu    =  BuildMenu(scrn, FitMenu,      "Macros");
+#else
    RexxMenu    =  BuildMenu(scrn, FitMenu,      "Rexx");
+#endif
    
 /*** Project MenuItems ***/
    MenuOpen =     BuildMenuItem(scrn,0,(APTR)ProjectMenu,"Open...",        'O', 0,0,0,1);
@@ -163,7 +170,12 @@ struct Menu *BuildAllMenus(struct Screen *scrn)
    MenuRegress =  BuildMenuItem(scrn,0,(APTR)FitMenu,"Regression...",      '\0',0,0,2,1);
    MenuRobust =   BuildMenuItem(scrn,0,(APTR)FitMenu,"Robust",             '\0',0,0,2,1);
    MenuFourier =  BuildMenuItem(scrn,0,(APTR)FitMenu,"Fourier...",         '\0',0,0,2,1);
+#ifdef __linux__
+   /* The fitting macro may be in ARexx or Lua (11.12.26) */
+   MenuRexxFit =  BuildMenuItem(scrn,0,(APTR)FitMenu,"Macro fit...",       '\0',0,0,2,1);
+#else
    MenuRexxFit =  BuildMenuItem(scrn,0,(APTR)FitMenu,"Rexx fit...",        '\0',0,0,2,1);
+#endif
 
 /*** Rexx MenuItems ***/
    MenuRunRexx =  BuildMenuItem(scrn,0,(APTR)RexxMenu,"Execute macro...",  'R', 0,0,1,1);

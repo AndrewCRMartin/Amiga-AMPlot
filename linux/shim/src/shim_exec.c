@@ -796,11 +796,12 @@ static const struct KnownLibrary {
    { "layers.library",    sizeof(struct Library),       NULL          },
    { "utility.library",   sizeof(struct Library),       NULL          },
    { "asl.library",       sizeof(struct Library),       NULL          },
-#ifdef SHIM_HAVE_REGINA
-   /* ARexx, on Regina REXX (shim_rexx.c, shim_regina.c) */
+#ifdef SHIM_HAVE_AREXX
+   /* ARexx: macros on Regina REXX or Lua (shim_rexx.c, shim_regina.c,
+      shim_lua.c) */
    { "rexxsyslib.library",sizeof(struct RxsLib),        NULL          },
 #endif
-   /* Without Regina, rexxsyslib.library (ARexx) is absent: OpenLibrary()
+   /* Without either, rexxsyslib.library (ARexx) is absent: OpenLibrary()
     * fails, as on an Amiga without ARexx, so a program greys out its
     * ARexx menus itself (AMPlot: InitRexx()). See shim_rexx.c. */
    /* shim_icon.c (tool types: no icons), shim_fonts.c (every font is the

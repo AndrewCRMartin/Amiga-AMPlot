@@ -25,7 +25,22 @@ int  shim_regina_run(const char *path, const char *source,
                      int function, const char *env,
                      long *rc, char **result);
 
-/* ---- shim_rexx.c (or rx.c), called from shim_regina.c ----------- */
+/* ---- shim_lua.c -------------------------------------------------- */
+
+/* Run a Lua macro in this thread, as shim_regina_run() runs a Rexx one
+ * (the same arguments and results). Returns 0 if it ran, else
+ * SHIM_LUA_ERROR (Lua has reported the error on stderr). */
+int  shim_lua_run(const char *path, const char *source,
+                  int argc, const char *const *argv,
+                  int function, const char *env,
+                  long *rc, char **result);
+
+/* The error code of a Lua macro that failed: above the Rexx error
+ * numbers (1-100) */
+#define SHIM_LUA_ERROR 1000
+
+/* ---- shim_rexx.c (or rx.c), called from shim_regina.c and
+ *      shim_lua.c --------------------------------------------------- */
 
 /* Results of shim_rexx_command() */
 #define SHIM_RXC_DONE     0      /* sent to the host and replied         */
@@ -75,7 +90,7 @@ struct MsgPort *shim_find_port_nocase(const char *name);
 
 /* ---- for shim_system.c ------------------------------------------ */
 
-/* Is ARexx (Regina) built in? */
+/* Is ARexx (macros on Regina, Lua or both) built in? */
 int   shim_rexx_available(void);
 
 #endif /* SHIM_REXX_H */

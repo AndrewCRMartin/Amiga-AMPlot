@@ -312,8 +312,11 @@ release it over the item you want.
 \begin{description}
 \item[ARexx]\index{Regina REXX} ARexx macros are run by Regina REXX,
    if it was installed when \amplot\ was built (packages
-   {\tt regina-rexx-devel}, or {\tt libregina3-dev}). Macros run from
-   the {\bf Rexx} menu, installed macros, {\bf Fit/Rexx fit} and the
+   {\tt regina-rexx-devel}, or {\tt libregina3-dev}). On Linux, where
+   macros may also be in Lua, the {\bf Rexx} menu is called
+   {\bf Macros} and {\bf Fit/Rexx fit} is called {\bf Fit/Macro fit}.
+   Macros run from the {\bf Macros} menu, installed macros,
+   {\bf Fit/Macro fit} and the
    datafile commands that run macros work as on the Amiga, and so do
    {\tt ADDRESS "AMPlot.1"}, {\tt RC}, {\tt RESULT}, the
    {\tt GETVAR} command and the clip list ({\tt GETCLIP()},
@@ -340,8 +343,12 @@ release it over the item you want.
    clip list, and {\tt rx} has another, so {\tt GETCLIP()} in an
    {\tt rx} program does not see \amplot's clips.
 
-   Without Regina, the {\bf Rexx} menu and the
-   {\bf Fit/Rexx fit} item are disabled (shown ghosted), as they are on
+   Macros may also be written in Lua, if Lua 5.3 or later was
+   installed when \amplot\ was built (packages {\tt lua-devel}, or
+   {\tt liblua5.4-dev}): see Section~\ref{sec:lua}.
+
+   Without Regina or Lua, the {\bf Macros} menu and the
+   {\bf Fit/Macro fit} item are disabled (shown ghosted), as they are on
    an Amiga without ARexx, and a datafile command which would run an
    ARexx macro displays a requester saying that ARexx is not available.
 \item[Icon Tooltypes] \amplot\ is always started from a shell, so the
@@ -495,7 +502,7 @@ start-up file (such as {\tt \~{}/.bashrc}).
    Set to {\tt 1} to list on the terminal each Amiga library \amplot\
    opens and closes. A library that cannot be opened is always reported
    (on Linux the ARexx library, {\tt rexxsyslib.library}, is not
-   available if \amplot\ was built without Regina REXX).
+   available if \amplot\ was built without Regina REXX and Lua).
 \end{description}
 
 \subsection{Using Linux fonts}
@@ -1222,6 +1229,7 @@ The values need not be integers.
 
 
 \subsection{Rexx Fit}
+(Under Linux, {\bf Fit/Macro fit}.)
 {\bf Fitting/Rexx Fit} \index{regression,ARexx} displays a requester essentially the 
 same as that for {\bf 
 Fitting/Regression}. However, the {\bf Macro} gadget produces a file 
@@ -1243,6 +1251,7 @@ changed (not when the macro itself is edited).
 
 
 \section{The Rexx Menu}
+(Under Linux, the {\bf Macros} menu.)
 
 \subsection{Execute Macro}
 {\bf Rexx/Execute Macro}\index{ARexx} (abbreviation: \RA{R}) displays a file 
@@ -2285,6 +2294,56 @@ do j=1 to np
    SETVAR P.j
 end
 \end{verbatim}
+
+\section{Macros in Lua (Linux)}
+\label{sec:lua}\index{Lua}\index{ARexx,Lua macros}
+Under Linux, if Lua (5.3 or later) was installed when \amplot\ was
+built, macros may be written in Lua instead of ARexx, wherever a macro
+is used: {\bf Macros/Execute macro}, {\bf Macros/Install macro},
+{\bf Fit/Macro fit} and the datafile commands. A macro is in Lua if its
+name ends in {\tt .lua}, or its first line is a {\tt \#!}\ line naming
+{\tt lua}; any other macro is ARexx. A macro named without an
+extension is looked for with {\tt .rexx} and then with {\tt .lua}
+added.
+
+A Lua macro works as an ARexx one does, with these functions:
+\begin{description}
+\item[command(...)] Sends a command to \amplot\ (strictly, to the
+   current host; see {\tt address}). The arguments are joined with
+   spaces, so {\tt command("PEN", 2)} sends {\tt PEN 2}. It returns the
+   return code and the result string ({\tt nil} if there is none), and
+   also sets the globals {\tt RC} and {\tt RESULT}, as ARexx did.
+   A variable set by \amplot, as by {\tt GETVAR NDATA n}, becomes a
+   global, a number if its value is a number; a name such as {\tt P.3}
+   is element 3 of the table {\tt P}.
+\item[address({\em host})] Sets the host that commands are sent to,
+   as {\tt ADDRESS} does in ARexx, and returns the previous one; with
+   no argument, it only returns the current host. At first, this is the
+   \amplot\ that ran the macro ({\tt AMPlot.1}). The host
+   {\tt COMMAND} is the shell.
+\item[getclip({\em name}), setclip({\em name}, {\em value})] Read
+   and set the clip list, which is shared with ARexx macros.
+   {\tt getclip} returns {\tt nil} if there is no such clip.
+\item[arg] The macro's argument string is {\tt arg[1]}.
+\end{description}
+A number returned from the macro ({\tt return 3}, or
+{\tt os.exit(3)}, which ends only the macro) is its return code, as
+ARexx's {\tt EXIT 3}. Lua's error messages appear on the terminal.
+
+The polynomial fitting macro above is, in Lua:
+\begin{verbatim}
+-- Lua macro for AMPlot fitting to fit a general polynomial
+local x  = tonumber(getclip("AMPLOTX"))
+local np = tonumber(getclip("AMPLOTNP"))
+
+local p = 1.0
+for j = 1, np do
+   command("SETVAR", p)
+   p = p * x
+end
+\end{verbatim}
+An installed macro must end with {\tt command("ENDMACRO")}, as an ARexx
+one must end with {\tt ENDMACRO}.
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% V1.0 Notes %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
