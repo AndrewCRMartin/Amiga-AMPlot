@@ -20,6 +20,8 @@
  *             variable, or calls the backend's wait hook (so the thread
  *             that owns the SDL window can pump events while it waits).
  * Ports       PutMsg/GetMsg/ReplyMsg/WaitPort with PA_SIGNAL semantics.
+ *             AddPort/RemPort/FindPort keep the list of public ports;
+ *             CreatePort() makes a named port public, as amiga.lib did.
  * Devices     OpenDevice/DoIO/SendIO/CheckIO/WaitIO/AbortIO as on the
  *             Amiga, for the devices the shim has (timer.device:
  *             shim_timer.c; console.device, output only:
@@ -497,10 +499,67 @@ struct Message *WaitPort(struct MsgPort *port)
    }
 }
 
+/* Public ports (guarded by exec_lock), in priority order. */
+static struct List port_list;
+static int         port_list_ready = 0;
+
+void AddPort(struct MsgPort *port)
+{
+   if(!port) return;
+   pthread_mutex_lock(&exec_lock);
+   if(!port_list_ready) { NewList(&port_list); port_list_ready = 1; }
+   Enqueue(&port_list, &port->mp_Node);
+   pthread_mutex_unlock(&exec_lock);
+}
+
+void RemPort(struct MsgPort *port)
+{
+   if(!port) return;
+   pthread_mutex_lock(&exec_lock);
+   Remove(&port->mp_Node);
+   port->mp_Node.ln_Succ = port->mp_Node.ln_Pred = NULL;
+   pthread_mutex_unlock(&exec_lock);
+}
+
+/* As on the Amiga, the name must match exactly. The port can go away
+ * once the lock is released, as it can after Permit() on the Amiga. */
+struct MsgPort *FindPort(CONST_STRPTR name)
+{
+   struct MsgPort *port;
+
+   if(!name) return(NULL);
+   pthread_mutex_lock(&exec_lock);
+   port = port_list_ready ? (struct MsgPort *)FindName(&port_list, name)
+                          : NULL;
+   pthread_mutex_unlock(&exec_lock);
+   return(port);
+}
+
+/* The public port of that name, or if there is none, one whose name is
+ * the same but for case: an ARexx ADDRESS names a port as an unquoted
+ * symbol, which Rexx upper-cases ("ADDRESS AMPlot.1" asks for
+ * "AMPLOT.1"). */
+struct MsgPort *shim_find_port_nocase(const char *name)
+{
+   struct Node *n;
+   struct MsgPort *port = FindPort(name);
+
+   if(port || !name) return(port);
+   pthread_mutex_lock(&exec_lock);
+   if(port_list_ready)
+      for(n = port_list.lh_Head; n->ln_Succ; n = n->ln_Succ)
+         if(n->ln_Name && !strcasecmp(n->ln_Name, name))
+         {
+            port = (struct MsgPort *)n;
+            break;
+         }
+   pthread_mutex_unlock(&exec_lock);
+   return(port);
+}
+
 /* ================================================================ */
 /* Libraries                                                         */
-/* amiga.lib's CreatePort/DeletePort. A named port is not made public
- * (there is no FindPort). */
+/* amiga.lib's CreatePort/DeletePort. A named port is made public. */
 struct MsgPort *CreatePort(CONST_STRPTR name, LONG pri)
 {
    struct MsgPort *port = CreateMsgPort();
@@ -508,12 +567,15 @@ struct MsgPort *CreatePort(CONST_STRPTR name, LONG pri)
    {
       port->mp_Node.ln_Name = (char *)name;
       port->mp_Node.ln_Pri  = (BYTE)pri;
+      if(name) AddPort(port);
    }
    return(port);
 }
 
 void DeletePort(struct MsgPort *port)
 {
+   if(!port) return;
+   if(port->mp_Node.ln_Name && port->mp_Node.ln_Succ) RemPort(port);
    DeleteMsgPort(port);
 }
 
@@ -709,7 +771,11 @@ static const struct KnownLibrary {
    { "layers.library",    sizeof(struct Library),       NULL          },
    { "utility.library",   sizeof(struct Library),       NULL          },
    { "asl.library",       sizeof(struct Library),       NULL          },
-   /* rexxsyslib.library (ARexx) is deliberately absent: OpenLibrary()
+#ifdef SHIM_HAVE_REGINA
+   /* ARexx, on Regina REXX (shim_rexx.c, shim_regina.c) */
+   { "rexxsyslib.library",sizeof(struct RxsLib),        NULL          },
+#endif
+   /* Without Regina, rexxsyslib.library (ARexx) is absent: OpenLibrary()
     * fails, as on an Amiga without ARexx, so a program greys out its
     * ARexx menus itself (AMPlot: InitRexx()). See shim_rexx.c. */
    /* shim_icon.c (tool types: no icons), shim_fonts.c (every font is the

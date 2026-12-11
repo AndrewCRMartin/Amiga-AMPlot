@@ -1,23 +1,48 @@
-/* ARexx for the shim: there is no ARexx on Linux.
+/* ARexx for the shim, on Regina REXX.
  *
- * rexxsyslib.library does not open (shim_exec.c), as on an Amiga
+ * With Regina (SHIM_HAVE_REGINA, linux/CMakeLists.txt), this is what
+ * ARexx was to an Amiga program:
+ *
+ *   rexxsyslib.library  opens (shim_exec.c). Messages, argstrings,
+ *                       IsRexxMsg(), ErrorMsg() and amiga.lib's
+ *                       SetRexxVar() are here.
+ *   Ports               the program's public ports are real
+ *                       (shim_exec.c: CreatePort(), FindPort()).
+ *   Macros              RxilLaunch() runs each macro in a thread of its
+ *                       own (as ARexx ran each in a process of its own)
+ *                       on Regina (shim_regina.c). Its commands to
+ *                       ADDRESS "AMPlot.1" arrive at the program's port
+ *                       as ARexx messages, through Rxil's own
+ *                       RxilCheckPort() (routines/Rexx/rxil_fix/), and the
+ *                       reply sets RC and RESULT; values the program
+ *                       returns with SetRexxVar() are set in the macro.
+ *                       When the macro ends, its message is replied to
+ *                       the program with the result, as ARexx replied
+ *                       it.
+ *   The clip list       SETCLIP()/GETCLIP() in macros, and the rxset
+ *                       command (shim_system.c), share it.
+ *   Rxil                the core of Rxil, the ARexx interface library
+ *                       (only its shell and its "fix" files are in
+ *                       routines/Rexx/; the rest was the 68000 rxil.lib):
+ *                       invocations and their returns, command
+ *                       dispatch through the program's command table.
+ *
+ * Macros are found as ARexx found them: the name as given, then with
+ * the extension (".rexx"), in the current directory and then in REXX:
+ * (an assign: AMIGA_ASSIGN_REXX, else ~/.config/amiga/REXX). Amiga paths
+ * are translated (shim_dospath.c).
+ *
+ * Without Regina, rexxsyslib.library does not open, as on an Amiga
  * without ARexx: RxilInit() and so SetupREXX() fail, and the program
  * greys out its ARexx menu items itself (AMPlot: the Rexx menu and
  * Fit/Rexx fit). Anything that still tries to run a macro (an AMPlot
- * data file's REXXFIT command, say) reaches RxilLaunch(), which puts
- * up a requester saying ARexx is not available, and returns failure.
- *
- * The Rxil core (only its shell and the "fix" files are in
- * routines/Rexx/; the rest was the 68000 rxil.lib) is reduced to
- * that: no macro is ever launched and no
- * other process can find our ports (shim CreatePort() ports are not
- * public), so no ARexx message ever arrives, nothing is ever pending or
- * returned, and the rest are no-ops. The rexxsyslib functions Rxil
- * calls, amiga.lib's SetRexxVar(), exec's FindPort() and SAS/C's
- * stcu_d()/stcul_d() are here too.
+ * data file's REXXFIT command, say) reaches RxilLaunch(), which puts up
+ * a requester saying ARexx is not available, and returns failure.
  */
 #include <stdio.h>
 #include <string.h>
+#include <pthread.h>
+#include <sys/stat.h>
 #include <proto/exec.h>
 #include <proto/intuition.h>
 #include <exec/memory.h>
@@ -28,13 +53,26 @@
 struct RexxDef;
 #define NO_PRAGMAS
 #include "../../../routines/Rexx/rxil.h"
+#include "shim_dos_internal.h"
+#include "shim_rexx.h"
+
+struct MsgPort *shim_find_port_nocase(const char *name);   /* shim_exec.c */
 
 /* Result of a refused launch: what ARexx itself returns for a fatal
  * error. Callers only test it for non-zero. */
 #define SHIM_REXX_UNAVAILABLE RC_FATAL
 
+int shim_rexx_available(void)
+{
+#ifdef SHIM_HAVE_REGINA
+   return(1);
+#else
+   return(0);
+#endif
+}
+
 /* ------------------------------------------------------------------ */
-/* The requester                                                       */
+/* The requester (without Regina)                                      */
 /* ------------------------------------------------------------------ */
 static void not_available(const char *what, const char *name)
 {
@@ -71,8 +109,393 @@ static void not_available(const char *what, const char *name)
 }
 
 /* ------------------------------------------------------------------ */
+/* rexxsyslib.library and amiga.lib                                    */
+/* ------------------------------------------------------------------ */
+/* A RexxMsg as this ARexx makes it: with a mark that IsRexxMsg()
+ * knows, and the variables SetRexxVar() set, for the macro's thread to
+ * apply when the reply arrives. */
+struct ShimVar {
+   struct ShimVar *next;
+   char           *name, *value;
+   long            length;
+};
+
+#define SHIM_RXMSG_MAGIC 0x41526578UL         /* "ARex" */
+
+struct ShimRexxMsg {
+   struct RexxMsg  rm;
+   ULONG           magic;
+   struct ShimVar *vars;
+};
+
+struct RexxMsg *CreateRexxMsg(struct MsgPort *port, char *ext, char *host)
+{
+   struct ShimRexxMsg *m = calloc(1, sizeof(*m));
+
+   if(!m) return(NULL);
+   m->rm.rm_Node.mn_Node.ln_Type = NT_MESSAGE;
+   m->rm.rm_Node.mn_Node.ln_Name = (char *)RXSDIR;
+   m->rm.rm_Node.mn_ReplyPort    = port;
+   m->rm.rm_Node.mn_Length       = sizeof(struct RexxMsg);
+   m->rm.rm_FileExt              = (STRPTR)ext;
+   m->rm.rm_CommAddr             = (STRPTR)host;
+   m->magic                      = SHIM_RXMSG_MAGIC;
+   return(&m->rm);
+}
+
+static void free_vars(struct ShimRexxMsg *m)
+{
+   struct ShimVar *v, *next;
+   for(v = m->vars; v; v = next)
+   {
+      next = v->next;
+      free(v->name);
+      free(v->value);
+      free(v);
+   }
+   m->vars = NULL;
+}
+
+void DeleteRexxMsg(struct RexxMsg *msg)
+{
+   struct ShimRexxMsg *m = (struct ShimRexxMsg *)msg;
+   if(!m) return;
+   free_vars(m);
+   m->magic = 0;
+   free(m);
+}
+
+LONG IsRexxMsg(struct RexxMsg *msg)
+{
+   return(msg && ((struct ShimRexxMsg *)msg)->magic == SHIM_RXMSG_MAGIC);
+}
+
+/* An argstring is the string, after a RexxArg header; the pointer is
+ * to the string (ra_Buff), as ARexx's was. */
+#define ARG_HEADER offsetof(struct RexxArg, ra_Buff)
+
+struct RexxArg *CreateArgstring(char *string, ULONG length)
+{
+   struct RexxArg *a = calloc(1, ARG_HEADER + length + 1);
+
+   if(!a) return(NULL);
+   a->ra_Size   = (LONG)(ARG_HEADER + length + 1);
+   a->ra_Length = (UWORD)(length > 0xFFFF ? 0xFFFF : length);
+   if(string && length) memcpy(a->ra_Buff, string, length);
+   a->ra_Buff[length] = '\0';
+   return((struct RexxArg *)a->ra_Buff);
+}
+
+void DeleteArgstring(struct RexxArg *arg)
+{
+   if(arg) free((char *)arg - ARG_HEADER);
+}
+
+static STRPTR argstring(const char *s)
+{
+   return((STRPTR)CreateArgstring((char *)s, (ULONG)strlen(s)));
+}
+
+/* ErrorMsg(): the text for an ARexx error code. Regina has already
+ * written the full message on stderr; this is the short form for a
+ * requester. Only called from the program's own task. */
+LONG ErrorMsg(ULONG code, struct RexxArg **errmsg)
+{
+   static struct {
+      struct RexxArg arg;
+      char           more[64];
+   } text;
+   char buf[64];
+
+   if(!errmsg) return(FALSE);
+   snprintf(buf, sizeof(buf), "Rexx error %lu (see the terminal)",
+            (unsigned long)code);
+   memset(&text, 0, sizeof(text));
+   strcpy((char *)text.arg.ra_Buff, buf);
+   text.arg.ra_Length = (UWORD)strlen(buf);
+   *errmsg = &text.arg;
+   return(TRUE);
+}
+
+/* amiga.lib's SetRexxVar(): set a variable in the macro that sent the
+ * message. The macro's thread is waiting for the reply; it sets the
+ * variable when the reply arrives. 10: the message is not from ARexx. */
+LONG SetRexxVar(struct Message *message, STRPTR varName, STRPTR value,
+                LONG length)
+{
+   struct ShimRexxMsg *m = (struct ShimRexxMsg *)message;
+   struct ShimVar     *v, **end;
+
+   if(!IsRexxMsg((struct RexxMsg *)message) || !varName) return(10);
+   if(length < 0) length = 0;
+   if(!(v = calloc(1, sizeof(*v)))) return(3);         /* no memory */
+   v->name   = strdup((char *)varName);
+   v->value  = malloc((size_t)length + 1);
+   if(!v->name || !v->value)
+   {
+      free(v->name); free(v->value); free(v);
+      return(3);
+   }
+   if(length) memcpy(v->value, value, (size_t)length);
+   v->value[length] = '\0';
+   v->length = length;
+   for(end = &m->vars; *end; end = &(*end)->next) ;
+   *end = v;
+   return(0);
+}
+
+/* ------------------------------------------------------------------ */
+/* The clip list                                                       */
+/* ------------------------------------------------------------------ */
+struct Clip {
+   struct Clip *next;
+   char        *name, *value;
+};
+static struct Clip     *clips = NULL;
+static pthread_mutex_t  clip_lock = PTHREAD_MUTEX_INITIALIZER;
+
+char *shim_rexx_getclip(const char *name)
+{
+   struct Clip *c;
+   char        *value = NULL;
+
+   pthread_mutex_lock(&clip_lock);
+   for(c = clips; c; c = c->next)
+      if(!strcmp(c->name, name))
+      {
+         value = strdup(c->value);
+         break;
+      }
+   pthread_mutex_unlock(&clip_lock);
+   return(value);
+}
+
+void shim_rexx_setclip(const char *name, const char *value)
+{
+   struct Clip **p, *c;
+
+   pthread_mutex_lock(&clip_lock);
+   for(p = &clips; *p; p = &(*p)->next)
+      if(!strcmp((*p)->name, name)) break;
+   if(*p)                                    /* replace or remove        */
+   {
+      c = *p;
+      if(value)
+      {
+         char *v = strdup(value);
+         if(v) { free(c->value); c->value = v; }
+      }
+      else
+      {
+         *p = c->next;
+         free(c->name); free(c->value); free(c);
+      }
+   }
+   else if(value && (c = calloc(1, sizeof(*c))) != NULL)
+   {
+      c->name  = strdup(name);
+      c->value = strdup(value);
+      if(c->name && c->value) { c->next = clips; clips = c; }
+      else { free(c->name); free(c->value); free(c); }
+   }
+   pthread_mutex_unlock(&clip_lock);
+}
+
+/* ------------------------------------------------------------------ */
+/* Commands from a macro to a host                                     */
+/* ------------------------------------------------------------------ */
+/* Each macro thread's port for the replies to its commands */
+static __thread struct MsgPort *reply_port = NULL;
+
+int shim_rexx_command(const char *env, const char *command,
+                      long *rc, char **result,
+                      shim_setvar_fn *setvar, void *ctx)
+{
+   struct MsgPort     *port;
+   struct RexxMsg     *msg;
+   struct ShimRexxMsg *m;
+   struct ShimVar     *v;
+
+   *rc     = 0;
+   *result = NULL;
+   if(!(port = shim_find_port_nocase(env))) return(SHIM_RXC_NOHOST);
+   if(!reply_port && !(reply_port = CreateMsgPort()))
+   {
+      *rc = RC_FATAL;
+      return(SHIM_RXC_DONE);
+   }
+   if(!(msg = CreateRexxMsg(reply_port, NULL, (char *)env)) ||
+      !(msg->rm_Args[0] = argstring(command)))
+   {
+      if(msg) DeleteRexxMsg(msg);
+      *rc = RC_FATAL;
+      return(SHIM_RXC_DONE);
+   }
+   msg->rm_Action = RXCOMM | RXFF_RESULT;
+
+   PutMsg(port, (struct Message *)msg);
+   WaitPort(reply_port);
+   GetMsg(reply_port);
+
+   *rc = msg->rm_Result1;
+   if(msg->rm_Result1 == 0 && msg->rm_Result2)
+   {
+      *result = strdup((char *)msg->rm_Result2);
+      DeleteArgstring((struct RexxArg *)msg->rm_Result2);
+   }
+   m = (struct ShimRexxMsg *)msg;
+   for(v = m->vars; v; v = v->next)
+      setvar(ctx, v->name, v->value, v->length);
+   DeleteArgstring((struct RexxArg *)msg->rm_Args[0]);
+   DeleteRexxMsg(msg);
+   return(SHIM_RXC_DONE);
+}
+
+/* ------------------------------------------------------------------ */
+/* Running a macro                                                     */
+/* ------------------------------------------------------------------ */
+/* Is there a regular file at this host path? */
+static int is_file(const char *path)
+{
+   struct stat st;
+   return(stat(path, &st) == 0 && S_ISREG(st.st_mode));
+}
+
+/* Find the macro called name (an Amiga name, possibly a path), as ARexx
+ * did: as given, then with the extension; where no directory is given,
+ * in the current directory and then in REXX:. */
+static int find_macro(const char *name, const char *ext, char *host,
+                      size_t hostsize)
+{
+   char        try_name[2][512], amiga[600];
+   const char *last = strrchr(name, '/');
+   int         ntry = 0, i, has_dir;
+
+   if(!last) last = strrchr(name, ':');
+   last = last ? last + 1 : name;
+   has_dir = (last != name);
+
+   snprintf(try_name[ntry++], sizeof(try_name[0]), "%s", name);
+   if(!strchr(last, '.') && ext && *ext)
+      snprintf(try_name[ntry++], sizeof(try_name[0]), "%s.%s", name, ext);
+
+   for(i = 0; i < ntry; i++)
+   {
+      if(shim_dos_hostpath(try_name[i], host, hostsize, 0) == 0 &&
+         is_file(host))
+         return(1);
+      if(!has_dir)
+      {
+         snprintf(amiga, sizeof(amiga), "REXX:%s", try_name[i]);
+         if(shim_dos_hostpath(amiga, host, hostsize, 0) == 0 &&
+            is_file(host))
+            return(1);
+      }
+   }
+   return(0);
+}
+
+/* The thread that runs one macro: the RexxMsg it was launched with is
+ * replied when it ends, with its results, as ARexx replied it. */
+static void *macro_thread(void *arg)
+{
+   struct RexxMsg *msg = arg;
+   const char     *argv[MAXRMARG];
+   char           *line = NULL, *name, *rest = NULL, *result = NULL,
+                   path[1024];
+   int             argc = 0, function, i, err;
+   long            rc = 0;
+
+   function = (msg->rm_Action & RXCODEMASK) == RXFUNC;
+   if(function)
+   {
+      /* The function's name, then its arguments */
+      name = (char *)msg->rm_Args[0];
+      for(i = 1; i <= (int)(msg->rm_Action & RXARGMASK) && i < MAXRMARG;
+          i++)
+         argv[argc++] = msg->rm_Args[i] ? (char *)msg->rm_Args[i] : "";
+   }
+   else
+   {
+      /* A command line: the macro's name (quoted if it has spaces), then
+         its argument string */
+      line = strdup((char *)msg->rm_Args[0]);
+      name = line ? line : (char *)msg->rm_Args[0];
+      if(line)
+      {
+         while(*name == ' ' || *name == '\t') name++;
+         if(*name == '"' || *name == '\'')
+         {
+            char q = *name++;
+            rest = strchr(name, q);
+         }
+         else
+            rest = name + strcspn(name, " \t");
+         if(rest && *rest)
+         {
+            *rest++ = '\0';
+            while(*rest == ' ' || *rest == '\t') rest++;
+         }
+         if(rest && *rest) argv[argc++] = rest;
+      }
+   }
+
+   if(!find_macro(name, (char *)msg->rm_FileExt, path, sizeof(path)))
+   {
+      /* ARexx: RC 5, error 1, "Program not found" */
+      fprintf(stderr, "Rexx: program not found: %s\n", name);
+      msg->rm_Result1 = RC_WARN;
+      msg->rm_Result2 = ERR10_001;
+   }
+   else if((err = shim_regina_run(path, argc, argv, function,
+                                  (char *)msg->rm_CommAddr, &rc,
+                                  &result)) != 0)
+   {
+      msg->rm_Result1 = RC_ERROR;
+      msg->rm_Result2 = err;
+   }
+   else if((msg->rm_Action & RXFF_RESULT) && result)
+   {
+      /* The result string was asked for: returned with RC 0 */
+      msg->rm_Result1 = 0;
+      msg->rm_Result2 = (intptr_t)argstring(result);
+   }
+   else
+   {
+      msg->rm_Result1 = rc;
+      msg->rm_Result2 = 0;
+   }
+   free(result);
+   free(line);
+   if(reply_port)
+   {
+      DeleteMsgPort(reply_port);
+      reply_port = NULL;
+   }
+   ReplyMsg((struct Message *)msg);
+   return(NULL);
+}
+
+/* Start the macro for msg in a thread of its own; 0 if it started */
+static int start_macro(struct RexxMsg *msg)
+{
+   pthread_t      thread;
+   pthread_attr_t attr;
+   int            r;
+
+   pthread_attr_init(&attr);
+   pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+   r = pthread_create(&thread, &attr, macro_thread, msg);
+   pthread_attr_destroy(&attr);
+   return(r);
+}
+
+/* ------------------------------------------------------------------ */
 /* Rxil core                                                           */
 /* ------------------------------------------------------------------ */
+/* Marks an orphan invocation (RxilLaunch()) */
+static const char orphan_mark[] = "orphan";
+
 struct RxilInvocation *RxilCreateRxi(char *name, ULONG type)
 {
    struct RxilInvocation *rxi;
@@ -92,14 +515,109 @@ struct RxilInvocation *RxilCreateRxi(char *name, ULONG type)
    return(rxi);
 }
 
-void RxilDeleteRxi(struct RxilInvocation *rxi)
+/* Take rxi off the list of invocations, if it is on it */
+static void unlink_rxi(struct RxilInvocation *rxi)
 {
-   if(rxi) FreeMem(rxi, sizeof(struct RxilInvocation));
+   struct RxilInvocation **p;
+
+   if(!global_rdef) return;
+   for(p = &global_rdef->Invocations; *p; p = &(*p)->Next)
+      if(*p == rxi)
+      {
+         *p = rxi->Next;
+         rxi->Next = NULL;
+         return;
+      }
 }
 
-/* The one call a user's action reaches: running a macro or function. */
+void RxilDeleteRxi(struct RxilInvocation *rxi)
+{
+   if(!rxi) return;
+   unlink_rxi(rxi);
+   FreeMem(rxi, sizeof(struct RxilInvocation));
+}
+
+/* Free an invocation's message, once it has been replied */
+static void free_invocation_msg(struct RexxMsg *msg)
+{
+   int i;
+
+   if(!msg) return;
+   for(i = 0; i < MAXRMARG + 1; i++)
+      if(msg->rm_Args[i]) DeleteArgstring((struct RexxArg *)msg->rm_Args[i]);
+   if(msg->rm_Result1 == 0 && msg->rm_Result2)
+      DeleteArgstring((struct RexxArg *)msg->rm_Result2);
+   DeleteRexxMsg(msg);
+}
+
+void RxilCleanupReturn(struct RxilInvocation *rxi)
+{
+   if(!rxi) return;
+   free_invocation_msg(rxi->RexxMsg);
+   rxi->RexxMsg = NULL;
+   rxi->State   = RXIL_STATE_AVAILABLE;
+}
+
+/* Launch the macro (RXCOMM) or function (RXFUNC) rxi names. Returns 0
+ * if it was launched: its return arrives at the program's port later
+ * (RxilCheckPort(), RxilGetReturn()). */
 LONG RxilLaunch(struct RxilInvocation *rxi)
 {
+#ifdef SHIM_HAVE_REGINA
+   struct RexxMsg *msg;
+   struct MsgPort *reply;
+   int             i, n = 0;
+
+   if(!rxi || !rxi->Name || !global_rdef) return(RXERR_FAILED);
+
+   /* Still out from an earlier launch (Rxil's shell reuses one for each
+      macro): that macro is handed to an orphan, so this one can go now.
+      (Waiting for it could wait for ever: it may be the macro whose
+      command led here.) */
+   if(rxi->State == RXIL_STATE_PENDING)
+   {
+      struct RxilInvocation *orphan = RxilCreateRxi(NULL, rxi->Type);
+      if(!orphan) return(RXERR_NO_MEMORY);
+      orphan->IHostPort = (char *)orphan_mark;
+      orphan->RexxMsg   = rxi->RexxMsg;
+      orphan->State     = RXIL_STATE_PENDING;
+      orphan->Next      = global_rdef->Invocations;
+      global_rdef->Invocations = orphan;
+      rxi->RexxMsg = NULL;
+      rxi->State   = RXIL_STATE_AVAILABLE;
+   }
+   if(rxi->State == RXIL_STATE_RETURNED) RxilCleanupReturn(rxi);
+
+   reply = global_rdef->SecretPort ? global_rdef->SecretPort
+                                   : global_rdef->PublicPort;
+   if(!(msg = CreateRexxMsg(reply, rxi->FileExt, rxi->CommAddr)))
+      return(RXERR_NO_MEMORY);
+   msg->rm_Args[0] = argstring(rxi->Name);
+   if(rxi->Type == RXFUNC)
+   {
+      for(i = 1; i < MAXRMARG && rxi->FuncArg[i]; i++, n++)
+         msg->rm_Args[i] = argstring(rxi->FuncArg[i]);
+      msg->rm_Action = RXFUNC | RXFF_RESULT | n;
+   }
+   else
+      msg->rm_Action = RXCOMM | (LONG)rxi->ActionFlags;
+
+   rxi->RexxMsg = msg;
+   rxi->State   = RXIL_STATE_PENDING;
+   unlink_rxi(rxi);
+   rxi->Next = global_rdef->Invocations;
+   global_rdef->Invocations = rxi;
+
+   if(start_macro(msg) != 0)
+   {
+      unlink_rxi(rxi);
+      rxi->RexxMsg = NULL;
+      rxi->State   = RXIL_STATE_AVAILABLE;
+      free_invocation_msg(msg);
+      return(RXERR_FAILED);
+   }
+   return(0);
+#else
    if(rxi && rxi->Type == RXFUNC)
       not_available("so this ARexx function cannot be run:",
                     rxi->Name);
@@ -107,35 +625,98 @@ LONG RxilLaunch(struct RxilInvocation *rxi)
       not_available("so this ARexx macro cannot be run:",
                     rxi ? rxi->Name : NULL);
    return(SHIM_REXX_UNAVAILABLE);
+#endif
 }
 
-/* Nothing is ever launched, so nothing is pending, returned or to be
- * cancelled. */
-struct RxilInvocation *RxilGetReturn(void) { return(NULL); }
-BOOL RxilPending(void)                     { return(FALSE); }
+/* An invocation that has returned and not yet been handled. Orphans
+ * (RxilLaunch()) are freed here, unseen. */
+struct RxilInvocation *RxilGetReturn(void)
+{
+   struct RxilInvocation *rxi, *next;
+
+   if(!global_rdef) return(NULL);
+   for(rxi = global_rdef->Invocations; rxi; rxi = next)
+   {
+      next = rxi->Next;
+      if(rxi->State != RXIL_STATE_RETURNED) continue;
+      if(rxi->IHostPort != (char *)orphan_mark) return(rxi);
+      RxilCleanupReturn(rxi);
+      RxilDeleteRxi(rxi);
+   }
+   return(NULL);
+}
+
+BOOL RxilPending(void)
+{
+   struct RxilInvocation *rxi;
+
+   if(!global_rdef) return(FALSE);
+   for(rxi = global_rdef->Invocations; rxi; rxi = rxi->Next)
+      if(rxi->State == RXIL_STATE_PENDING) return(TRUE);
+   return(FALSE);
+}
+
+/* No cancel requester (SetupREXX() sets RXIL_NO_ABORT) */
 BOOL RxilCheckCancel(void)                 { return(FALSE); }
 void RxilCancel(void)                      { }
 void RxilEndCancel(void)                   { }
 
-void RxilCleanupReturn(struct RxilInvocation *rxi)
+/* After a command: a result string stands only if it was asked for and
+ * the command succeeded (otherwise rm_Result2 is an error code). */
+void RxilCheckResult(struct RexxMsg *rexxmsg)
 {
-   if(rxi) rxi->State = RXIL_STATE_AVAILABLE;
+   if(!rexxmsg) return;
+   if(rexxmsg->rm_Result1 == 0 && rexxmsg->rm_Result2 &&
+      !(rexxmsg->rm_Action & RXFF_RESULT))
+   {
+      DeleteArgstring((struct RexxArg *)rexxmsg->rm_Result2);
+      rexxmsg->rm_Result2 = 0;
+   }
 }
 
-/* Only reached for a message received from ARexx, and none arrives. */
-void RxilCheckResult(struct RexxMsg *rexxmsg) { (void)rexxmsg; }
+/* Run a command from a macro: look it up in the program's command
+ * table (by name, ignoring case unless the entry says otherwise), check
+ * where it came from and its number of arguments, and call it. The
+ * arguments are in RXIL_ARGV()/RXIL_ARGC (the command is the first). */
 void RxilDispatch(struct RexxMsg *rexxmsg, char *cmd)
 {
-   (void)rexxmsg; (void)cmd;
+   struct RxilFunction *f;
+   int                  nargs;
+
+   if(!rexxmsg || !cmd || !global_rdef || !global_rdef->CommandTable)
+      return;
+   nargs = (int)global_rdef->ArgCount - 1;
+   for(f = global_rdef->CommandTable; f->Name; f++)
+   {
+      if(f->CaseFlag ? strcmp(f->Name, cmd) : strcasecmp(f->Name, cmd))
+         continue;
+      if(f->Privilege == RXIL_SECRET &&
+         global_rdef->FromRexx != RXIL_SECRET)
+         rexxmsg->rm_Result1 = RXERR_NOT_A_HARMLESS_CMD;
+      else if(nargs < (int)f->MinArgs)
+         rexxmsg->rm_Result1 = RXERR_NO_ARGUMENT;
+      else if(nargs > (int)f->MaxArgs)
+         rexxmsg->rm_Result1 = RXERR_TOO_MANY_ARGS;
+      else if(f->Func)
+         f->Func(rexxmsg);
+      return;
+   }
+   rexxmsg->rm_Result1 = RXERR_UNKNOWN_CMD;
 }
 
-/* Rxil makes its ports with CreatePort(); the shim keeps no public port
- * list, so there is nothing to remove them from. */
+/* Rxil makes its ports with CreatePort(), which makes them public. A
+ * port is kept (only made private) while a macro could still reply to
+ * it, as one might if the program quits with macros running. */
 void RxilDeletePort(struct MsgPort *port)
 {
    struct Message *msg;
 
    if(port == NULL) return;
+   if(RxilPending())
+   {
+      if(port->mp_Node.ln_Succ) RemPort(port);
+      return;
+   }
    while((msg = GetMsg(port)) != NULL) ReplyMsg(msg);
    DeletePort(port);
 }
@@ -157,40 +738,8 @@ void RxilCleanup(struct RexxDef *def)
 }
 
 /* ------------------------------------------------------------------ */
-/* rexxsyslib.library and amiga.lib                                    */
+/* The SAS/C library                                                   */
 /* ------------------------------------------------------------------ */
-LONG IsRexxMsg(struct RexxMsg *msg)
-{
-   (void)msg;
-   return(FALSE);                /* no message comes from ARexx */
-}
-
-LONG ErrorMsg(ULONG code, struct RexxArg **errmsg)
-{
-   (void)code;
-   if(errmsg) *errmsg = NULL;
-   return(FALSE);                /* no error text */
-}
-
-/* 10: "message not from ARexx", the error amiga.lib returns for that. */
-LONG SetRexxVar(struct Message *message, STRPTR varName, STRPTR value,
-                LONG length)
-{
-   (void)message; (void)varName; (void)value; (void)length;
-   return(10);
-}
-
-/* ------------------------------------------------------------------ */
-/* exec and the SAS/C library                                          */
-/* ------------------------------------------------------------------ */
-/* No port is public in the shim (see CreatePort()), so no name is
- * found: Rxil then takes the first instance name, "AMPlot.1". */
-struct MsgPort *FindPort(CONST_STRPTR name)
-{
-   (void)name;
-   return(NULL);
-}
-
 /* Unsigned to decimal string; returns the number of characters. The
  * caller's buffer must hold them: 10 for an int, 20 for a 64-bit long
  * (Rxil passes FindTask(NULL) here, into a 24-byte buffer). */

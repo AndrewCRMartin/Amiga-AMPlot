@@ -17,6 +17,9 @@
  *    Also now returns 0 if no return value; 1 if there was.
  *
  *    08.06.92 Changed MyAutoRequest() to STSAutoRequest()
+ *    11.12.26 Returns 0 after an ARexx error: it had no return value
+ *             there, so a caller could take the error code for a
+ *             result string
  */
 
 
@@ -185,6 +188,9 @@ int RxilHandleReturn( struct RxilInvocation *rxi,
 
 		display_message( name_buf, buf1, buf2 );
 	}
+
+	/* No result string (11.12.26) */
+	return(0);
 }
 
 

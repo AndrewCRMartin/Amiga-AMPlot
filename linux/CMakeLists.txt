@@ -88,6 +88,7 @@ target_compile_options(amiga_original INTERFACE
 # SAS/C library extras, on SDL2
 # ---------------------------------------------------------------------
 file(GLOB SHIM_SOURCES CONFIGURE_DEPENDS ${SHIM_DIR}/src/*.c)
+list(REMOVE_ITEM SHIM_SOURCES ${SHIM_DIR}/src/shim_regina.c)   # see below
 # The display: GTK 3 (native windows, menus and widgets: amiga_gtk.c) if
 # it is installed, else SDL2 (one window showing the Amiga screen:
 # amiga_sdl.c). -DAMIGA_BACKEND=SDL chooses SDL2.
@@ -128,6 +129,26 @@ if(SHIM_FONTS_FOUND)
 else()
    message(STATUS "Shim fonts: built-in font only "
                   "(FreeType and fontconfig not found)")
+endif()
+# ARexx (shim_rexx.c, shim_regina.c): macros run on Regina REXX, if its
+# library and header are installed (Fedora: regina-rexx-devel; Debian:
+# libregina3-dev). Optional: without it ARexx is "not available", as on
+# an Amiga without ARexx, and the Rexx menu is greyed out.
+# shim_regina.c, the one file that includes Regina's <rexxsaa.h>, is
+# compiled on its own, without amiga_compat.h: Regina's LONG, ULONG,
+# SHORT... are not the Amiga's.
+find_path(REGINA_INCLUDE_DIR rexxsaa.h)
+find_library(REGINA_LIBRARY NAMES regina)
+add_library(shim_regina OBJECT ${SHIM_DIR}/src/shim_regina.c)
+target_sources(amiga_shim PRIVATE $<TARGET_OBJECTS:shim_regina>)
+if(REGINA_INCLUDE_DIR AND REGINA_LIBRARY)
+   target_compile_definitions(amiga_shim  PRIVATE SHIM_HAVE_REGINA)
+   target_compile_definitions(shim_regina PRIVATE SHIM_HAVE_REGINA)
+   target_include_directories(shim_regina PRIVATE ${REGINA_INCLUDE_DIR})
+   target_link_libraries(amiga_shim PUBLIC ${REGINA_LIBRARY})
+   message(STATUS "Shim ARexx: Regina REXX (${REGINA_LIBRARY})")
+else()
+   message(STATUS "Shim ARexx: not available (Regina REXX not found)")
 endif()
 # Every system() call in the original code goes to the shim's, which
 # translates AmigaDOS names (shim_system.c).
