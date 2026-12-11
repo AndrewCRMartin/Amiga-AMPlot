@@ -38,6 +38,12 @@
  *                    edited. Returns the colour chosen, -1 for Cancel,
  *                    or -2 where there is no such dialog (SDL: use
  *                    something else).
+ *   SetHostPointer(win, kind)
+ *                    the desktop's own pointer over win:
+ *                    HOSTPOINTER_WAIT (busy) or HOSTPOINTER_CROSS
+ *                    (crosshair, for picking a point), in the desktop's
+ *                    cursor theme and size, in place of a SetPointer()
+ *                    sprite. ClearPointer() or SetPointer() ends it.
  *   SetLineWidth(rp, w)
  *                    Draw() draws its lines w pixels wide (1: as on the
  *                    Amiga), in the line pattern, with round ends. It
@@ -61,6 +67,9 @@ double HostScale(void);
 void   HostDisplaySize(LONG *width, LONG *height);
 LONG   TextUp(struct RastPort *rp, CONST_STRPTR string, ULONG count);
 void   SetLineWidth(struct RastPort *rp, LONG width);
+#define HOSTPOINTER_WAIT   1
+#define HOSTPOINTER_CROSS  2
+void   SetHostPointer(struct Window *window, LONG kind);
 LONG   HostPaletteRequest(struct Window *window, CONST_STRPTR title,
                           LONG first, LONG count, LONG current);
 

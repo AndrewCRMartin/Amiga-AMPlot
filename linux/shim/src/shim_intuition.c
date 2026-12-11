@@ -752,7 +752,7 @@ static void show_pointer(struct ShimWindow *sw)
 {
    struct ShimScreen *s = screen_of(sw->window.WScreen);
    shim_display_pointer(s, sw->ptr_data, sw->ptr_h, sw->ptr_w, sw->ptr_x,
-                        sw->ptr_y);
+                        sw->ptr_y, sw->ptr_kind);
 }
 
 static unsigned long active_count = 0;     /* activations so far      */
@@ -1130,7 +1130,7 @@ void CloseWindow(struct Window *w)
             best = p;
       if(best) set_active(best);
    }
-   if(!active) shim_display_pointer(s, NULL, 0, 0, 0, 0);
+   if(!active) shim_display_pointer(s, NULL, 0, 0, 0, 0, 0);
    free(sw);
    shim_gfx_dirty = 1;
 }
@@ -1165,6 +1165,7 @@ void SetPointer(struct Window *window, UWORD *pointer, LONG height,
 {
    struct ShimWindow *sw = shim_window_of(window);
    if(!sw) return;
+   sw->ptr_kind = 0;
    sw->ptr_data = pointer;
    sw->ptr_h = (int)height; sw->ptr_w = (int)width;
    sw->ptr_x = (int)xOffset; sw->ptr_y = (int)yOffset;
@@ -1179,6 +1180,16 @@ void SetPointer(struct Window *window, UWORD *pointer, LONG height,
 void ClearPointer(struct Window *window)
 {
    SetPointer(window, NULL, 0, 0, 0, 0);
+}
+
+/* SetHostPointer() (amiga_host.h) */
+void SetHostPointer(struct Window *window, LONG kind)
+{
+   struct ShimWindow *sw = shim_window_of(window);
+   if(!sw) return;
+   SetPointer(window, NULL, 0, 0, 0, 0);
+   sw->ptr_kind = (int)kind;
+   if(sw == active) show_pointer(sw);
 }
 
 /* Move a window, carrying its contents (drag bar). */

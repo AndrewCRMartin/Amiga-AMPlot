@@ -44,6 +44,7 @@
 #include <time.h>
 #include "shim_backend.h"
 #include "shim_internal.h"
+#include <amiga_host.h>                 /* HOSTPOINTER_* */
 
 static BOOL   sdl_up = FALSE, sdl_failed = FALSE;
 static Uint32 wake_event = (Uint32)-1;
@@ -480,7 +481,7 @@ BOOL shim_display_dump(const char *path)
  * pixel is two display units wide and two high (a lores pixel on a
  * non-interlaced line). */
 void shim_display_pointer(struct ShimScreen *s, UWORD *data, int height,
-                          int width, int xoff, int yoff)
+                          int width, int xoff, int yoff, int kind)
 {
    struct Display *d = s ? s->display : NULL;
    SDL_Surface *surf;
@@ -489,6 +490,18 @@ void shim_display_pointer(struct ShimScreen *s, UWORD *data, int height,
    float        unit;
 
    if(!d) return;
+   if(kind)
+   {
+      /* the system's own */
+      cur = SDL_CreateSystemCursor(kind == HOSTPOINTER_WAIT
+                                   ? SDL_SYSTEM_CURSOR_WAIT
+                                   : SDL_SYSTEM_CURSOR_CROSSHAIR);
+      if(!cur) return;
+      SDL_SetCursor(cur);
+      if(d->cursor) SDL_FreeCursor(d->cursor);
+      d->cursor = cur;
+      return;
+   }
    if(!data || height <= 0)
    {
       SDL_SetCursor(SDL_GetDefaultCursor());

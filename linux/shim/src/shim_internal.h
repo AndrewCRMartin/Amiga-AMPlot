@@ -75,6 +75,7 @@ struct ShimWindow {
    struct MsgPort    *own_port;           /* the UserPort Intuition made */
    UWORD             *ptr_data;           /* SetPointer() sprite       */
    int                ptr_h, ptr_w, ptr_x, ptr_y;
+   int                ptr_kind;           /* SetHostPointer(): 0: none */
    unsigned long      active_seq;         /* when last activated; 0: never */
    void              *native;             /* host window (amiga_gtk.c) */
    struct ShimWindow *next;               /* all windows, any screen   */
@@ -253,8 +254,10 @@ void  shim_display_present(struct ShimScreen *s);
 void  shim_display_pump(int timeout_ms);
 /* A display buffer swap (MrgCop/MakeScreen): paced to AMIGA_FPS. */
 void  shim_display_frame(void);
+/* kind: a desktop pointer (HOSTPOINTER_*: amiga_host.h) in place of
+ * the sprite data, or 0 */
 void  shim_display_pointer(struct ShimScreen *s, UWORD *data, int height,
-                           int width, int xoff, int yoff);
+                           int width, int xoff, int yoff, int kind);
 void  shim_display_raise(struct ShimScreen *s);
 /* Write the displayed image of the front screen as a PPM (P6) file. */
 BOOL  shim_display_dump(const char *path);

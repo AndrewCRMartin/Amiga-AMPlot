@@ -82,10 +82,17 @@
    V1.4     10.07.92
    Changed to new ClickPointer()
 
+   10.12.26
+   Linux: WaitPointer(), ClickPointer() and ClickPointerOld() use the
+   desktop's own busy and crosshair pointers (SetHostPointer())
+
 ***************************************************************************/
 #include <exec/types.h>
 #include <intuition/intuition.h>
 #include <proto/intuition.h>
+#ifdef __linux__
+#include <amiga_host.h>          /* SetHostPointer() (10.12.26)            */
+#endif
 
 /*------------------------------------------------------------------------*/
 WaitPointer(struct Window *window)
@@ -104,7 +111,11 @@ WaitPointer(struct Window *window)
       0,0
    };
 
+#ifdef __linux__
+   SetHostPointer(window, HOSTPOINTER_WAIT);  /* 10.12.26 the desktop's */
+#else
    SetPointer(window,&Wait_data[0],8,15,-7,-4);
+#endif
    return(0);
 }
 
@@ -152,7 +163,11 @@ ClickPointerOld(struct Window *window)
       0,0
    };
 
+#ifdef __linux__
+   SetHostPointer(window, HOSTPOINTER_CROSS); /* 10.12.26 the desktop's */
+#else
    SetPointer(window,&Click_data_old[0],35,12,-12,-17);
+#endif
    return(0);
 }
 
@@ -295,6 +310,10 @@ static USHORT __chip Click_data[] =
    0,0
 };
 
+#ifdef __linux__
+   SetHostPointer(wind, HOSTPOINTER_CROSS);   /* 10.12.26 the desktop's */
+#else
    SetPointer(wind,&Click_data[0],11,16,-6,-5);
+#endif
    return(0);
 }

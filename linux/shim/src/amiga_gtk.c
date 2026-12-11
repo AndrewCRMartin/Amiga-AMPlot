@@ -67,6 +67,7 @@
 #include <time.h>
 #include "shim_backend.h"
 #include "shim_internal.h"
+#include <amiga_host.h>                 /* HOSTPOINTER_* */
 
 static BOOL gtk_up = FALSE, gtk_failed = FALSE;
 static int  scale = 0;                  /* picture multiplier, 0: not set */
@@ -649,7 +650,7 @@ static void apply_cursor(struct NWin *n)
 /* The sprite (see amiga_sdl.c), each sprite pixel one screen pixel at
  * the picture scale */
 void shim_display_pointer(struct ShimScreen *s, UWORD *data, int height,
-                          int width, int xoff, int yoff)
+                          int width, int xoff, int yoff, int kind)
 {
    struct GScreen *gs = s ? s->display : NULL;
    struct NWin *n;
@@ -660,7 +661,18 @@ void shim_display_pointer(struct ShimScreen *s, UWORD *data, int height,
    if(!gs) return;
    if(gs->cursor) g_object_unref(gs->cursor);
    gs->cursor = NULL;
-   if(data && height > 0)
+   if(kind)
+   {
+      /* the desktop's own, from its cursor theme */
+      gs->cursor = gdk_cursor_new_from_name(gdk_display_get_default(),
+                                            kind == HOSTPOINTER_WAIT
+                                            ? "wait" : "crosshair");
+      if(!gs->cursor)
+         gs->cursor = gdk_cursor_new_for_display(gdk_display_get_default(),
+                                                 kind == HOSTPOINTER_WAIT
+                                                 ? GDK_WATCH : GDK_CROSSHAIR);
+   }
+   else if(data && height > 0)
    {
       if(width > 16) width = 16;
       k = scale;                     /* near the size of desktop cursors */
