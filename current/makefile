@@ -3,7 +3,7 @@ POPT = -dDOPROTOS -pr
 
 OFILES = menus.o main.o requesters.o handlers.o FileIO.o Plots.o commands.o axes.o \
          Fonts.o Plotting.o svdfit.o smooth.o robust.o rexx.o psroutines.o \
-         barchart.o piechart.o hpgl.o messages.o dr2d.o iffutil.o svg.o
+         barchart.o piechart.o hpgl.o messages.o dr2d.o iffutil.o svg.o png.o
 PFILES = menus_protos.h main_protos.h requesters_protos.h handlers_protos.h \
          FileIO_protos.h Plots_protos.h commands_protos.h axes_protos.h \
          fonts_protos.h plotting_protos.h svdfit_protos.h smooth_protos.h \
@@ -61,6 +61,8 @@ psroutines.o :    psroutines.c   ps.h
 
 svg.o :           svg.c          svg.h
    lc $(COPT)     svg.c
+png.o :           png.c          png.h
+   lc $(COPT)     png.c
 
 barchart.o :      barchart.c     $(IFILES)
    lc $(COPT)     barchart.c

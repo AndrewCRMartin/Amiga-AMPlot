@@ -440,6 +440,8 @@ OpenLibraries(void)
             the width), which can be resized
    11.12.26 Linux: default palette has colours 0 and 2 swapped (white
             background, grey colour 2)
+   11.12.26 Linux: display.lpp, screen pixels a point for line
+            thicknesses
 */
 OpenDisplay(void)
 {
@@ -475,6 +477,7 @@ OpenDisplay(void)
       own pixels: the windows on the screen are drawn at its resolution,
       rather than in Amiga pixels enlarged */
    display.ppt = HostScale();
+   display.lpp = SCREENPIXPERPT;                         /* 11.12.26 */
    ScrHeight = (int)(ScrHeight * display.ppt + 0.5);
    ScrWidth  = (int)(ScrWidth  * display.ppt + 0.5);
    NewScreenStructure.Width  = (int)(640 * display.ppt + 0.5);
@@ -722,6 +725,7 @@ HandleGadget(struct Gadget *gadget)
    20.07.92 Added DEMO_VERSION conditional
    07.08.92 Added RemoveFills()
    11.12.26 Added MenuSVG
+   11.12.26 Added MenuPNG
 */
 HandleEvent(APTR object)
 {
@@ -740,6 +744,7 @@ HandleEvent(APTR object)
    if(object == (APTR)MenuHPGL)     { PlotHPGL(object);        return(0); }
    if(object == (APTR)MenuDR2D)     { PlotDR2D(object);        return(0); }
    if(object == (APTR)MenuSVG)      { PlotSVG(object);         return(0); }
+   if(object == (APTR)MenuPNG)      { PlotPNG(object);         return(0); }
 #endif
    if(object == (APTR)MenuXY)       { StyleXY(object);         return(0); }
    if(object == (APTR)MenuScatter)  { StyleScatter(object);    return(0); }

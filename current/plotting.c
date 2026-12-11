@@ -301,6 +301,8 @@ AMDraw(int                 dest,
    10.12.26 Linux: the pen's own colour (Project/Set Pens) in PS and
             DR2D output; black for a pen without one, as before
    11.12.26 Added SVG support
+   11.12.26 Linux: the thickness from display.lpp (true to size in a PNG
+            plot)
 */   
 AMSetPen(int               dest,
          struct FileHandle *fh,
@@ -314,7 +316,7 @@ AMSetPen(int               dest,
       /* 10.12.26 The pen's thickness: 4 pixels a point, so that the
          thinnest default pen (0.25pt) is one pixel and each other
          default pen is as many times thicker as it is on paper */
-      SetLineWidth(rp, (LONG)(pens[pen-1].thickness * SCREENPIXPERPT + 0.5));
+      SetLineWidth(rp, (LONG)(pens[pen-1].thickness * display.lpp + 0.5));
 #endif
       break;
    case DEST_PS:
@@ -992,6 +994,8 @@ AMCText(int               dest,
    16.07.92 Added DR2D support
    10.12.26 Linux: screen font size in the desktop's pixels
    11.12.26 Added SVG support
+   11.12.26 The font is set in rp too when that is not the window's
+            (a PNG plot's)
 */
 AMSetFont(int                 dest, 
           struct FileHandle   *fh, 
@@ -1010,6 +1014,8 @@ AMSetFont(int                 dest,
 #else
       SetAmigaFont(MainWind, stext->AmigaFont, (int)stext->PSSize, DEF_FONT);
 #endif
+      /* 11.12.26 Drawing a PNG plot: SetAmigaFont() set the window's   */
+      if(rp != MainWind->RPort) SetFont(rp, MainWind->RPort->Font);
       break;
    case DEST_PS:
       CorrectPSCase(stext);
@@ -1493,6 +1499,7 @@ char *SimplifyText(char *string)
    06.05.92 Original
    10.12.26 Linux: size in the desktop's pixels in the main window (the
             Line Setup requester's marks stay in the Amiga's)
+   11.12.26 Linux: and in a PNG plot's rp
 */
 ScreenMark(struct RastPort *RasP,
            int             xscreen, 
@@ -1507,7 +1514,8 @@ ScreenMark(struct RastPort *RasP,
    
 #ifdef __linux__
    /* 10.12.26 */
-   size = (int)(dpsize * (MainWind && RasP == MainWind->RPort ?
+   size = (int)(dpsize * (MainWind && (RasP == MainWind->RPort ||
+                                       RasP == rp) ?          /* 11.12.26 */
                           display.ppt : 1.0) / 4.0);
 #else
    size = (int)(dpsize / 4.0);
@@ -1666,6 +1674,8 @@ ScreenMark(struct RastPort *RasP,
    10.12.26 Linux: screen lines start 1pt wide, as PostScript's do
    10.12.26 Linux: the pens' colours go into the DR2D colour map
    11.12.26 Added SVG support
+   11.12.26 Clears rp rather than the window when drawing a PNG plot.
+            Linux: the 1pt from display.lpp
 */
 AMInitPlot(int                dest,
            struct FileHandle  *fh, 
@@ -1700,9 +1710,12 @@ AMInitPlot(int                dest,
    switch(dest)
    {
    case DEST_SCREEN:
-      ClearWindow(MainWind);
+      if(rp == MainWind->RPort)
+         ClearWindow(MainWind);
+      else                    /* 11.12.26 A PNG plot's own bitmap       */
+         SetRast(rp, 0L);
 #ifdef __linux__
-      SetLineWidth(rp, (LONG)(SCREENPIXPERPT + 0.5));  /* 10.12.26 1pt */
+      SetLineWidth(rp, (LONG)(display.lpp + 0.5));     /* 10.12.26 1pt */
 #endif
       break;
    case DEST_PS:

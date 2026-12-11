@@ -22,6 +22,7 @@ FROM  LIB:c.o
       dr2d.o
       iffutil.o
       svg.o
+      png.o
       LIB:rexxglue.o
 TO    AMPlot
 LIB   user:stslib/stslib.lib

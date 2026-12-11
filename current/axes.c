@@ -457,6 +457,7 @@ CalcTicks(int    usebuff,
             unboxed axes.
    10.12.26 Linux: on the screen, ticks half as thick as the axes
    11.12.26 Square line ends for the axes in SVG output too
+   11.12.26 Linux: tick thickness from display.lpp
 */
 DrawAxes(int               dest,
          struct FileHandle *fh,
@@ -624,7 +625,7 @@ DrawAxes(int               dest,
          (Pen 6, as AMSetPen() set it above)
       */
       if(dest == DEST_SCREEN)
-         SetLineWidth(rp, (LONG)(pens[5].thickness * SCREENPIXPERPT / 2.0
+         SetLineWidth(rp, (LONG)(pens[5].thickness * display.lpp / 2.0
                                  + 0.5));
 #endif
    

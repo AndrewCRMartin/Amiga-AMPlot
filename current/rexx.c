@@ -1324,6 +1324,34 @@ void RexxSVGPlot(struct RexxMsg *rexxmsg)
 }
 
 /***************************************************************************/
+/*>void RexxPNGPlot(struct RexxMsg *rexxmsg)
+   -----------------------------------------
+   Writes the plot as a PNG file. Unlike PSPLOT, the file is written and
+   closed at once: drawing commands that follow are not added to it, so
+   no ENDPLOT is needed.
+   11.12.26 Original
+*/
+void RexxPNGPlot(struct RexxMsg *rexxmsg)
+{
+   RexxDebug();
+
+   if(rexx.fromrexx)
+   {
+      WriteMessage("ARexx PNGPLOT command not allowed within installed macro");
+   }
+   else
+   {
+#ifdef DEMO_VERSION
+      WriteMessage("Plotting disabled in demo version!");
+#else
+      strcpy(output.filename, RXIL_ARGV(1));
+      if(!WritePNGPlot(output.filename))
+         WriteMessage("PNG plot complete.");
+#endif
+   }
+}
+
+/***************************************************************************/
 /*>void RexxInstall(struct RexxMsg *rexxmsg)
    ------------------------------------------
    07.07.92 Original
@@ -1448,6 +1476,7 @@ void RexxReplot(struct RexxMsg *rexxmsg)
    13.07.92 Added OffMenu() of ARexx menu, if Rexx not available
    10.12.26 Linux: RGBPALETTE and PENRGB
    11.12.26 Added SVGPLOT
+   11.12.26 Added PNGPLOT
 */
 InitRexx(void)
 {
@@ -1569,11 +1598,13 @@ InitRexx(void)
    MAKECOM(rexx_cmd_table[110],"PENRGB",     &RexxParse,   4, 4,  FALSE, RXIL_PUBLIC);
    /* Added 11.12.26 */
    MAKECOM(rexx_cmd_table[111],"SVGPLOT",    &RexxSVGPlot, 1, 1,  FALSE, RXIL_PUBLIC);
-   MAKECOM(rexx_cmd_table[112],NULL,         NULL,         0, 0,  FALSE, 0          );
+   MAKECOM(rexx_cmd_table[112],"PNGPLOT",    &RexxPNGPlot, 1, 1,  FALSE, RXIL_PUBLIC);
+   MAKECOM(rexx_cmd_table[113],NULL,         NULL,         0, 0,  FALSE, 0          );
 #else
    /* Added 11.12.26 */
    MAKECOM(rexx_cmd_table[109],"SVGPLOT",    &RexxSVGPlot, 1, 1,  FALSE, RXIL_PUBLIC);
-   MAKECOM(rexx_cmd_table[110],NULL,         NULL,         0, 0,  FALSE, 0          );
+   MAKECOM(rexx_cmd_table[110],"PNGPLOT",    &RexxPNGPlot, 1, 1,  FALSE, RXIL_PUBLIC);
+   MAKECOM(rexx_cmd_table[111],NULL,         NULL,         0, 0,  FALSE, 0          );
 #endif
 
    rexx.gotrexx = TRUE;

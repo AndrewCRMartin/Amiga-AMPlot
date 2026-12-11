@@ -43,6 +43,14 @@
 ****************************************************************************/
 #include "includes.h"
 #include "mylib:PDLib.h"     /* DoColorWindow() (10.12.26)              */
+#ifndef __linux__
+#include <graphics/layers.h>  /* PNG plots' layer (11.12.26)               */
+#include <graphics/clip.h>
+#include <proto/layers.h>
+#include <proto/exec.h>
+
+struct Library *LayersBase = NULL;   /* 11.12.26 Opened for PNG plots     */
+#endif
 
 #define ISCHECKED(x) ((x)->Flags & CHECKED)
 static char SaveFileName[MAXBUFF];
@@ -628,6 +636,241 @@ PlotSVG(APTR object)
    WriteMessage("SVG plot complete.");
 
    return(0);
+}
+
+/***************************************************************************/
+/*>PlotPNG(APTR object)
+   --------------------
+   Display file requester and call WritePNGPlot() to create a PNG plot.
+   11.12.26 Original
+*/
+PlotPNG(APTR object)
+{
+   static char       PlotFileBuff[MAXBUFF],
+                     PlotDirBuff[MAXBUFF];
+   static int        FirstCall   = TRUE;
+   
+   if(FirstCall)
+   {
+      FirstCall = FALSE;
+      strcpy(PlotDirBuff,Defaults.directory);
+      output.filename[0] = '\0';
+   }
+
+   if(!GetAFile(AslBase,MainWind,MyScreen,"PNG Plot File",
+                PlotFileBuff,PlotDirBuff,output.filename))
+      return(0);
+
+   if(!WritePNGPlot(output.filename))
+      WriteMessage("PNG plot complete.");
+
+   return(0);
+}
+
+/***************************************************************************/
+/*>int WritePNGPlot(char *filename)
+   --------------------------------
+   Writes the plot as a PNG file. It is drawn as on the screen (by
+   DoPlot() to DEST_SCREEN, with rp pointed at a bitmap of its own) but
+   with the graph the size set in Project/Paper at PNG_DPI dots an inch,
+   with PNG_MARGIN inches round it for the labels and titles. The part
+   that was drawn in, with a small margin, is written, in the screen's
+   colours. Returns 0, or 1 if it failed (and has said why).
+
+   On the Amiga the bitmap is given a layer, so that drawing is clipped
+   to it as in a window; the shim clips drawing in any RastPort.
+   11.12.26 Original
+*/
+int WritePNGPlot(char *filename)
+{
+   struct BitMap     bm;
+   struct RastPort   *SaveRP      = rp,
+                     *PNGRP       = NULL;
+   struct TextFont   *SaveFont;
+   struct TmpRas     PNGTmpRas;
+   struct FileHandle *fh;
+   PLANEPTR          TmpBuf       = NULL;
+   DISPLAY           SaveDisplay;
+   UBYTE             rgb[3*256];
+   double            SaveXScale,
+                     SaveYScale,
+                     XSize,
+                     YSize;
+   int               SavePlotType,
+                     width,
+                     height,
+                     margin,
+                     depth,
+                     ncolours,
+                     i,
+                     err,
+                     xmin, ymin, xmax, ymax,
+                     pad,
+                     ret          = 1;
+#ifdef __linux__
+   struct RastPort   PNGRastPort;
+   ULONG             c32[3];
+#else
+   struct Layer_Info *li          = NULL;
+   struct Layer      *layer       = NULL;
+   ULONG             c4;
+#endif
+
+   if(data == NULL && !rexx.empty)
+   {
+      WriteMessage("No data to plot.");
+      return(1);
+   }
+
+   /* The bitmap: the graph and the margin round it                      */
+   width  = (int)(output.xsize * PNG_DPI + 0.5);
+   height = (int)(output.ysize * PNG_DPI + 0.5);
+   margin = (int)(PNG_MARGIN   * PNG_DPI + 0.5);
+   depth  = SaveRP->BitMap->Depth;
+   if(depth > 8) depth = 8;
+
+   InitBitMap(&bm, (long)depth, (long)(width + 2*margin),
+              (long)(height + 2*margin));
+   for(i=0; i<8; i++) bm.Planes[i] = NULL;
+   for(i=0; i<depth; i++)
+   {
+      if((bm.Planes[i] = AllocRaster((ULONG)(width + 2*margin),
+                                     (ULONG)(height + 2*margin))) == NULL)
+         goto nomem;
+   }
+
+   /* A temporary raster as large, for area fills                         */
+   if((TmpBuf = AllocRaster((ULONG)(width + 2*margin),
+                            (ULONG)(height + 2*margin))) == NULL)
+      goto nomem;
+   InitTmpRas(&PNGTmpRas, TmpBuf, RASSIZE(width + 2*margin, height + 2*margin));
+
+#ifdef __linux__
+   InitRastPort(&PNGRastPort);
+   PNGRastPort.BitMap = &bm;
+   PNGRP = &PNGRastPort;
+#else
+   if((LayersBase = OpenLibrary("layers.library", 0L)) == NULL)
+   {
+      ReqMessage(MainWind,"Unable to open layers.library",0);
+      goto cleanup;
+   }
+   if((li = NewLayerInfo()) == NULL) goto nomem;
+   if((layer = CreateUpfrontLayer(li, &bm, 0L, 0L,
+                                  (long)(width + 2*margin - 1),
+                                  (long)(height + 2*margin - 1),
+                                  LAYERSIMPLE, NULL)) == NULL)
+      goto nomem;
+   PNGRP = layer->rp;
+#endif
+   PNGRP->AreaInfo = &AInfo;
+   PNGRP->TmpRas   = &PNGTmpRas;
+   SetDrMd(PNGRP, (long)SaveRP->DrawMode);
+   SaveFont = SaveRP->Font;
+   if(SaveFont) SetFont(PNGRP, SaveFont);
+
+   /* Plot to it: the screen's sizes and scaling for this bitmap         */
+   SaveDisplay  = display;
+   SaveXScale   = graph.XScale;
+   SaveYScale   = graph.YScale;
+   SavePlotType = output.plottype;
+
+   display.WXSize = width  + 2*margin;
+   display.WYSize = height + 2*margin;
+   display.width  = width;
+   display.height = height;
+   display.xoff   = margin;
+   display.yoff   = margin;
+#ifdef __linux__
+   display.ppt    = PNG_DPI / 72.0;
+   display.lpp    = PNG_DPI / 72.0;
+#endif
+   if(graph.logx) XSize = log10(graph.xmax) - log10(graph.xmin);
+   else           XSize = graph.xmax - graph.xmin;
+   if(graph.logy) YSize = log10(graph.ymax) - log10(graph.ymin);
+   else           YSize = graph.ymax - graph.ymin;
+   graph.XScale = display.width  / XSize;
+   graph.YScale = display.height / YSize;
+   if(graph.style == STYLE_PIE)  /* Same scaling in both directions      */
+   {
+      if(graph.XScale < graph.YScale) graph.YScale = graph.XScale;
+      else                            graph.XScale = graph.YScale;
+   }
+
+   rp              = PNGRP;
+   output.plottype = DEST_SCREEN;   /* For ARexx drawing commands too     */
+   DoPlot(DEST_SCREEN, NULL);
+   rp              = SaveRP;
+
+   display         = SaveDisplay;
+   graph.XScale    = SaveXScale;
+   graph.YScale    = SaveYScale;
+   output.plottype = SavePlotType;
+   if(SaveFont) SetFont(SaveRP, SaveFont);
+
+   /* The area drawn in, with 0.1 inch round it                          */
+   PNGContentBounds(&bm, width + 2*margin, height + 2*margin, 0,
+                    &xmin, &ymin, &xmax, &ymax);
+   pad  = PNG_DPI / 10;
+   xmin = (xmin - pad < 0) ? 0 : xmin - pad;
+   ymin = (ymin - pad < 0) ? 0 : ymin - pad;
+   xmax = (xmax + pad >= width  + 2*margin) ? width  + 2*margin - 1 : xmax + pad;
+   ymax = (ymax + pad >= height + 2*margin) ? height + 2*margin - 1 : ymax + pad;
+
+   /* The screen's colours                                                */
+   ncolours = 1 << depth;
+   for(i=0; i<ncolours; i++)
+   {
+#ifdef __linux__
+      GetRGB32(MyScreen->ViewPort.ColorMap, (ULONG)i, 1L, c32);
+      rgb[3*i]   = (UBYTE)(c32[0] >> 24);
+      rgb[3*i+1] = (UBYTE)(c32[1] >> 24);
+      rgb[3*i+2] = (UBYTE)(c32[2] >> 24);
+#else
+      c4 = GetRGB4(MyScreen->ViewPort.ColorMap, (long)i);
+      rgb[3*i]   = (UBYTE)(((c4 >> 8) & 15) * 17);
+      rgb[3*i+1] = (UBYTE)(((c4 >> 4) & 15) * 17);
+      rgb[3*i+2] = (UBYTE)(( c4       & 15) * 17);
+#endif
+   }
+
+   if((fh = (struct FileHandle *)Open(filename,MODE_NEWFILE))==NULL)
+   {
+      ReqMessage2(MainWind,"Unable to open PNG file",filename,0);
+      goto cleanup;
+   }
+   err = PNGWriteBitMap(fh, &bm, xmin, ymin, xmax - xmin + 1,
+                        ymax - ymin + 1, rgb, ncolours, PNG_DPI);
+   Close((BPTR)fh);
+
+   if(err == PNG_NOMEM)
+      ReqMessage(MainWind,"No memory to write PNG file",0);
+   else if(err != PNG_OK)
+      ReqMessage2(MainWind,"Error writing PNG file",filename,0);
+   else
+      ret = 0;
+   goto cleanup;
+
+nomem:
+   ReqMessage(MainWind,"No memory for PNG plot",0);
+
+cleanup:
+#ifndef __linux__
+   if(layer)      DeleteLayer(0L, layer);
+   if(li)         DisposeLayerInfo(li);
+   if(LayersBase) CloseLibrary(LayersBase);
+   LayersBase = NULL;
+#endif
+   if(TmpBuf) FreeRaster(TmpBuf, (ULONG)(width + 2*margin),
+                         (ULONG)(height + 2*margin));
+   for(i=0; i<depth; i++)
+   {
+      if(bm.Planes[i])
+         FreeRaster(bm.Planes[i], (ULONG)(width + 2*margin),
+                    (ULONG)(height + 2*margin));
+   }
+
+   return(ret);
 }
 
 #endif /* !DEMO_VERSION */

@@ -77,7 +77,7 @@ Commodore Amiga\footnote{Amiga, Workbench and Kickstart are trademarks of
 Commodore-Amiga, Inc.}
 which produces PostScript\footnote{PostScript is a trademark of Adobe Systems, Inc.},
 HPGL\footnote{HPGL is a trademark of Hewlett Packard, Inc.},
-IFF-DR2D and SVG output.
+IFF-DR2D, SVG and PNG output.
 %
 The program is fully compatible with\index{AmigaDOS} AmigaDOS~V2.0, the enhanced 
 chip set and the Amiga A600 and A3000.
@@ -232,13 +232,14 @@ file (see Section~\ref{sec:edit}. You can also send data to \amplot\ using ARexx
 
 \section{Printing Your Graph}
 Once you have created your graph, you will want to create a printed version.
-\amplot\ can generate 5 types\index{PostScript,EPSF,HPGL,IFF-DR2D,SVG} of output:
+\amplot\ can generate 6 types\index{PostScript,EPSF,HPGL,IFF-DR2D,SVG,PNG} of output:
 \begin{itemize}
 \item PostScript
 \item Encapsulated PostScript (EPSF)
 \item Hewlett Packard Graphics Language (HPGL)
 \item IFF-DR2D (IFF structured drawing format)
 \item SVG (Scalable Vector Graphics)
+\item PNG (Portable Network Graphics), a picture of the graph as drawn on the screen
 \end{itemize}
 
 If you select EPSF or IFF-DR2D output, you must create a file and import it into a 
@@ -625,6 +626,18 @@ titles and labels, so the paper offsets are not used. Text uses the fonts
 chosen for it where the viewer has them (Times, Helvetica, Courier and the 
 other standard PostScript fonts are given with common equivalents); raised, 
 lowered and Greek characters are shown as in PostScript output.
+\subsubsection{PNG}
+{\bf Project/Plot/PNG}\index{Plot}\index{PNG} (abbreviation: \RA{N}) 
+produces a PNG (Portable Network Graphics) picture of the graph, which can be 
+viewed in a web browser or included in documents and web pages. Again, a file 
+requester will be displayed to allow you to specify the filename. The graph is 
+drawn as it is on the screen, in the screen's colours and fonts, but at the size 
+set with {\bf Project/Paper}: under Linux at 150 dots per inch, with text, marks 
+and lines their true sizes; on the Amiga at the screen's resolution (one pixel 
+for each point), as text there is drawn in the screen fonts at their sizes in 
+pixels. As on the screen, fills are shaded rather than hatched, and raised, 
+lowered and Greek characters are shown as ordinary ones. The picture is just 
+large enough to hold the graph and its titles and labels.
 
 
 \subsection{Paper}
@@ -667,7 +680,7 @@ pen is drawn in on the screen. Clicking it opens a colour selector in which
 any of the 16.7 million colours can be chosen for that pen, with a colour
 editor or by giving the red, green and blue values (each from 0 to 255).
 The pen then has that colour of its own, whatever the palette: on the
-screen, and in PostScript, EPSF, IFF-DR2D and SVG output (pens without a colour
+screen (so in PNG output too), and in PostScript, EPSF, IFF-DR2D and SVG output (pens without a colour
 of their own are drawn in black there, as before). Text drawn with a pen,
 such as the axis labels with Pen~6, takes its colour too, as on the
 screen; grey fills stay grey, but their hatching is in the pen's colour.
@@ -1080,8 +1093,8 @@ hatched fills.
 This\index{fill control,hatching,shading} allows you control over fills within the 
 limitations of the display 
 device. PostScript, EPSF, IFF-DR2D and SVG output allow both hatched and 
-shaded fills, while HPGL allows only hatched fills. The screen only shows 
-shaded fills. The thickness (for PostScript, IFF-DR2D and SVG) and spacing of 
+shaded fills, while HPGL allows only hatched fills. The screen, and so PNG 
+output, only shows shaded fills. The thickness (for PostScript, IFF-DR2D and SVG) and spacing of 
 the hatching may also be specified. You cannot mix hatched and shaded fills in a 
 single plot. Note that hatching will have different effects with HPGL compared with 
 IFF-DR2D and PostScript. Because of the nature of pen plotters, hatches will be 
@@ -1203,6 +1216,7 @@ PSPLOT   \\
 HPGLPLOT \\
 DR2DPLOT \\
 SVGPLOT  \\
+PNGPLOT  \\
 MACRO    \\
 \end{tabular}
 \end{center}
@@ -1415,7 +1429,8 @@ QUIT                             &           &     x  &                    \\
 REPLOT                           &           &     x  &                    \\
 SAVE  file                       &           &     x  &                    \\
 SETVAR  val                      &           &     x  &                    \\
-SVGPLOT  file                    &           &     x  &                    \\ \hline
+SVGPLOT  file                    &           &     x  &                    \\
+PNGPLOT  file                    &           &     x  &                    \\ \hline
 \end{tabular}           
 \end{center}
 \caption[Datafile and ARexx commands]{\label{tab:commands}Datafile and ARexx 
@@ -1700,6 +1715,9 @@ given.
 \item[SVGPLOT\dag] This is followed by the name of an SVG file to plot. All 
 plotting will be directed to the SVG file until an {\tt ENDPLOT} command is 
 given.
+\item[PNGPLOT\dag] This is followed by the name of a PNG file, to which the 
+graph is written at once, as by {\bf Project/Plot/PNG}. Unlike {\tt PSPLOT}, 
+plotting is not directed to the file afterwards, so no {\tt ENDPLOT} is needed.
 \item[QUIT\dag] Causes \amplot\ to exit.
 \item[DATASET\dag] This is followed by an integer to specify the current dataset to 
 be used for calls to {\tt GETVAR}. 
@@ -2078,6 +2096,7 @@ PSPLOT   \\
 HPGLPLOT \\
 DR2DPLOT \\
 SVGPLOT  \\
+PNGPLOT  \\
 MACRO    \\
 \end{tabular}
 \end{center}

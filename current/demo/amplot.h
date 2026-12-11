@@ -76,6 +76,10 @@
 #define DEST_DR2D         3
 #define DEST_SVG          4   /* 11.12.26 SVG plot output                  */
 
+#define PNG_DPI          72   /* 11.12.26 PNG plots: dots an inch          */
+#define PNG_MARGIN      1.5   /* 11.12.26 Room round a PNG plot's graph for
+                                its labels while it is drawn (inches)     */
+
 #define WIDTH           360   /* Actual screen plot dimensions             */
 #define HEIGHT          245
 

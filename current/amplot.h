@@ -40,6 +40,8 @@
    10.12.26 Linux only: DISPLAY.ppt, desktop pixels per Amiga pixel, for
             drawing at the desktop's own resolution; a larger area buffer
    11.12.26 DEST_SVG: SVG plot output
+   11.12.26 PNG_DPI, PNG_MARGIN: PNG plot output. Linux only: DISPLAY.lpp,
+            screen pixels a point for line thicknesses
 
 ****************************************************************************/
 /* Defines
@@ -78,6 +80,14 @@
 #define DEST_HPGL         2
 #define DEST_DR2D         3
 #define DEST_SVG          4   /* 11.12.26                                  */
+
+#ifdef __linux__             /* 11.12.26 PNG plots: dots an inch          */
+#define PNG_DPI         150
+#else                        /* (the screen's: sizes are in its pixels)   */
+#define PNG_DPI          72
+#endif
+#define PNG_MARGIN      1.5   /* 11.12.26 Room round a PNG plot's graph for
+                                its labels while it is drawn (inches)     */
 
 #define WIDTH           360   /* Actual screen plot dimensions             */
 #define HEIGHT          245
@@ -323,6 +333,9 @@ typedef struct
                                  (HostScale()): the sizes the Amiga gave
                                  in its pixels are this many times larger
                                  in the desktop's                          */
+   double   lpp;              /* 11.12.26 Screen pixels a point for line
+                                 thicknesses (SCREENPIXPERPT, or as
+                                 display.ppt in a PNG plot)                */
 #endif
 }  DISPLAY;
 
