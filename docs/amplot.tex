@@ -1257,10 +1257,13 @@ changed (not when the macro itself is edited).
 \subsection{Execute Macro}
 {\bf Rexx/Execute Macro}\index{ARexx} (abbreviation: \RA{R}) displays a file 
 requester where you can specify the name 
-of an ARexx macro to be executed on a one-off basis. Note that any such 
-macros which add data to the graph will lose their effect once the graph 
-replots. Consequently, they will not produce extra data in PostScript, 
-HPGL or IFF-DR2D plots.
+of an ARexx macro to be executed on a one-off basis. What such a macro 
+draws is kept, so that it stays when the graph replots and appears in 
+PostScript, HPGL, IFF-DR2D, SVG, PDF and PNG plots (see 
+Section~\ref{sec:macrodrawing}). While it is kept, {\bf Execute Macro} is 
+ticked; selecting it then removes the drawing (and the tick) instead of 
+running a macro, and selecting it again displays the file requester to run 
+another.
 
 This facility is most useful for ARexx communication with other programs. 
 For example, asking a spreadsheet to output data to a file then loading 
@@ -2225,7 +2228,9 @@ again each time the graph is plotted: it stays on the screen when the graph is
 replotted, and appears in PostScript, HPGL, DR2D, SVG, PDF and PNG plots, after 
 the graph and before anything the installed macro draws. It is kept until new 
 data are read ({\bf Project/Open} or the {\tt OPEN} command), an {\tt EMPTY} 
-graph is started, or a macro sends {\tt CLEARDRAW}. Running the same macro 
+graph is started, a macro sends {\tt CLEARDRAW}, or the ticked {\bf Macros/Execute 
+macro} menu item is selected (which removes it, rather than running another 
+macro). Running the same macro 
 twice therefore draws everything twice; a macro that should replace its earlier 
 drawing can start with {\tt CLEARDRAW}. What a macro draws into a plot file it 
 opened itself with {\tt PSPLOT} and the like goes only to that file.

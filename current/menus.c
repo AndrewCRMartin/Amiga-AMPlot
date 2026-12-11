@@ -75,6 +75,8 @@
    11.12.26 Added PDF plot menu item
    11.12.26 Linux: Rexx menu is Macros, Rexx fit is Macro fit (macros
             may be ARexx or Lua)
+   11.12.26 Execute macro has a check mark: ticked while what a macro drew
+            is kept, when selecting it removes the drawing
 */
 struct Menu *BuildAllMenus(struct Screen *scrn)
 {
@@ -178,7 +180,8 @@ struct Menu *BuildAllMenus(struct Screen *scrn)
 #endif
 
 /*** Rexx MenuItems ***/
-   MenuRunRexx =  BuildMenuItem(scrn,0,(APTR)RexxMenu,"Execute macro...",  'R', 0,0,1,1);
+   /* Ticked while what macros drew is kept (11.12.26) */
+   MenuRunRexx =  BuildMenuItem(scrn,0,(APTR)RexxMenu,"Execute macro...",  'R', 0,0,2,1);
    MenuRexx =     BuildMenuItem(scrn,0,(APTR)RexxMenu,"Install macro...",  '\0',0,0,1,1);
    MenuDebRexx =  BuildMenuItem(scrn,0,(APTR)RexxMenu,"Debug",             '\0',0,0,2,1);
    

@@ -60,6 +60,7 @@ int WaitForRexx(void);
 /* 11.12.26 */
 void ClearMacroDrawing(void);
 void DrawMacroDrawing(int destination, struct FileHandle *fh);
+int MacroDrawingKept(void);
 void RexxClearDraw(struct RexxMsg *rexxmsg);
 #ifdef __linux__
 void NoteInstalledMacro(void);

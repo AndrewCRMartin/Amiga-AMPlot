@@ -3522,6 +3522,8 @@ int RexxFit(APTR object)
    05.05.92 Original
    06.07.92 Changed to get directory from default.directory
    11.12.26 Linux: requester titled Execute Macro, showing macros only
+   11.12.26 If what macros drew is kept (the menu item is ticked), removes
+            it instead; the item is ticked again when a macro draws
 */
 int RunMacro(APTR object)
 {
@@ -3536,6 +3538,19 @@ int RunMacro(APTR object)
       FirstCall = FALSE;
       strcpy(DirBuff,Defaults.directory);
    }
+
+   /* What macros drew is kept: remove it (the replot after the menu
+      pick draws the graph without it) (11.12.26)
+   */
+   if(MacroDrawingKept())
+   {
+      ClearMacroDrawing();
+      WriteMessage("Macro drawing removed.");
+      return(0);
+   }
+
+   /* Not ticked (the menu toggled it) until the macro draws (11.12.26) */
+   Uncheck(MenuRunRexx);
    
    /* Get a filename */
 #ifdef __linux__

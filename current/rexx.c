@@ -47,6 +47,8 @@
             (NoteInstalledMacro()).
    11.12.26 Linux: WaitForRexx() and RexxFunc() stop waiting when the
             macro has finished
+   11.12.26 Rexx/Execute macro is ticked while macro drawing is kept:
+            MacroDrawingKept()
 
 ****************************************************************************/
 #include "includes.h"
@@ -160,6 +162,9 @@ static void RecordMacroDraw(struct RexxMsg *rexxmsg, int op, double x1,
       MaxMacroDraw += MD_CHUNK;
    }
 
+   /* The first item: Execute macro will now remove it                 */
+   if(NMacroDraw == 0 && MenuRunRexx) Check(MenuRunRexx);
+
    p     = &MacroDraw[NMacroDraw++];
    p->op = op;
    p->x1 = x1;
@@ -172,7 +177,7 @@ static void RecordMacroDraw(struct RexxMsg *rexxmsg, int op, double x1,
 /***************************************************************************/
 /*>void ClearMacroDrawing(void)
    ----------------------------
-   Forgets the drawing recorded from macros.
+   Forgets the drawing recorded from macros, and unticks Execute macro.
    11.12.26 Original
 */
 void ClearMacroDrawing(void)
@@ -181,6 +186,18 @@ void ClearMacroDrawing(void)
    MacroDraw    = NULL;
    NMacroDraw   = 0;
    MaxMacroDraw = 0;
+   if(MenuRunRexx) Uncheck(MenuRunRexx);
+}
+
+/***************************************************************************/
+/*>int MacroDrawingKept(void)
+   --------------------------
+   Returns TRUE if drawing from macros is kept (RecordMacroDraw()).
+   11.12.26 Original
+*/
+int MacroDrawingKept(void)
+{
+   return(NMacroDraw > 0);
 }
 
 /***************************************************************************/
