@@ -46,7 +46,7 @@
 
 #include "hpgl.h"
 
-/* 11.12.26 Data coordinates to 0.0-1.0 across the plot (SVG output)       */
+/* 11.12.26 Data coordinates to 0.0-1.0 across the plot (SVG, PDF output) */
 static void DataToPlot(double *x, double *y);
 
 
@@ -114,6 +114,7 @@ WORD __chip FillPat6[] =
    25.06.92 Added HPGL support
    16.07.92 Added DR2D support
    11.12.26 Added SVG support
+   11.12.26 Added PDF support
 */
 AMMove(int                 dest,
        struct FileHandle   *fh,
@@ -189,6 +190,10 @@ AMMove(int                 dest,
       DataToPlot(&x, &y);
       SVGMove(x,y);
       break;
+   case DEST_PDF:                                           /* 11.12.26 */
+      DataToPlot(&x, &y);
+      PDFMove(x,y);
+      break;
    default:
       break;
    }
@@ -207,6 +212,7 @@ AMMove(int                 dest,
    25.06.92 Added HPGL support
    16.07.92 Added DR2D support
    11.12.26 Added SVG support
+   11.12.26 Added PDF support
 */
 AMDraw(int                 dest,
        struct FileHandle   *fh,
@@ -282,6 +288,10 @@ AMDraw(int                 dest,
       DataToPlot(&x, &y);
       SVGDraw(x,y);
       break;
+   case DEST_PDF:                                           /* 11.12.26 */
+      DataToPlot(&x, &y);
+      PDFDraw(x,y);
+      break;
    default:
       break;
    }
@@ -301,6 +311,7 @@ AMDraw(int                 dest,
    10.12.26 Linux: the pen's own colour (Project/Set Pens) in PS and
             DR2D output; black for a pen without one, as before
    11.12.26 Added SVG support
+   11.12.26 Added PDF support
    11.12.26 Linux: the thickness from display.lpp (true to size in a PNG
             plot)
 */   
@@ -340,6 +351,12 @@ AMSetPen(int               dest,
       SVGColour(pens[pen-1].ownrgb ? pens[pen-1].rgb : 0);
 #endif
       break;
+   case DEST_PDF:                                           /* 11.12.26 */
+      PDFThick(pens[pen-1].thickness);
+#ifdef __linux__
+      PDFColour(pens[pen-1].ownrgb ? pens[pen-1].rgb : 0);
+#endif
+      break;
    default:
       break;
    }
@@ -361,6 +378,7 @@ AMSetPen(int               dest,
    17.07.92 Corrected conversion of offset to inches for DR2D
    10.12.26 Linux: the screen offset in the desktop's pixels
    11.12.26 Added SVG support
+   11.12.26 Added PDF support
 */
 AMLine(int                 dest,
        struct FileHandle   *fh,
@@ -460,6 +478,11 @@ AMLine(int                 dest,
       SVGMove(x1, y1);
       SVGDrawRel(x2, y2);
       break;
+   case DEST_PDF:                                           /* 11.12.26 */
+      DataToPlot(&x1, &y1);
+      PDFMove(x1, y1);
+      PDFDrawRel(x2, y2);
+      break;
    default:
       break;
    }
@@ -485,6 +508,7 @@ AMLine(int                 dest,
             fifth of the text height lower on screen, as installed fonts
             have less space above their digits than Amiga fonts
    11.12.26 Added SVG support
+   11.12.26 Added PDF support
 */
 AMCTText(int               dest,
          struct FileHandle *fh,
@@ -571,6 +595,10 @@ AMCTText(int               dest,
       DataToPlot(&x, &y);
       SVGCTText(x, y, -output.ticklen, text);
       break;
+   case DEST_PDF:                                           /* 11.12.26 */
+      DataToPlot(&x, &y);
+      PDFCTText(x, y, -output.ticklen, text);
+      break;
    default:
       break;
    }
@@ -589,6 +617,7 @@ AMCTText(int               dest,
    25.06.92 Added HPGL support
    16.07.92 Added DR2D support
    11.12.26 Added SVG support
+   11.12.26 Added PDF support
 */
 AMCBText(int               dest,
          struct FileHandle *fh,
@@ -669,6 +698,10 @@ AMCBText(int               dest,
       DataToPlot(&x, &y);
       SVGCBText(x, y, 0.0, text);
       break;
+   case DEST_PDF:                                           /* 11.12.26 */
+      DataToPlot(&x, &y);
+      PDFCBText(x, y, 0.0, text);
+      break;
    default:
       break;
    }
@@ -692,6 +725,7 @@ AMCBText(int               dest,
    16.07.92 Added DR2D support
    10.12.26 Linux: the screen offset in the desktop's pixels
    11.12.26 Added SVG support
+   11.12.26 Added PDF support
 */
 AMRText(int               dest,
         struct FileHandle *fh,
@@ -779,6 +813,10 @@ AMRText(int               dest,
       DataToPlot(&x, &y);
       SVGROffText(x, y, offset, text);
       break;
+   case DEST_PDF:                                           /* 11.12.26 */
+      DataToPlot(&x, &y);
+      PDFROffText(x, y, offset, text);
+      break;
    default:
       break;
    }
@@ -797,6 +835,7 @@ AMRText(int               dest,
    25.06.92 Added HPGL support
    16.07.92 Added DR2D support
    11.12.26 Added SVG support
+   11.12.26 Added PDF support
 */
 AMText(int               dest,
        struct FileHandle *fh,
@@ -875,6 +914,10 @@ AMText(int               dest,
       DataToPlot(&x, &y);
       SVGLText(x,y,text);
       break;
+   case DEST_PDF:                                           /* 11.12.26 */
+      DataToPlot(&x, &y);
+      PDFLText(x,y,text);
+      break;
    default:
       break;
    }
@@ -895,6 +938,7 @@ AMText(int               dest,
    25.06.92 Added HPGL support
    16.07.92 Added DR2D support
    11.12.26 Added SVG support
+   11.12.26 Added PDF support
 */
 AMCText(int               dest,
         struct FileHandle *fh,
@@ -974,6 +1018,10 @@ AMCText(int               dest,
       DataToPlot(&x, &y);
       SVGLCText(x,y,text);
       break;
+   case DEST_PDF:                                           /* 11.12.26 */
+      DataToPlot(&x, &y);
+      PDFLCText(x,y,text);
+      break;
    default:
       break;
    }
@@ -994,6 +1042,7 @@ AMCText(int               dest,
    16.07.92 Added DR2D support
    10.12.26 Linux: screen font size in the desktop's pixels
    11.12.26 Added SVG support
+   11.12.26 Added PDF support
    11.12.26 The font is set in rp too when that is not the window's
             (a PNG plot's)
 */
@@ -1031,6 +1080,9 @@ AMSetFont(int                 dest,
    case DEST_SVG:                                           /* 11.12.26 */
       SVGFont(stext->PSFont, stext->PSSize);
       break;
+   case DEST_PDF:                                           /* 11.12.26 */
+      PDFFont(stext->PSFont, stext->PSSize);
+      break;
    default:
       break;
    }
@@ -1058,6 +1110,7 @@ AMSetFont(int                 dest,
    10.12.26 Linux: the tick length in the desktop's pixels. Title drawn
             turned to read up the screen rather than as stacked letters
    11.12.26 Added SVG support
+   11.12.26 Added PDF support
 */
 AMYTitle(int dest, 
          struct FileHandle *fh, 
@@ -1179,6 +1232,12 @@ AMYTitle(int dest,
    case DEST_SVG:                                           /* 11.12.26 */
       strcat(label, "  ");  /* Add a space between the title and the label */
       SVGVText(0.0, 0.5, -output.ticklen,
+               text,  YTitle.PSFont, YTitle.PSSize,
+               label, YLabel.PSFont, YLabel.PSSize);
+      break;
+   case DEST_PDF:                                           /* 11.12.26 */
+      strcat(label, "  ");  /* Add a space between the title and the label */
+      PDFVText(0.0, 0.5, -output.ticklen,
                text,  YTitle.PSFont, YTitle.PSSize,
                label, YLabel.PSFont, YLabel.PSSize);
       break;
@@ -1311,6 +1370,7 @@ char *ftostr(char    *str,
    05.07.92 Corrected line patterns. They don't have commas!
    16.07.92 Added DR2D support
    11.12.26 Added SVG support (the PostScript dash patterns)
+   11.12.26 Added PDF support
 */
 AMSetLineStyle(int               dest,
                struct FileHandle *fh, 
@@ -1347,6 +1407,10 @@ AMSetLineStyle(int               dest,
       if(style == 0) SVGClearDash();
       else           SVGSetDash(PSPattern[style]);
       break;
+   case DEST_PDF:                                           /* 11.12.26 */
+      if(style == 0) PDFClearDash();
+      else           PDFSetDash(PSPattern[style]);
+      break;
    default:
       break;
    }
@@ -1366,6 +1430,7 @@ AMSetLineStyle(int               dest,
    30.06.92 Removed call to AMEndLine()
    16.07.92 Added DR2D support
    11.12.26 Added SVG support
+   11.12.26 Added PDF support
 */
 AMDPMark(int               dest,
          struct FileHandle *fh, 
@@ -1436,6 +1501,10 @@ AMDPMark(int               dest,
    case DEST_SVG:                                           /* 11.12.26 */
       DataToPlot(&x, &y);
       SVGMark(x, y, mark, graph.dpsize);
+      break;
+   case DEST_PDF:                                           /* 11.12.26 */
+      DataToPlot(&x, &y);
+      PDFMark(x, y, mark, graph.dpsize);
       break;
    default:
       break;
@@ -1674,6 +1743,7 @@ ScreenMark(struct RastPort *RasP,
    10.12.26 Linux: screen lines start 1pt wide, as PostScript's do
    10.12.26 Linux: the pens' colours go into the DR2D colour map
    11.12.26 Added SVG support
+   11.12.26 Added PDF support
    11.12.26 Clears rp rather than the window when drawing a PNG plot.
             Linux: the 1pt from display.lpp
 */
@@ -1814,6 +1884,13 @@ AMInitPlot(int                dest,
               PSxpicsize, PSypicsize, PSHatchSpace, PSHatchThick,
               output.AltFont);
       break;
+   case DEST_PDF:                                           /* 11.12.26 */
+      Seek((BPTR)fh, 0L, OFFSET_BEGINNING);
+
+      PDFInit(fh, output.filename, "AMPlot2. SciTech Software, 1992",
+              PSxpicsize, PSypicsize, PSHatchSpace, PSHatchThick,
+              output.AltFont);
+      break;
    default:
       break;
    }
@@ -1831,6 +1908,7 @@ AMInitPlot(int                dest,
    01.07.92 Added blank WriteMessage() when plotting to screen
    16.07.92 Added DR2D support
    11.12.26 Added SVG support
+   11.12.26 Added PDF support
 */
 AMEndPlot(int                dest,
           struct FileHandle  *fh)
@@ -1850,6 +1928,9 @@ AMEndPlot(int                dest,
       break;
    case DEST_SVG:                                           /* 11.12.26 */
       SVGEnd();
+      break;
+   case DEST_PDF:                                           /* 11.12.26 */
+      PDFEnd();
       break;
    default:
       break;
@@ -1928,6 +2009,7 @@ PSMark(double x,
    16.07.92 Added DR2D support
    10.12.26 Corrected the type of fh (was struct FIleHandle)
    11.12.26 Added SVG support
+   11.12.26 Added PDF support
 */
 AMEndLine(int               dest, 
           struct FileHandle *fh)
@@ -1948,6 +2030,9 @@ AMEndLine(int               dest,
       break;
    case DEST_SVG:                                           /* 11.12.26 */
       SVGStroke();
+      break;
+   case DEST_PDF:                                           /* 11.12.26 */
+      PDFStroke();
       break;
    default:
       break;
@@ -2082,6 +2167,7 @@ AMSetPattern(int dest, struct FileHandle *fh, int pattern)
    10.12.26 Linux: PS fills reset to the pen colour (PSPenColour()), not
             black
    11.12.26 Added SVG support
+   11.12.26 Added PDF support
 */
 AMRect(int                 dest,
        struct FileHandle   *fh,
@@ -2264,6 +2350,12 @@ AMRect(int                 dest,
       DataToPlot(&x1, &y1);
       DataToPlot(&x2, &y2);
       SVGFillRect(x1,y1,x2,y2,pattern,output.hatching);
+      break;
+   case DEST_PDF:                                           /* 11.12.26 */
+      /* As for PostScript: white if not filled, else hatched or grey     */
+      DataToPlot(&x1, &y1);
+      DataToPlot(&x2, &y2);
+      PDFFillRect(x1,y1,x2,y2,pattern,output.hatching);
       break;
    default:
       break;
@@ -2529,6 +2621,7 @@ CalcWedgeBounds(double xcent,
    10.12.26 Linux: PS fills reset to the pen colour (PSPenColour()), not
             black
    11.12.26 Added SVG support
+   11.12.26 Added PDF support
 */
 
 AMWedge(int                dest, 
@@ -2704,6 +2797,15 @@ AMWedge(int                dest,
       dlength = PIESIZE * graph.XPScale;
 
       SVGWedge(xc, yc, dlength, startangle * 180.0 / PI,
+               endangle * 180.0 / PI, pattern, output.hatching);
+      break;
+   case DEST_PDF:                                           /* 11.12.26 */
+      /* As for PostScript                                                */
+      xc = (xcent-graph.xmin) * graph.XPScale;      /* XPScale == YPScale  */
+      yc = (ycent-graph.ymin) * graph.XPScale;
+      dlength = PIESIZE * graph.XPScale;
+
+      PDFWedge(xc, yc, dlength, startangle * 180.0 / PI,
                endangle * 180.0 / PI, pattern, output.hatching);
       break;
    default:

@@ -176,11 +176,11 @@ Under 'Project > Plot' Add support for SVG output - this should be available in 
 
 Under 'Project > Plot' Add support for PNG output - this should be available in the original Amiga version as well as the Linux ports
 
+Under 'Project > Plot' Add support for PDF output - this should be available in the original Amiga version as well as the Linux ports
+
 
 
 TODO:
-
-Under 'Project > Plot' Add support for PDF output - this should be available in the original Amiga version as well as the Linux ports
 
 Since the new line widths were implemented, redrawing of the 'Fit > Regression' line has become very slow; the other regression lines are still as fast as they were.
 

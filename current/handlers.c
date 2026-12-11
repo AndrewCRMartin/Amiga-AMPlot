@@ -639,6 +639,49 @@ PlotSVG(APTR object)
 }
 
 /***************************************************************************/
+/*>PlotPDF(APTR object)
+   --------------------
+   Display file requester, open file and call DoPlot() to create a PDF
+   plot.
+   11.12.26 Original
+*/
+PlotPDF(APTR object)
+{
+   static char       PlotFileBuff[MAXBUFF],
+                     PlotDirBuff[MAXBUFF];
+   static int        FirstCall   = TRUE;
+   struct FileHandle *fh         = NULL;
+   
+   if(FirstCall)
+   {
+      FirstCall = FALSE;
+      strcpy(PlotDirBuff,Defaults.directory);
+      output.filename[0] = '\0';
+   }
+
+   if(!GetAFile(AslBase,MainWind,MyScreen,"PDF Plot File",
+                PlotFileBuff,PlotDirBuff,output.filename))
+      return(0);
+   
+   if((fh = (struct FileHandle *)Open(output.filename,MODE_NEWFILE))==NULL)
+   {
+      ReqMessage2(MainWind,"Unable to open PDF file",output.filename,0);
+      return(0);
+   }
+
+   output.plottype = DEST_PDF;
+   output.fh       = fh;
+
+   DoPlot(output.plottype,fh);
+   Close((BPTR)fh);
+   fh = output.fh = NULL;
+
+   WriteMessage("PDF plot complete.");
+
+   return(0);
+}
+
+/***************************************************************************/
 /*>PlotPNG(APTR object)
    --------------------
    Display file requester and call WritePNGPlot() to create a PNG plot.

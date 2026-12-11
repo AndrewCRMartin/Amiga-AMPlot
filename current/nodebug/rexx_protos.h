@@ -48,6 +48,7 @@ void RexxPSPlot(struct RexxMsg *rexxmsg);
 void RexxHPGLPlot(struct RexxMsg *rexxmsg);
 void RexxDR2DPlot(struct RexxMsg *rexxmsg);
 void RexxSVGPlot(struct RexxMsg *rexxmsg);
+void RexxPDFPlot(struct RexxMsg *rexxmsg);
 void RexxPNGPlot(struct RexxMsg *rexxmsg);
 void RexxInstall(struct RexxMsg *rexxmsg);
 void RexxStyle(struct RexxMsg *rexxmsg);

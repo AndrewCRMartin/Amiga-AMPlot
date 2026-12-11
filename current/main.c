@@ -726,6 +726,7 @@ HandleGadget(struct Gadget *gadget)
    07.08.92 Added RemoveFills()
    11.12.26 Added MenuSVG
    11.12.26 Added MenuPNG
+   11.12.26 Added MenuPDF
 */
 HandleEvent(APTR object)
 {
@@ -744,6 +745,7 @@ HandleEvent(APTR object)
    if(object == (APTR)MenuHPGL)     { PlotHPGL(object);        return(0); }
    if(object == (APTR)MenuDR2D)     { PlotDR2D(object);        return(0); }
    if(object == (APTR)MenuSVG)      { PlotSVG(object);         return(0); }
+   if(object == (APTR)MenuPDF)      { PlotPDF(object);         return(0); }
    if(object == (APTR)MenuPNG)      { PlotPNG(object);         return(0); }
 #endif
    if(object == (APTR)MenuXY)       { StyleXY(object);         return(0); }

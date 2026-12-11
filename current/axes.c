@@ -457,6 +457,7 @@ CalcTicks(int    usebuff,
             unboxed axes.
    10.12.26 Linux: on the screen, ticks half as thick as the axes
    11.12.26 Square line ends for the axes in SVG output too
+   11.12.26 And in PDF output
    11.12.26 Linux: tick thickness from display.lpp
 */
 DrawAxes(int               dest,
@@ -570,6 +571,7 @@ DrawAxes(int               dest,
       /* Draw the actual axes */
       if(dest == DEST_PS)  myputs(fh,"2 setlinecap\n");  /* 15.09.92 */
       if(dest == DEST_SVG) SVGLineCap(2);                  /* 11.12.26 */
+      if(dest == DEST_PDF) PDFLineCap(2);                  /* 11.12.26 */
       AMMove(dest, fh, axis_x, graph.ymax);    /* y-axis   */
       AMDraw(dest, fh, axis_x, graph.ymin);
       AMMove(dest, fh, graph.xmin, axis_y);    /* x-axis   */
@@ -620,6 +622,7 @@ DrawAxes(int               dest,
       AMEndLine(dest,fh);
       if(dest == DEST_PS)  myputs(fh,"0 setlinecap\n");  /* 15.09.92 */
       if(dest == DEST_SVG) SVGLineCap(0);                  /* 11.12.26 */
+      if(dest == DEST_PDF) PDFLineCap(0);                  /* 11.12.26 */
 #ifdef __linux__
       /* 10.12.26 On the screen, the ticks are half as thick as the axes
          (Pen 6, as AMSetPen() set it above)

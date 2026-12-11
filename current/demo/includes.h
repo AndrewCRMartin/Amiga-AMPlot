@@ -40,6 +40,7 @@
    =================
    11.12.26 Added svg.h
    11.12.26 Added png.h
+   11.12.26 Added pdf.h
 
 ****************************************************************************/
 
@@ -65,6 +66,7 @@
 #include "ps.h"               /* PostScript routines                       */
 #include "svg.h"              /* SVG routines (11.12.26)                   */
 #include "png.h"              /* PNG writer (11.12.26)                     */
+#include "pdf.h"              /* PDF routines (11.12.26)                   */
 
 #include "amplot.h"           /* Misc defines and externs                  */
 #include "interface.h"        /* Interface menus and gadgets               */

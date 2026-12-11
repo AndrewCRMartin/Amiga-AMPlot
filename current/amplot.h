@@ -40,6 +40,7 @@
    10.12.26 Linux only: DISPLAY.ppt, desktop pixels per Amiga pixel, for
             drawing at the desktop's own resolution; a larger area buffer
    11.12.26 DEST_SVG: SVG plot output
+   11.12.26 DEST_PDF: PDF plot output
    11.12.26 PNG_DPI, PNG_MARGIN: PNG plot output. Linux only: DISPLAY.lpp,
             screen pixels a point for line thicknesses
 
@@ -80,6 +81,7 @@
 #define DEST_HPGL         2
 #define DEST_DR2D         3
 #define DEST_SVG          4   /* 11.12.26                                  */
+#define DEST_PDF          5   /* 11.12.26                                  */
 
 #ifdef __linux__             /* 11.12.26 PNG plots: dots an inch          */
 #define PNG_DPI         150

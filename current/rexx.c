@@ -1324,6 +1324,46 @@ void RexxSVGPlot(struct RexxMsg *rexxmsg)
 }
 
 /***************************************************************************/
+/*>void RexxPDFPlot(struct RexxMsg *rexxmsg)
+   -----------------------------------------
+   Directs the plotting commands to a PDF file, as PSPLOT does to a
+   PostScript one.
+   11.12.26 Original
+*/
+void RexxPDFPlot(struct RexxMsg *rexxmsg)
+{
+   struct FileHandle *fh;
+   
+   RexxDebug();
+
+   if(rexx.fromrexx)
+   {
+      WriteMessage("ARexx PDFPLOT command not allowed within installed macro");
+   }
+   else
+   {
+#ifdef DEMO_VERSION
+      WriteMessage("Plotting disabled in demo version!");
+#else
+      WriteMessage("All plotting commands now directed to PDF file.");
+      strcpy(output.filename, RXIL_ARGV(1));
+      
+      if((fh = (struct FileHandle *)Open(output.filename,MODE_NEWFILE))==NULL)
+      {
+         ReqMessage2(MainWind,"Unable to open PDF file",output.filename,0);
+         return;
+      }
+
+      output.plottype = DEST_PDF;
+      output.fh       = fh;
+      rexx.rexxplot   = TRUE;
+
+      DoPlot(output.plottype,fh);
+#endif
+   }
+}
+
+/***************************************************************************/
 /*>void RexxPNGPlot(struct RexxMsg *rexxmsg)
    -----------------------------------------
    Writes the plot as a PNG file. Unlike PSPLOT, the file is written and
@@ -1477,6 +1517,7 @@ void RexxReplot(struct RexxMsg *rexxmsg)
    10.12.26 Linux: RGBPALETTE and PENRGB
    11.12.26 Added SVGPLOT
    11.12.26 Added PNGPLOT
+   11.12.26 Added PDFPLOT
 */
 InitRexx(void)
 {
@@ -1599,12 +1640,14 @@ InitRexx(void)
    /* Added 11.12.26 */
    MAKECOM(rexx_cmd_table[111],"SVGPLOT",    &RexxSVGPlot, 1, 1,  FALSE, RXIL_PUBLIC);
    MAKECOM(rexx_cmd_table[112],"PNGPLOT",    &RexxPNGPlot, 1, 1,  FALSE, RXIL_PUBLIC);
-   MAKECOM(rexx_cmd_table[113],NULL,         NULL,         0, 0,  FALSE, 0          );
+   MAKECOM(rexx_cmd_table[113],"PDFPLOT",    &RexxPDFPlot, 1, 1,  FALSE, RXIL_PUBLIC);
+   MAKECOM(rexx_cmd_table[114],NULL,         NULL,         0, 0,  FALSE, 0          );
 #else
    /* Added 11.12.26 */
    MAKECOM(rexx_cmd_table[109],"SVGPLOT",    &RexxSVGPlot, 1, 1,  FALSE, RXIL_PUBLIC);
    MAKECOM(rexx_cmd_table[110],"PNGPLOT",    &RexxPNGPlot, 1, 1,  FALSE, RXIL_PUBLIC);
-   MAKECOM(rexx_cmd_table[111],NULL,         NULL,         0, 0,  FALSE, 0          );
+   MAKECOM(rexx_cmd_table[111],"PDFPLOT",    &RexxPDFPlot, 1, 1,  FALSE, RXIL_PUBLIC);
+   MAKECOM(rexx_cmd_table[112],NULL,         NULL,         0, 0,  FALSE, 0          );
 #endif
 
    rexx.gotrexx = TRUE;

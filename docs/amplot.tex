@@ -77,7 +77,7 @@ Commodore Amiga\footnote{Amiga, Workbench and Kickstart are trademarks of
 Commodore-Amiga, Inc.}
 which produces PostScript\footnote{PostScript is a trademark of Adobe Systems, Inc.},
 HPGL\footnote{HPGL is a trademark of Hewlett Packard, Inc.},
-IFF-DR2D, SVG and PNG output.
+IFF-DR2D, SVG, PDF and PNG output.
 %
 The program is fully compatible with\index{AmigaDOS} AmigaDOS~V2.0, the enhanced 
 chip set and the Amiga A600 and A3000.
@@ -232,13 +232,14 @@ file (see Section~\ref{sec:edit}. You can also send data to \amplot\ using ARexx
 
 \section{Printing Your Graph}
 Once you have created your graph, you will want to create a printed version.
-\amplot\ can generate 6 types\index{PostScript,EPSF,HPGL,IFF-DR2D,SVG,PNG} of output:
+\amplot\ can generate 7 types\index{PostScript,EPSF,HPGL,IFF-DR2D,SVG,PDF,PNG} of output:
 \begin{itemize}
 \item PostScript
 \item Encapsulated PostScript (EPSF)
 \item Hewlett Packard Graphics Language (HPGL)
 \item IFF-DR2D (IFF structured drawing format)
 \item SVG (Scalable Vector Graphics)
+\item PDF (Portable Document Format)
 \item PNG (Portable Network Graphics), a picture of the graph as drawn on the screen
 \end{itemize}
 
@@ -626,6 +627,21 @@ titles and labels, so the paper offsets are not used. Text uses the fonts
 chosen for it where the viewer has them (Times, Helvetica, Courier and the 
 other standard PostScript fonts are given with common equivalents); raised, 
 lowered and Greek characters are shown as in PostScript output.
+\subsubsection{PDF}
+{\bf Project/Plot/PDF}\index{Plot}\index{PDF} (abbreviation: \RA{F}) 
+produces a PDF (Portable Document Format) file with the graph on a single page, 
+which can be viewed and printed with any PDF reader, or included in other 
+documents (for example with \LaTeX's {\tt\char92 includegraphics}). Again, a file 
+requester will be displayed to allow you to specify the filename. The graph is 
+the size set with {\bf Project/Paper}; the page is just large enough to hold it 
+and its titles and labels, so the paper offsets are not used. Text is set in the 
+14 standard PDF fonts, which every PDF reader has, so no fonts are included in 
+the file: Times, Helvetica, Courier and Symbol are used as they are, and the 
+other standard PostScript fonts are given the nearest of these (Times for 
+Palatino, New Century Schoolbook and Bookman, Helvetica for Avant Garde and 
+Helvetica Narrow, Times Italic for Zapf Chancery). Raised, lowered and Greek 
+characters, hatched and shaded fills and the pens' line styles are as in 
+PostScript output.
 \subsubsection{PNG}
 {\bf Project/Plot/PNG}\index{Plot}\index{PNG} (abbreviation: \RA{N}) 
 produces a PNG (Portable Network Graphics) picture of the graph, which can be 
@@ -680,7 +696,7 @@ pen is drawn in on the screen. Clicking it opens a colour selector in which
 any of the 16.7 million colours can be chosen for that pen, with a colour
 editor or by giving the red, green and blue values (each from 0 to 255).
 The pen then has that colour of its own, whatever the palette: on the
-screen (so in PNG output too), and in PostScript, EPSF, IFF-DR2D and SVG output (pens without a colour
+screen (so in PNG output too), and in PostScript, EPSF, IFF-DR2D, SVG and PDF output (pens without a colour
 of their own are drawn in black there, as before). Text drawn with a pen,
 such as the axis labels with Pen~6, takes its colour too, as on the
 screen; grey fills stay grey, but their hatching is in the pen's colour.
@@ -1092,9 +1108,9 @@ hatched fills.
 \subsection{Fill Control}
 This\index{fill control,hatching,shading} allows you control over fills within the 
 limitations of the display 
-device. PostScript, EPSF, IFF-DR2D and SVG output allow both hatched and 
+device. PostScript, EPSF, IFF-DR2D, SVG and PDF output allow both hatched and 
 shaded fills, while HPGL allows only hatched fills. The screen, and so PNG 
-output, only shows shaded fills. The thickness (for PostScript, IFF-DR2D and SVG) and spacing of 
+output, only shows shaded fills. The thickness (for PostScript, IFF-DR2D, SVG and PDF) and spacing of 
 the hatching may also be specified. You cannot mix hatched and shaded fills in a 
 single plot. Note that hatching will have different effects with HPGL compared with 
 IFF-DR2D and PostScript. Because of the nature of pen plotters, hatches will be 
@@ -1216,6 +1232,7 @@ PSPLOT   \\
 HPGLPLOT \\
 DR2DPLOT \\
 SVGPLOT  \\
+PDFPLOT  \\
 PNGPLOT  \\
 MACRO    \\
 \end{tabular}
@@ -1430,7 +1447,8 @@ REPLOT                           &           &     x  &                    \\
 SAVE  file                       &           &     x  &                    \\
 SETVAR  val                      &           &     x  &                    \\
 SVGPLOT  file                    &           &     x  &                    \\
-PNGPLOT  file                    &           &     x  &                    \\ \hline
+PNGPLOT  file                    &           &     x  &                    \\
+PDFPLOT  file                    &           &     x  &                    \\ \hline
 \end{tabular}           
 \end{center}
 \caption[Datafile and ARexx commands]{\label{tab:commands}Datafile and ARexx 
@@ -1715,6 +1733,9 @@ given.
 \item[SVGPLOT\dag] This is followed by the name of an SVG file to plot. All 
 plotting will be directed to the SVG file until an {\tt ENDPLOT} command is 
 given.
+\item[PDFPLOT\dag] This is followed by the name of a PDF file to plot. All 
+plotting will be directed to the PDF file until an {\tt ENDPLOT} command is 
+given.
 \item[PNGPLOT\dag] This is followed by the name of a PNG file, to which the 
 graph is written at once, as by {\bf Project/Plot/PNG}. Unlike {\tt PSPLOT}, 
 plotting is not directed to the file afterwards, so no {\tt ENDPLOT} is needed.
@@ -1761,7 +1782,7 @@ exclusively from ARexx.
 \item[SETVAR\dag] This is used exclusively for setting return values for the 
 evaluation of fitting functions using ARexx. See Chapter~\ref{ch:rxfit} for details.
 \item[ENDPLOT\dag] This is used to close plotfiles opened with {\tt PSPLOT}, {\tt 
-HPGLPLOT}, {\tt DR2DPLOT} or {\tt SVGPLOT}.
+HPGLPLOT}, {\tt DR2DPLOT}, {\tt SVGPLOT} or {\tt PDFPLOT}.
 \item[ENDMACRO\dag] This is used to end an installed macro. If you forget this 
 command, \amplot\ will appear to lock up (with the `WAIT' cursor). Should this 
 happen, you should open a CLI/Shell and issue the command:
@@ -1962,7 +1983,7 @@ is $x=4.625$, $y=3.0$.
 
 \section{Offset}
 This specifies the default position of the plot and is followed by the horizontal 
-and vertical offset in inches. This offset is not used by EPSF or IFF-DR2D output 
+and vertical offset in inches. This offset is not used by EPSF, IFF-DR2D, SVG, PDF or PNG output 
 styles. The default may be over-ridden using the {\bf Project/Paper} menu item.
 If the tooltype is not specified, the internal \amplot\ default is 
 $x=2.5$, $y=7.4$.
@@ -2016,7 +2037,7 @@ effect as not specifying the icon tooltype: shading will be used by default.
 This default may be over-ridden using the {\bf Lines/Fill Control} menu item.
 
 \section{HatchControl}
-This specifies the thickness (for PostScript, EPSF and IFF-DR2D output) and  spacing 
+This specifies the thickness (for PostScript, EPSF, IFF-DR2D, SVG and PDF output) and  spacing 
 of hatch lines. Both values are specified in points. If the tooltype is not 
 specified, the internal \amplot\ default is thickness $= 0.5$, spacing $= 2.0$.
 This default may be over-ridden using the {\bf Lines/Fill Control} menu item.
@@ -2096,6 +2117,7 @@ PSPLOT   \\
 HPGLPLOT \\
 DR2DPLOT \\
 SVGPLOT  \\
+PDFPLOT  \\
 PNGPLOT  \\
 MACRO    \\
 \end{tabular}

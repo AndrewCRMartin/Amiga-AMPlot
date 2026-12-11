@@ -39,6 +39,7 @@
    =================
    11.12.26 Added MenuSVG
    11.12.26 Added MenuPNG
+   11.12.26 Added MenuPDF
 
 ***************************************************************************/
 
@@ -66,6 +67,7 @@ struct MenuItem      *MenuOpen      = NULL,
                      *MenuDR2D      = NULL,
                      *MenuSVG       = NULL,     /* 11.12.26 */
                      *MenuPNG       = NULL,     /* 11.12.26 */
+                     *MenuPDF       = NULL,     /* 11.12.26 */
                      *MenuXY        = NULL,
                      *MenuScatter   = NULL,
                      *MenuBar       = NULL,
@@ -348,6 +350,7 @@ extern struct MenuItem  *MenuOpen,
                         *MenuDR2D,
                         *MenuSVG,               /* 11.12.26 */
                         *MenuPNG,               /* 11.12.26 */
+                        *MenuPDF,               /* 11.12.26 */
                         *MenuXY,
                         *MenuScatter,
                         *MenuBar,

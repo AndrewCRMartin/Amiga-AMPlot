@@ -11,6 +11,7 @@ int PlotPS(APTR object);
 int PlotHPGL(APTR object);
 int PlotDR2D(APTR object);
 int PlotSVG(APTR object);
+int PlotPDF(APTR object);
 int PlotPNG(APTR object);
 int WritePNGPlot(char *filename);
 int SetPens(APTR object);
