@@ -40,6 +40,8 @@
 
    V1.0  27.04.92
    Tidied up from AMPlot V1.0.
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
    
 ****************************************************************************/
 #include <math.h>
@@ -69,10 +71,10 @@
 
    27.04.92 Cleaned up from AMPlot V1.0.
 */
-smooft(double *y,
-       int    n,
-       int    nmax,
-       double pts)
+int smooft(double *y,
+           int    n,
+           int    nmax,
+           double pts)
 {
    int    m = 2,
           nmin,   mo2,
@@ -155,9 +157,9 @@ smooft(double *y,
 
    27.04.92 Cleaned up from AMPlot V1.0.
 */
-realft(double *data,
-       int    n,
-       int    isign)
+int realft(double *data,
+           int    n,
+           int    isign)
 {
    double wr,     wi,
           wpr,    wpi,
@@ -247,9 +249,9 @@ realft(double *data,
    27.04.92 Cleaned up from AMPlot V1.0.
 */
 
-four1(double *data,
-      int    nn,
-      int    isign)
+int four1(double *data,
+          int    nn,
+          int    isign)
 {
    double wr,    wi,
           wpr,   wpi,

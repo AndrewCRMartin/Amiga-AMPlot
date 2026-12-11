@@ -62,14 +62,16 @@
    =================
    V1.1  08.12.92
    Includes stdlib.h
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 
 #include <stdlib.h>
 
-chresize(char **array,
-         int  insize, 
-         int  outsize)
+int chresize(char **array,
+             int  insize, 
+             int  outsize)
 {
    char *newarr;
    int   j;
@@ -88,7 +90,7 @@ chresize(char **array,
 
 #include <stdio.h>
 
-main()
+int main(void)
 {
    int *seq,
        j;

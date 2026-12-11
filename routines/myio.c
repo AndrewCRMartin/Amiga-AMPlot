@@ -77,6 +77,8 @@
    
    V1.3  28.05.92
    ANSIed
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include <exec/types.h>
@@ -89,9 +91,9 @@
 #include "mylib:myio.h"
 
 /*------------------------------------------------------------------------*/
-mygets(struct FileHandle *file,
-       char              *string,
-       int               maxl)
+int mygets(struct FileHandle *file,
+           char              *string,
+           int               maxl)
 {
    int j,
        nret,
@@ -127,10 +129,10 @@ mygets(struct FileHandle *file,
 }
 
 /*------------------------------------------------------------------------*/
-mygetsbuff(struct   FileHandle *file,
-           char                *string,
-           int                 maxl,
-           IOBUFF              *iobuff)
+int mygetsbuff(struct   FileHandle *file,
+               char                *string,
+               int                 maxl,
+               IOBUFF              *iobuff)
 {
    int j,
        nret;
@@ -182,8 +184,8 @@ mygetsbuff(struct   FileHandle *file,
 }
 
 /*------------------------------------------------------------------------*/
-myputs(struct FileHandle *file,
-       char              *string)
+int myputs(struct FileHandle *file,
+           char              *string)
 {
    int i;
    i=Write((BPTR)file,string,strlen(string));
@@ -203,7 +205,7 @@ myputs(struct FileHandle *file,
 #ifdef DEMO
 #include <stdio.h>
 
-main()
+int main(void)
 {
    char string[80];
    struct FileHandle *in,*out;

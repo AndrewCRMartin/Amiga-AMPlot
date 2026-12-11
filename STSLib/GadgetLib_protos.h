@@ -47,6 +47,7 @@
    =================
    V1.2     14.05.92
    Modified release to include revisions V1.01-V1.08
+    11.12.26 Return types given in the prototypes (int where there was none)
 
 ***************************************************************************/
 struct Gadget *BuildBoolGadget(struct NewWindow *nw,
@@ -225,10 +226,10 @@ struct Window *DisplayWindowReq(struct NewWindow *nw,
                                 struct Window *wind);
 int RemoveWindowReq(struct Window *reqwind,
                     struct Window *parent);
-BuildText(struct NewWindow *nw,
-          char             *text,
-          int              pen,
-          int              xpos,
-          int              ypos,
-          int              justification);
+int BuildText(struct NewWindow *nw,
+              char             *text,
+              int              pen,
+              int              xpos,
+              int              ypos,
+              int              justification);
 int MXChoice(struct Gadget **glist);

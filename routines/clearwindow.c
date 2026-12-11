@@ -48,6 +48,8 @@
    Revision History:
    =================
    V1.1  28.05.92    ANSI'd
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 
@@ -58,7 +60,7 @@
 #include <proto/intuition.h>
 #include <proto/graphics.h>
 
-ClearWindow(struct Window *wind)
+int ClearWindow(struct Window *wind)
 {
    int top,left,right,bottom,pen;
    

@@ -122,6 +122,8 @@
    
    V1.6     28.05.92
    ANSIed, static'd and changed to use STSAutoRequest()
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 
@@ -141,10 +143,10 @@ static struct TextAttr CIT_TOPAZ80 = {
 };
 
 /* Build a string into an IntuiText structure */
-CreateIText(struct IntuiText  *str,
-            SHORT             left,
-            SHORT             top,
-            UBYTE             *mesg)
+int CreateIText(struct IntuiText  *str,
+                SHORT             left,
+                SHORT             top,
+                UBYTE             *mesg)
 {
    str->FrontPen  = 0;
    str->BackPen   = 1;
@@ -157,9 +159,9 @@ CreateIText(struct IntuiText  *str,
    return(0);
 }
 /**************************************************************************/
-ReqMessage(struct Window *wind,
-           char          *string,
-           int           flag)
+int ReqMessage(struct Window *wind,
+               char          *string,
+               int           flag)
 {
    struct IntuiText  IText,
                      OK,
@@ -182,10 +184,10 @@ ReqMessage(struct Window *wind,
    return(0);
 }
 /**************************************************************************/
-ReqMessage2(struct Window *wind,
-            char          *string1,
-            char          *string2,
-            int           flag)
+int ReqMessage2(struct Window *wind,
+                char          *string1,
+                char          *string2,
+                int           flag)
 {
    struct IntuiText  IText1,
                      IText2,
@@ -213,11 +215,11 @@ ReqMessage2(struct Window *wind,
    return(0);
 }
 /**************************************************************************/
-ReqMessage3(struct Window *wind,
-            char          *string1,
-            char          *string2,
-            char          *string3,
-            int           flag)
+int ReqMessage3(struct Window *wind,
+                char          *string1,
+                char          *string2,
+                char          *string3,
+                int           flag)
 {
    struct IntuiText  IText1,
                      IText2,
@@ -249,12 +251,12 @@ ReqMessage3(struct Window *wind,
    return(0);
 }
 /**************************************************************************/
-ReqMessage4(struct Window *wind,
-            char          *string1,
-            char          *string2,
-            char          *string3,
-            char          *string4,
-            int           flag)
+int ReqMessage4(struct Window *wind,
+                char          *string1,
+                char          *string2,
+                char          *string3,
+                char          *string4,
+                int           flag)
 {
    struct IntuiText  IText1,
                      IText2,
@@ -291,9 +293,9 @@ ReqMessage4(struct Window *wind,
 }
 
 /**************************************************************************/
-CheckExt(struct Window *wind,
-         char          *string,
-         char          *ext)
+int CheckExt(struct Window *wind,
+             char          *string,
+             char          *ext)
 {
    int   extl     = strlen(ext),
          strl     = strlen(string),

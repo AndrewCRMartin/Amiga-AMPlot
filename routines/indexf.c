@@ -63,6 +63,8 @@
    V1.0  23.06.90 Original
    V1.1  01.06.92 ANSIed and autodoc'd
    V1.2  19.07.93 Corrected bug (said j=l+1 rather than j=l+l). Oops!
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include <math.h>
@@ -83,9 +85,9 @@
    03.06.90 Original
    01.06.92 ANSIed and autodoc'd
 */
-indexf(int     n,
-       double   *arrin, 
-       int     *indx)
+int indexf(int     n,
+           double   *arrin, 
+           int     *indx)
 {
    int   i,j,l,ir,indxt;
    double q;
@@ -143,7 +145,7 @@ indexf(int     n,
 /***************************************************************************/
 #ifdef DEMO
 #include <stdio.h>
-main()
+int main(void)
 {
    double values[10];
    int   indx[10],j;

@@ -51,6 +51,8 @@
    V1.0  19.11.91 Original
    V1.2  14.05.92 Modified release to include revisions V1.01-V1.08
    V1.3  18.06.93 Modifications for SAS/C V6.1
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include "sts_include.h"
@@ -146,9 +148,9 @@ struct NewWindow *BuildWindow(struct Screen  *scrn,
    colour bias is available which is bright enough, this is selected for
    top left; otherwise, the brightest pen is selected.
 */
-SelectPens(struct Screen   *scrn,
-           int             *tlpen,
-           int             *brpen)
+int SelectPens(struct Screen   *scrn,
+               int             *tlpen,
+               int             *brpen)
 {
    USHORT R,G,B;              /* Used for RGB colour levels          */
    UWORD  colour;             /* Packed RGB colour value             */
@@ -346,8 +348,8 @@ struct Window *DisplayWindowReq(struct NewWindow *Reqnw,
    04.02.92 V1.02 Original
    12.03.92 V1.04 Changed to unlock parent window. Now has second parameter.
 */
-RemoveWindowReq(struct Window *reqwind,
-                struct Window *parent)
+int RemoveWindowReq(struct Window *reqwind,
+                    struct Window *parent)
 {
    /* Close the `requester' window */
    CloseWindow(reqwind);

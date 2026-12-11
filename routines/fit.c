@@ -62,6 +62,8 @@
    ANSIed and static'd
    V1.2     08.12.92
    Changed abs() to ABS() using macros.h. Includes stdio.h
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include <math.h>
@@ -77,11 +79,11 @@
 /***************************************************************************/
 /* Prototypes
 */
-matfit(COOR *x1, COOR *x2, double rm[3][3], int n,
-          int iw, double *wt1, int flag, int column);
-static qikfit(double umat[3][3],
-              double rm[3][3],
-              int   column);
+int matfit(COOR *x1, COOR *x2, double rm[3][3], int n,
+              int iw, double *wt1, int flag, int column);
+static int qikfit(double umat[3][3],
+                  double rm[3][3],
+                  int   column);
 
 
 /***************************************************************************/
@@ -96,14 +98,14 @@ static qikfit(double umat[3][3],
    04.02.91 Original
    01.06.92 ANSIed & doc'd
 */
-matfit(COOR    *x1,        /* First coord array    */
-       COOR    *x2,        /* Second coord array   */
-       double   rm[3][3],   /* Rotation matrix      */
-       int     n,          /* Number of points     */
-       int     iw,         /* Flag to use weights  */
-       double   *wt1,       /* Weight array         */
-       int     flag,       /* Internal messages    */
-       int     column)     /* Column-wise output   */
+int matfit(COOR    *x1,        /* First coord array    */
+           COOR    *x2,        /* Second coord array   */
+           double   rm[3][3],   /* Rotation matrix      */
+           int     n,          /* Number of points     */
+           int     iw,         /* Flag to use weights  */
+           double   *wt1,       /* Weight array         */
+           int     flag,       /* Internal messages    */
+           int     column)     /* Column-wise output   */
 {
    int i,j;
    double umat[3][3];
@@ -194,9 +196,9 @@ matfit(COOR    *x1,        /* First coord array    */
    04.02.91 Original
    01.06.92 ANSIed & doc'd
 */
-static qikfit(double umat[3][3],
-              double rm[3][3],
-              int   column)
+static int qikfit(double umat[3][3],
+                  double rm[3][3],
+                  int   column)
 {
    
    double rot[3][3],

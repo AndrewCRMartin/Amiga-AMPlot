@@ -58,6 +58,8 @@
 
    Revision History:
    =================
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 
@@ -83,10 +85,15 @@ UBYTE CLP_CodeP1,
 UBYTE Quadrant();
 int   ClipEdge();   /* 10.12.26 called before defined */
       
-ClipDraw(rp,x0,y0,x1,y1,left,up,right,down)
-struct   RastPort    *rp;
-int      x0,y0,x1,y1,
-         left,up,right,down;
+int ClipDraw(struct RastPort *rp,
+             int x0,
+             int y0,
+             int x1,
+             int y1,
+             int left,
+             int up,
+             int right,
+             int down)
 {
    SHORT x1temp,
          x0temp,
@@ -166,9 +173,7 @@ int      x0,y0,x1,y1,
          
          
 /*------------------------------------------------------------------------*/
-UBYTE Quadrant(x,y,left,up,right,down)
-int   x,y,
-      left,up,right,down;
+UBYTE Quadrant(int x, int y, int left, int up, int right, int down)
 {
    UBYTE code = 0;
 
@@ -188,8 +193,7 @@ int   x,y,
 }
 
 /*------------------------------------------------------------------------*/
-ClipEdge(left,up,right,down)
-int   left,up,right,down;
+int ClipEdge(int left, int up, int right, int down)
 {
    int   LineCentreX,
          LineCentreY;

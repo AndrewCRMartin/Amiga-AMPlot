@@ -1,16 +1,16 @@
-WaitPointer(struct Window *window)
+int WaitPointer(struct Window *window)
 ;
-ClickPointerOld(struct Window *window)
+int ClickPointerOld(struct Window *window)
 ;
-ClearPointerV2(struct Window *window)
+int ClearPointerV2(struct Window *window)
 ;
-OnePointer(struct Window *window)
+int OnePointer(struct Window *window)
 ;
-TwoPointer(struct Window *window)
+int TwoPointer(struct Window *window)
 ;
-ThreePointer(struct Window *window)
+int ThreePointer(struct Window *window)
 ;
-FourPointer(struct Window *window)
+int FourPointer(struct Window *window)
 ;
-ClickPointer(struct Window *wind)
+int ClickPointer(struct Window *wind)
 ;

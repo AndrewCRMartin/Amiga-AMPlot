@@ -1,28 +1,28 @@
-CreateMessageWindow(struct Screen   *scrn,
-                    char            *title,
-                    char            *portname,
-                    int             left,
-                    int             top,
-                    int             width,
-                    int             height)
+int CreateMessageWindow(struct Screen   *scrn,
+                        char            *title,
+                        char            *portname,
+                        int             left,
+                        int             top,
+                        int             width,
+                        int             height)
 ;
-RemoveMessageWindow(void)
+int RemoveMessageWindow(void)
 ;
-WriteMessage(char *text)
+int WriteMessage(char *text)
 ;
-WriteMessageNR(char *text)
+int WriteMessageNR(char *text)
 ;
-CreateKeyboardWindow(struct Screen   *scrn,
-                     char            *title,
-                     char            *portname,
-                     int             left,
-                     int             top,
-                     int             width,
-                     int             height)
+int CreateKeyboardWindow(struct Screen   *scrn,
+                         char            *title,
+                         char            *portname,
+                         int             left,
+                         int             top,
+                         int             width,
+                         int             height)
 ;
-RemoveKeyboardWindow(void)
+int RemoveKeyboardWindow(void)
 ;
-ReadKybd(char  *prompt, 
-         char  *text, 
-         int   maxchar)
+int ReadKybd(char  *prompt, 
+             char  *text, 
+             int   maxchar)
 ;

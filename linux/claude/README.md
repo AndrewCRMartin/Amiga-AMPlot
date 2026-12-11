@@ -178,6 +178,8 @@ Under 'Project > Plot' Add support for PNG output - this should be available in 
 
 Under 'Project > Plot' Add support for PDF output - this should be available in the original Amiga version as well as the Linux ports
 
+Update all the function definitions in the original code to use ANSI-style definitions rather than K&R.
+
 
 
 TODO:
@@ -185,8 +187,6 @@ TODO:
 Since the new line widths were implemented, redrawing of the 'Fit > Regression' line has become very slow; the other regression lines are still as fast as they were.
 
 With 'Fit > Regression', there is an option to write the fitting information to a file. The messages window reports that this is called AMPlotFit.data, but I don't know where this file is written. Add a file requester to specify its name and location and make sure it only gets written when parameters for the fit, or the dataset have been changed (rather than every time the line is redrawn).
-
-Update all the function definitions in the original code to use ANSI-style definitions rather than K&R.
 
 Can you find a Rexx library for linux that can allow a 'Rexx port' for a script to interact as it did with ARexx?
 

@@ -37,6 +37,8 @@
 
    Revision History:
    =================
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ****************************************************************************/
 #include "includes.h"
@@ -76,10 +78,10 @@ double trueangle(double opp, double adj)
    16.06.92 Framework
    19.06.92 Original; changed to assume equal X & Y scaling
 */
-ScreenToPieData(int    xscreen, 
-                int    yscreen, 
-                double *ang,
-                double *dist)
+int ScreenToPieData(int    xscreen, 
+                    int    yscreen, 
+                    double *ang,
+                    double *dist)
 {
    int   XScrCent,
          YScrCent,
@@ -114,8 +116,8 @@ ScreenToPieData(int    xscreen,
    02.07.92 Moved Rexx launch command to DoPlot()
    10.07.92 Added DoGraphTitle()
 */
-PieGraph(int               dest,
-         struct FileHandle *fh)
+int PieGraph(int               dest,
+             struct FileHandle *fh)
 {
    double   total,
             angle     = 0.0,
@@ -194,13 +196,13 @@ PieGraph(int               dest,
             Added check on barstyle.uselabels.
    23.06.92 Now just returns if lastangle and angle are identical.
 */
-Wedge(int               dest, 
-      struct FileHandle *fh,
-      double            lastangle, 
-      double            endangle, 
-      int               pattern,
-      int               eject,
-      int               wedge)
+int Wedge(int               dest, 
+          struct FileHandle *fh,
+          double            lastangle, 
+          double            endangle, 
+          int               pattern,
+          int               eject,
+          int               wedge)
 {
    double   xc,
             yc,
@@ -251,8 +253,8 @@ Wedge(int               dest,
    Displays the extra labels
    19.06.92 Original (based on DoExtraLabels() )
 */
-DoExtraPieLabels(int               dest,
-                 struct FileHandle *fh)
+int DoExtraPieLabels(int               dest,
+                     struct FileHandle *fh)
 {
    TEXTLIST *l;
    double   xc,
@@ -285,8 +287,8 @@ DoExtraPieLabels(int               dest,
    23.06.92 Original
    10.12.26 Linux: scaling from points as on the Amiga (display.ppt)
 */
-DoPieKey(int               dest,
-         struct FileHandle *fh)
+int DoPieKey(int               dest,
+             struct FileHandle *fh)
 {
    double   x,                /* Coords of start of key                    */
             y,

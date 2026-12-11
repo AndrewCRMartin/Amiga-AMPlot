@@ -31,8 +31,7 @@
 #include "color.h"
 
 
-SHORT HSLToRGB(hue, saturation, luminance)
-USHORT hue, saturation, luminance;
+SHORT HSLToRGB(USHORT hue, USHORT saturation, USHORT luminance)
 /* This actually doesn't do true HSL to RGB conversion, but it works
  * close enough.  Also, this code could be optimized quite a bit, but
  * I've left it spread out like this so that several years from now 
@@ -109,9 +108,10 @@ USHORT hue, saturation, luminance;
 
 
 
-VOID RGBToHSL(rgb, returnhue, returnsat, returnlum)
-USHORT rgb;
-USHORT *returnhue, *returnsat, *returnlum;
+VOID RGBToHSL(USHORT rgb,
+              USHORT *returnhue,
+              USHORT *returnsat,
+              USHORT *returnlum)
 {
 	LONG min, max, hue, saturation, luminance, differential;
 	LONG redpart, greenpart, bluepart;

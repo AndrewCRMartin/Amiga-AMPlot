@@ -37,6 +37,8 @@
 
    Revision History:
    =================
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ****************************************************************************/
 /* Includes
@@ -116,10 +118,10 @@ WORD __chip FillPat6[] =
    11.12.26 Added SVG support
    11.12.26 Added PDF support
 */
-AMMove(int                 dest,
-       struct FileHandle   *fh,
-       double              x,
-       double              y)
+int AMMove(int                 dest,
+           struct FileHandle   *fh,
+           double              x,
+           double              y)
 {
    int xscreen,
        yscreen;
@@ -214,10 +216,10 @@ AMMove(int                 dest,
    11.12.26 Added SVG support
    11.12.26 Added PDF support
 */
-AMDraw(int                 dest,
-       struct FileHandle   *fh,
-       double              x,
-       double              y)
+int AMDraw(int                 dest,
+           struct FileHandle   *fh,
+           double              x,
+           double              y)
 {
    int xscreen,
        yscreen;
@@ -315,9 +317,9 @@ AMDraw(int                 dest,
    11.12.26 Linux: the thickness from display.lpp (true to size in a PNG
             plot)
 */   
-AMSetPen(int               dest,
-         struct FileHandle *fh,
-         int               pen)
+int AMSetPen(int               dest,
+             struct FileHandle *fh,
+             int               pen)
 {
    switch(dest)
    {
@@ -380,12 +382,12 @@ AMSetPen(int               dest,
    11.12.26 Added SVG support
    11.12.26 Added PDF support
 */
-AMLine(int                 dest,
-       struct FileHandle   *fh,
-       double              x1,
-       double              y1,
-       double              x2,
-       double              y2)
+int AMLine(int                 dest,
+           struct FileHandle   *fh,
+           double              x1,
+           double              y1,
+           double              x2,
+           double              y2)
 {
    int x1screen,
        y1screen,
@@ -510,11 +512,11 @@ AMLine(int                 dest,
    11.12.26 Added SVG support
    11.12.26 Added PDF support
 */
-AMCTText(int               dest,
-         struct FileHandle *fh,
-         double            x,
-         double            y,
-         char              *text)
+int AMCTText(int               dest,
+             struct FileHandle *fh,
+             double            x,
+             double            y,
+             char              *text)
 {
    int xscreen,
        yscreen;
@@ -619,11 +621,11 @@ AMCTText(int               dest,
    11.12.26 Added SVG support
    11.12.26 Added PDF support
 */
-AMCBText(int               dest,
-         struct FileHandle *fh,
-         double            x,
-         double            y,
-         char              *text)
+int AMCBText(int               dest,
+             struct FileHandle *fh,
+             double            x,
+             double            y,
+             char              *text)
 {
    int xscreen,
        yscreen;
@@ -727,12 +729,12 @@ AMCBText(int               dest,
    11.12.26 Added SVG support
    11.12.26 Added PDF support
 */
-AMRText(int               dest,
-        struct FileHandle *fh,
-        double            x,
-        double            y,
-        double            offset,
-        char              *text)
+int AMRText(int               dest,
+            struct FileHandle *fh,
+            double            x,
+            double            y,
+            double            offset,
+            char              *text)
 {
    int xscreen,
        yscreen;
@@ -837,11 +839,11 @@ AMRText(int               dest,
    11.12.26 Added SVG support
    11.12.26 Added PDF support
 */
-AMText(int               dest,
-       struct FileHandle *fh,
-       double            x,
-       double            y,
-       char              *text)
+int AMText(int               dest,
+           struct FileHandle *fh,
+           double            x,
+           double            y,
+           char              *text)
 {
    int xscreen,
        yscreen;
@@ -940,11 +942,11 @@ AMText(int               dest,
    11.12.26 Added SVG support
    11.12.26 Added PDF support
 */
-AMCText(int               dest,
-        struct FileHandle *fh,
-        double            x,
-        double            y,
-        char              *text)
+int AMCText(int               dest,
+            struct FileHandle *fh,
+            double            x,
+            double            y,
+            char              *text)
 {
    int xscreen,
        yscreen;
@@ -1046,9 +1048,9 @@ AMCText(int               dest,
    11.12.26 The font is set in rp too when that is not the window's
             (a PNG plot's)
 */
-AMSetFont(int                 dest, 
-          struct FileHandle   *fh, 
-          STATICTEXT          *stext)
+int AMSetFont(int                 dest, 
+              struct FileHandle   *fh, 
+              STATICTEXT          *stext)
 {
    int FontNum;
    
@@ -1112,11 +1114,11 @@ AMSetFont(int                 dest,
    11.12.26 Added SVG support
    11.12.26 Added PDF support
 */
-AMYTitle(int dest, 
-         struct FileHandle *fh, 
-         double x, 
-         double y, 
-         char *text)
+int AMYTitle(int dest, 
+             struct FileHandle *fh, 
+             double x, 
+             double y, 
+             char *text)
 {
    char buffer[40],
         label[40],
@@ -1372,9 +1374,9 @@ char *ftostr(char    *str,
    11.12.26 Added SVG support (the PostScript dash patterns)
    11.12.26 Added PDF support
 */
-AMSetLineStyle(int               dest,
-               struct FileHandle *fh, 
-               int               style)
+int AMSetLineStyle(int               dest,
+                   struct FileHandle *fh, 
+                   int               style)
 {
    USHORT Pattern[6]       = {0xFFFF,        /* Screen line patterns       */
                               0xCCCC,
@@ -1432,11 +1434,11 @@ AMSetLineStyle(int               dest,
    11.12.26 Added SVG support
    11.12.26 Added PDF support
 */
-AMDPMark(int               dest,
-         struct FileHandle *fh, 
-         double            x, 
-         double            y, 
-         int               mark)
+int AMDPMark(int               dest,
+             struct FileHandle *fh, 
+             double            x, 
+             double            y, 
+             int               mark)
 {
    int xscreen,
        yscreen;
@@ -1570,11 +1572,11 @@ char *SimplifyText(char *string)
             Line Setup requester's marks stay in the Amiga's)
    11.12.26 Linux: and in a PNG plot's rp
 */
-ScreenMark(struct RastPort *RasP,
-           int             xscreen, 
-           int             yscreen, 
-           int             mark, 
-           double          dpsize)
+int ScreenMark(struct RastPort *RasP,
+               int             xscreen, 
+               int             yscreen, 
+               int             mark, 
+               double          dpsize)
 {
    int         size,
                j,
@@ -1747,12 +1749,12 @@ ScreenMark(struct RastPort *RasP,
    11.12.26 Clears rp rather than the window when drawing a PNG plot.
             Linux: the 1pt from display.lpp
 */
-AMInitPlot(int                dest,
-           struct FileHandle  *fh, 
-           double             xsize, 
-           double             ysize, 
-           double             xoff, 
-           double             yoff)
+int AMInitPlot(int                dest,
+               struct FileHandle  *fh, 
+               double             xsize, 
+               double             ysize, 
+               double             xoff, 
+               double             yoff)
 {
    double   EPSFxoff,   EPSFyoff,
             lab1size,   lab2size,
@@ -1910,8 +1912,8 @@ AMInitPlot(int                dest,
    11.12.26 Added SVG support
    11.12.26 Added PDF support
 */
-AMEndPlot(int                dest,
-          struct FileHandle  *fh)
+int AMEndPlot(int                dest,
+              struct FileHandle  *fh)
 {
    switch(dest)
    {
@@ -1947,10 +1949,10 @@ AMEndPlot(int                dest,
    07.05.92 Original
    29.06.92 Calls for new DP mark styles added.
 */
-PSMark(double x, 
-       double y, 
-       int    mark, 
-       double dpsize)
+int PSMark(double x, 
+           double y, 
+           int    mark, 
+           double dpsize)
 {
    dpsize /= 2.0;
    
@@ -2011,8 +2013,8 @@ PSMark(double x,
    11.12.26 Added SVG support
    11.12.26 Added PDF support
 */
-AMEndLine(int               dest, 
-          struct FileHandle *fh)
+int AMEndLine(int               dest, 
+              struct FileHandle *fh)
 {
    switch(dest)
    {
@@ -2046,10 +2048,10 @@ AMEndLine(int               dest,
    Converts data coorindates to screen coordinates
    15.05.92 Original
 */
-DataToScreen(double x,
-             double y, 
-             int    *xs,
-             int    *ys)
+int DataToScreen(double x,
+                 double y, 
+                 int    *xs,
+                 int    *ys)
 {
    if(graph.logx)
       *xs = display.xoff + (log10(x)-log10(graph.xmin)) * graph.XScale;
@@ -2093,7 +2095,7 @@ static void DataToPlot(double *x,
    Sets the fill pattern (shades of grey).
    16.07.92 Added DR2D support. Doesn't do anything...
 */
-AMSetPattern(int dest, struct FileHandle *fh, int pattern)
+int AMSetPattern(int dest, struct FileHandle *fh, int pattern)
 {
    switch(dest)
    {
@@ -2169,14 +2171,14 @@ AMSetPattern(int dest, struct FileHandle *fh, int pattern)
    11.12.26 Added SVG support
    11.12.26 Added PDF support
 */
-AMRect(int                 dest,
-       struct FileHandle   *fh,
-       double              x1,
-       double              y1,
-       double              x2,
-       double              y2,
-       int                 pattern,
-       int                 pen)
+int AMRect(int                 dest,
+           struct FileHandle   *fh,
+           double              x1,
+           double              y1,
+           double              x2,
+           double              y2,
+           int                 pattern,
+           int                 pen)
 {
    int      x1s,
             y1s,
@@ -2393,13 +2395,13 @@ AMRect(int                 dest,
    17.06.92 Original
    18.06.92 Fixed arc length for large angles.
 */
-ScreenArc(struct RastPort   *RasP,
-          int               xc,
-          int               yc,
-          int               size,
-          double            start,
-          double            end,
-          int               close)
+int ScreenArc(struct RastPort   *RasP,
+              int               xc,
+              int               yc,
+              int               size,
+              double            start,
+              double            end,
+              int               close)
 {
    int      x1,   y1,
             x2,   y2;
@@ -2467,12 +2469,12 @@ ScreenArc(struct RastPort   *RasP,
    17.06.92 Original
    18.06.92 Fixed arc length for large angles.
 */
-ScreenFillArc(struct RastPort   *RasP,
-              int               xc,
-              int               yc,
-              int               size,
-              double            start,
-              double            end)
+int ScreenFillArc(struct RastPort   *RasP,
+                  int               xc,
+                  int               yc,
+                  int               size,
+                  double            start,
+                  double            end)
 {
    int      x1,   y1,
             x2,   y2;
@@ -2535,15 +2537,15 @@ ScreenFillArc(struct RastPort   *RasP,
    calculates the coordinates of a bounding rectangle.
    18.06.92 Original
 */
-CalcWedgeBounds(double xcent, 
-                double ycent, 
-                double size,
-                double startangle, 
-                double endangle,
-                double *x1, 
-                double *y1, 
-                double *x2, 
-                double *y2)
+int CalcWedgeBounds(double xcent, 
+                    double ycent, 
+                    double size,
+                    double startangle, 
+                    double endangle,
+                    double *x1, 
+                    double *y1, 
+                    double *x2, 
+                    double *y2)
 {
    double xstart,
           ystart,
@@ -2624,13 +2626,13 @@ CalcWedgeBounds(double xcent,
    11.12.26 Added PDF support
 */
 
-AMWedge(int                dest, 
-        struct FileHandle  *fh, 
-        double             xcent, 
-        double             ycent,
-        double             startangle, 
-        double             endangle, 
-        int                pattern)
+int AMWedge(int                dest, 
+            struct FileHandle  *fh, 
+            double             xcent, 
+            double             ycent,
+            double             startangle, 
+            double             endangle, 
+            int                pattern)
 {
    int      xs,
             ys,
@@ -2833,17 +2835,17 @@ AMWedge(int                dest,
    24.06.92 Original
 */
 #define FUDGE 0.00001
-WedgeClip(double xc,          /* Centre of circle                          */
-          double yc,
-          double r,           /* Radius of circle                          */
-          double m,           /* Slope of line                             */
-          double c,           /* y-offset of line                          */
-          double alpha1,      /* Start angle                               */
-          double alpha2,      /* End angle                                 */
-          double *x1,         /* End of clipped line                       */
-          double *y1,
-          double *x2,
-          double *y2)
+int WedgeClip(double xc,          /* Centre of circle                          */
+              double yc,
+              double r,           /* Radius of circle                          */
+              double m,           /* Slope of line                             */
+              double c,           /* y-offset of line                          */
+              double alpha1,      /* Start angle                               */
+              double alpha2,      /* End angle                                 */
+              double *x1,         /* End of clipped line                       */
+              double *y1,
+              double *x2,
+              double *y2)
 {
    double   g1,               /* Slope of radius at alpha1                 */
             g2,               /* Slope of radius at alpha2                 */

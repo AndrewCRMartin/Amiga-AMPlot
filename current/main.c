@@ -37,6 +37,8 @@
 
    Revision History:
    =================
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ****************************************************************************/
 #define MAIN 1
@@ -71,8 +73,8 @@ extern struct WBStartup *WBenchMsg;   /* Used by ProcessToolTypes() to get
    01.07.92 Changed call to SetDefaults() to use display.FromCLI
    22.07.92 Added ShowFile().
 */
-main(int  argc,
-     char **argv)
+int main(int  argc,
+         char **argv)
 {
    if(argc > 0)                     /* Flag for running from CLI           */
       display.FromCLI = TRUE;
@@ -183,7 +185,7 @@ static int NewWindowSize(void)
    09.07.92 Added check of rexx.autoreplot and rexx.forcereplot flags
    10.12.26 Linux: IDCMP_NEWSIZE, the window was resized
 */
-IDCMPLoop(void)
+int IDCMPLoop(void)
 {
    struct IntuiMessage  *message;
    ULONG                Signals;
@@ -291,7 +293,7 @@ IDCMPLoop(void)
    13.07.92 Added casts to CloseLibrary() calls
    16.07.92 Added Close iffparse library.
 */
-Cleanup(void)
+int Cleanup(void)
 {
    DATASET  *d;
    int      j;
@@ -390,7 +392,7 @@ Cleanup(void)
    01.07.92 Added icon library
    16.07.93 Added iffparse library
 */
-OpenLibraries(void)
+int OpenLibraries(void)
 {
    if ((IntuitionBase=(struct IntuitionBase *)
                OpenLibrary("intuition.library",INTUITION_REV)) == NULL)
@@ -443,7 +445,7 @@ OpenLibraries(void)
    11.12.26 Linux: display.lpp, screen pixels a point for line
             thicknesses
 */
-OpenDisplay(void)
+int OpenDisplay(void)
 {
    struct   NewWindow      *nw;
    int                     ScrHeight,
@@ -660,7 +662,7 @@ OpenDisplay(void)
             rather than DoPlot() directly
    24.07.92 Added UpdateChecks()
 */
-HandleMenu(USHORT firstcode)
+int HandleMenu(USHORT firstcode)
 {
    struct MenuItem *item;
    USHORT nextcode = firstcode;
@@ -691,7 +693,7 @@ HandleMenu(USHORT firstcode)
    Calls DoPlot() on the screen
    02.07.92 Original
 */
-RefreshScreen(void)
+int RefreshScreen(void)
 {
    output.plottype = DEST_SCREEN;
    output.fh       = NULL;
@@ -706,7 +708,7 @@ RefreshScreen(void)
    Dispatch gadget messages.
    12.03.92 Original
 */
-HandleGadget(struct Gadget *gadget)
+int HandleGadget(struct Gadget *gadget)
 {
    return(0);
 }
@@ -728,7 +730,7 @@ HandleGadget(struct Gadget *gadget)
    11.12.26 Added MenuPNG
    11.12.26 Added MenuPDF
 */
-HandleEvent(APTR object)
+int HandleEvent(APTR object)
 {
    if(object == (APTR)MenuOpen)     { OpenFile(object);        return(0); }
    if(object == (APTR)MenuSave)     { SaveAsFile(object);      return(0); }
@@ -830,7 +832,7 @@ HandleEvent(APTR object)
    10.12.26 Linux: plot size in the desktop's pixels (display.ppt)
    10.12.26 Linux: pens start with no colours of their own
 */
-SetDefaults(int NoTooltypes)
+int SetDefaults(int NoTooltypes)
 {
    int         j;
    STATICTEXT  atext;
@@ -1101,7 +1103,7 @@ SetDefaults(int NoTooltypes)
    12.03.92 Framework
    10.07.92 Original
 */
-OffPieMenus(void)
+int OffPieMenus(void)
 {
    OffMenu(MainWind, MenuNumErrors);
    OffMenu(MainWind, MenuNumLogX);
@@ -1123,7 +1125,7 @@ OffPieMenus(void)
    12.03.92 Framework
    10.07.92 Original
 */
-OnPieMenus(void)
+int OnPieMenus(void)
 {
    OnMenu(MainWind, MenuNumErrors);
    OnMenu(MainWind, MenuNumLogX);
@@ -1148,7 +1150,7 @@ OnPieMenus(void)
    like 3-n, as it did. Call after changing the palette.
    10.12.26 Original
 */
-SyncComplementColours(void)
+int SyncComplementColours(void)
 {
    ULONG rgb[3];
    int   i,
@@ -1184,7 +1186,7 @@ ULONG ScreenRGB(int colour)
    Otherwise leaves the pen's palette colour (screencolour) as it is.
    10.12.26 Original
 */
-SetPenScreenColour(int pen)
+int SetPenScreenColour(int pen)
 {
    ULONG rgb = pens[pen].rgb;
 
@@ -1206,7 +1208,7 @@ SetPenScreenColour(int pen)
    Clears the specified RastPort with a rectfill
    06.04.92 Original
 */
-ClearWindow(struct Window *wind)
+int ClearWindow(struct Window *wind)
 {
    SetAPen(wind->RPort,0);
    RectFill(wind->RPort,
@@ -1250,7 +1252,7 @@ ClearWindow(struct Window *wind)
    04.08.92 Added NOSHANGHAI
    15.09.92 Added AXISBOUNDS
 */
-ProcessToolTypes(void)
+int ProcessToolTypes(void)
 {
    struct DiskObject *DiskObj = NULL;
    char   *valptr,
@@ -1436,8 +1438,8 @@ ProcessToolTypes(void)
    interlaced value if the WB was not interlaced.
    01.07.92 Original based on code from MoG.
 */
-GetScreenSizes(int *ScrHeight,
-               int *ScrWidth)
+int GetScreenSizes(int *ScrHeight,
+                   int *ScrWidth)
 {
    struct Screen ScreenBuffer;
    
@@ -1465,7 +1467,7 @@ GetScreenSizes(int *ScrHeight,
    13.08.92 Added correct style ticking (if style reselected).
    09.09.92 Added regression, fourier and rexxfit
 */
-UpdateChecks(void)
+int UpdateChecks(void)
 {
    if(graph.logx)          Check(MenuLogX);
    else                    Uncheck(MenuLogX);

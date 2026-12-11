@@ -51,6 +51,8 @@
    V1.0  19.11.91 Original
    V1.2  14.05.92 Modified release to include revisions V1.01-V1.08
    V1.3  18.06.93 Modifications for SAS/C V6.1
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
    
 ***************************************************************************/
 #include "sts_include.h"
@@ -246,10 +248,10 @@ struct Gadget *BuildCheckBox(struct NewWindow *nw,
    be placed correctly to place it to the right or left of the gadget. 
    This is called by MakeCheckBox().
 */
-MakeCheckText(struct Gadget *gadg,
-              char          *text,
-              int           textpen,
-              int           justif)
+int MakeCheckText(struct Gadget *gadg,
+                  char          *text,
+                  int           textpen,
+                  int           justif)
 {  
    struct IntuiText *itext;
    

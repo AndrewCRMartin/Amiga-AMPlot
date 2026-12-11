@@ -3,7 +3,12 @@
 #include <libraries/dosextens.h>
 #include <string.h>
 
-GetAFile(Wind,Scr,prompt,fname,fdir,fbuff)
+int GetAFile(struct Window *Wind,
+             struct Screen *Scr,
+             char *prompt,
+             char *fname,
+             char *fdir,
+             char *fbuff)
 /* ACRM 02.04.89
    This is an interface routine to Charlie Heath's filename requester
    It requires:
@@ -19,13 +24,6 @@ GetAFile(Wind,Scr,prompt,fname,fdir,fbuff)
    The routine returns 1 if a file was selected
                        0 if the CANCEL gadget was chosen
 */
-
-struct Window *Wind;
-struct Screen *Scr;
-char *prompt,
-     *fname,
-     *fdir,
-     *fbuff;
 {
    struct Process *OurTask;
    struct Window  *old_pr_WindowPtr;

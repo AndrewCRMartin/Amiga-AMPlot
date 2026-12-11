@@ -39,6 +39,8 @@
    =================
    V1.1  28.05.92    ANSIed
    V2.0  25.06.92    Modified for AMPlot2; floats->doubles
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ****************************************************************************/
 #define HPGL_MAIN 1
@@ -109,8 +111,8 @@ extern char *SimplifyText(char *text);
    25.06.92 Taken from MoG. Changed to support offsets. Added parameters.
    29.06.92 Added initialisation of alternate font.
 */
-HPGLInit(double xmargin, 
-         double ymargin)
+int HPGLInit(double xmargin, 
+             double ymargin)
 {
    char        buffer[80];
    int         xoff,
@@ -151,7 +153,7 @@ HPGLInit(double xmargin,
    25.06.92 Taken from MoG
    08.09.92 Changed to store pen first (having seen IntroCAD output)
 */
-HPGLPen(int num)
+int HPGLPen(int num)
 {
    char buffer[80];
    
@@ -169,8 +171,8 @@ HPGLPen(int num)
    Move on HPGL plot
    25.06.92 Taken from MoG
 */
-HPGLMove(double x,
-         double y)
+int HPGLMove(double x,
+             double y)
 {
    char buffer[80];
    
@@ -188,8 +190,8 @@ HPGLMove(double x,
    Draw on HPGL plot
    25.06.92 Taken from MoG
 */
-HPGLDraw(double x,
-         double y)
+int HPGLDraw(double x,
+             double y)
 {
    char buffer[80];
    
@@ -208,9 +210,9 @@ HPGLDraw(double x,
    25.06.92 Taken from MoG
    29.06.92 Changed to use HPGLShowText().
 */
-HPGLLText(double x,
-          double y,
-          char   *string)
+int HPGLLText(double x,
+              double y,
+              char   *string)
 {
    char buffer[80];
    
@@ -233,8 +235,8 @@ HPGLLText(double x,
    29.06.92 Corrected CA to CS and added SS. Changed to use global width
             and height variables. Altered width to 1/2.4 * height
 */
-HPGLFont(int    font,
-         double size)
+int HPGLFont(int    font,
+             double size)
 {
    char   buffer[80];
    double width;
@@ -271,10 +273,10 @@ HPGLFont(int    font,
    29.06.92 Added SimplifyText(). Changed to use HPGLShowText().
    06.07.92 Modified x-pos for wider font width
 */
-HPGLCBText(double x, 
-           double y, 
-           double offset, 
-           char   *text)
+int HPGLCBText(double x, 
+               double y, 
+               double offset, 
+               char   *text)
 {
    char     buffer[80];
    int      xpos,
@@ -305,10 +307,10 @@ HPGLCBText(double x,
    29.06.92 Added SimplifyText(). Changed to use HPGLShowText().
    06.07.92 Modified x-pos for wider font width
 */
-HPGLROffText(double x, 
-             double y, 
-             double offset, 
-             char   *text)
+int HPGLROffText(double x, 
+                 double y, 
+                 double offset, 
+                 char   *text)
 {
    char     buffer[80];
    int      xpos,
@@ -342,9 +344,9 @@ HPGLROffText(double x,
    26.06.92 Original
    29.06.92 Changed to use HPGLShowText().
 */
-HPGLLCText(double x, 
-           double y, 
-           char   *text)
+int HPGLLCText(double x, 
+               double y, 
+               char   *text)
 {
    char  buffer[80];
    int   xpos,
@@ -371,7 +373,7 @@ HPGLLCText(double x,
    25.06.92 Framework
    26.06.92 Original
 */
-HPGLSetDash(int style)
+int HPGLSetDash(int style)
 {
    if(HPGL_Debug) myputs(HPGLFile, "\n>>SetDash:\n");
    
@@ -406,10 +408,10 @@ HPGLSetDash(int style)
    25.06.92 Framework
    26.06.92 Original
 */
-HPGLMark(double x, 
-         double y, 
-         int    mark, 
-         double size)
+int HPGLMark(double x, 
+             double y, 
+             int    mark, 
+             double size)
 {
    char     buffer[160];
    int      xpos,
@@ -583,12 +585,12 @@ HPGLMark(double x,
    ---------------------------------------------------------------------
    25.06.92 Framework
 */
-HPGLFillRect(double x1, 
-             double y1, 
-             double x2, 
-             double y2, 
-             int    pattern,
-             double spacing)
+int HPGLFillRect(double x1, 
+                 double y1, 
+                 double x2, 
+                 double y2, 
+                 int    pattern,
+                 double spacing)
 {
    char  buffer[80];
    int   x1lim,   y1lim,
@@ -732,15 +734,15 @@ HPGLFillRect(double x1,
    29.06.92 Original
    06.07.92 Modified x-pos for wider font width
 */
-HPGLVText(double x, 
-          double y, 
-          double xoff, 
-          char   *text, 
-          int    TitleFont, 
-          double TitleSize, 
-          char   *label, 
-          int    LabelFont, 
-          double LabelSize)
+int HPGLVText(double x, 
+              double y, 
+              double xoff, 
+              char   *text, 
+              int    TitleFont, 
+              double TitleSize, 
+              char   *label, 
+              int    LabelFont, 
+              double LabelSize)
 {
    double   LabelWidth;
    char     buffer[240];
@@ -807,13 +809,13 @@ HPGLVText(double x,
    25.06.92 Framework
    29.06.92 Original
 */
-HPGLArc(double xc, 
-        double yc, 
-        double dlength, 
-        double startangle, 
-        double endangle, 
-        int    pattern,
-        double hatchstep)
+int HPGLArc(double xc, 
+            double yc, 
+            double dlength, 
+            double startangle, 
+            double endangle, 
+            int    pattern,
+            double hatchstep)
 {
    char   buffer[80];
    double x,
@@ -1013,10 +1015,10 @@ HPGLArc(double xc,
    alternate font where required.
    29.06.92 Original based on PostScript version.
 */
-HPGLShowText(char *text, 
-             int  orientation,
-             int  XBase,
-             int  YBase)
+int HPGLShowText(char *text, 
+                 int  orientation,
+                 int  XBase,
+                 int  YBase)
 {
    char     buffer[MAXBUFF],
             OutBuff[MAXBUFF];
@@ -1214,10 +1216,10 @@ HPGLShowText(char *text,
             than a multiplier of font size.
    06.07.92 Modified x-pos for wider font width
 */
-HPGLCTText(double x, 
-           double y, 
-           double offset, 
-           char   *text)
+int HPGLCTText(double x, 
+               double y, 
+               double offset, 
+               char   *text)
 {
    char     buffer[80];
    int      xpos,

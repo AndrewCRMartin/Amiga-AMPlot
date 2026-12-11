@@ -26,7 +26,7 @@ LONG putSize;
 
 char buf[256];	/* [TBD] should be 128?  on stack?*/
 
-BYTE *PutDump(dest, nn)  BYTE *dest;  int nn; {
+BYTE *PutDump(BYTE *dest, int nn) {
 	int i;
 
 	PutByte(nn-1);
@@ -34,7 +34,7 @@ BYTE *PutDump(dest, nn)  BYTE *dest;  int nn; {
 	return(dest);
 	}
 
-BYTE *PutRun(dest, nn, cc)   BYTE *dest;  int nn, cc; {
+BYTE *PutRun(BYTE *dest, int nn, int cc) {
 	PutByte(-(nn-1));
 	PutByte(cc);
 	return(dest);
@@ -46,8 +46,7 @@ BYTE *PutRun(dest, nn, cc)   BYTE *dest;  int nn, cc; {
 /*----------- PackRow --------------------------------------------------*/
 /* Given POINTERS TO POINTERS, packs one row, updating the source and
    destination pointers.  RETURNs count of packed bytes.*/
-LONG PackRow(pSource, pDest, rowSize)
-    BYTE **pSource, **pDest;   LONG rowSize; {
+LONG PackRow(BYTE **pSource, BYTE **pDest, LONG rowSize) {
     BYTE *source, *dest;
     char c,lastc = '\0';
     BOOL mode = DUMP;

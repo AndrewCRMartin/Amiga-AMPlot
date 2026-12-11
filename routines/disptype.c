@@ -52,6 +52,8 @@
    Revision History:
    =================
    V1.1  28.05.92    ANSIed
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 
@@ -59,9 +61,9 @@
 // #include <intuition/intuitionbase.h>
 #include <graphics/gfxbase.h>
 
-disptype(struct GfxBase *gbase,
-         USHORT         *pal,
-         USHORT         *GenLock)
+int disptype(struct GfxBase *gbase,
+             USHORT         *pal,
+             USHORT         *GenLock)
 {
    *pal     = 0;
    *GenLock = 0;

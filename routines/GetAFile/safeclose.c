@@ -23,8 +23,7 @@
 */
 #include "standard.h"
 
-void CloseWindowSafely( p_wind )
-   struct Window   *p_wind;
+void CloseWindowSafely(struct Window *p_wind)
    {
    register struct IntuiMessage    *msg;
    register struct IntuiMessage    *succ;

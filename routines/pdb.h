@@ -51,6 +51,7 @@
    V1.5  19.07.90       Added INITINDEX macro
    V1.6  09.09.91       Added define so won't screw up if included twice
    V1.7  22.09.91       Altered character sizes for alignment
+   11.12.26 Return types given in the prototypes (int where there was none)
 
 ***************************************************************************/
 #ifndef _pdbdefs
@@ -108,8 +109,8 @@ typedef struct sec_entry SEC;
 
 
 
-WritePDB(FILE *fp, PDB  *pdb);
-WritePDBRecord(FILE *fp, PDB  *pdb);
+int WritePDB(FILE *fp, PDB  *pdb);
+int WritePDBRecord(FILE *fp, PDB  *pdb);
 
 
 #endif

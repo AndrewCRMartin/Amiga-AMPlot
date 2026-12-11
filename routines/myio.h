@@ -12,15 +12,15 @@ typedef struct
 
 /* Prototypes
 */
-mygets(struct FileHandle *file,
-       char              *string,
-       int               maxl)
+int mygets(struct FileHandle *file,
+           char              *string,
+           int               maxl)
 ;
-mygetsbuff(struct   FileHandle *file,
-           char                *string,
-           int                 maxl,
-           IOBUFF              *iobuff)
+int mygetsbuff(struct   FileHandle *file,
+               char                *string,
+               int                 maxl,
+               IOBUFF              *iobuff)
 ;
-myputs(struct FileHandle *file,
-       char              *string)
+int myputs(struct FileHandle *file,
+           char              *string)
 ;

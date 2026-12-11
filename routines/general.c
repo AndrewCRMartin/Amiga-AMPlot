@@ -110,6 +110,8 @@
    V1.4  28.05.92    ANSIed
    V1.5  22.06.92    Added tab check to Word(). Improved setextn().
                      Added WordN(). Documented other routines.
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 ***************************************************************************/
 #include <string.h>
 #include <ctype.h>
@@ -133,8 +135,8 @@
    06.02.91 Original
    28.05.92 ANSIed
 */
-StringToLower(char *string1,
-              char *string2)
+int StringToLower(char *string1,
+                  char *string2)
 {
    int i;
    
@@ -156,8 +158,8 @@ StringToLower(char *string1,
    06.02.91 Original
    28.05.92 ANSIed
 */
-StringToUpper(char *string1,
-              char *string2)
+int StringToUpper(char *string1,
+                  char *string2)
 {
    int i;
    
@@ -216,7 +218,7 @@ int KillLine(FILE *fp)
    28.05.92 ANSIed
    22.06.92 Improved to work from end of string for Unix filenames, etc.
 */
-setextn(char *File, char *Ext)
+int setextn(char *File, char *Ext)
 {
    int   pos,
          InDir    = FALSE;
@@ -259,8 +261,8 @@ setextn(char *File, char *Ext)
    10.02.91 Original
    28.05.92 ANSIed
 */
-index(char  *string,
-      char  ch)
+int index(char  *string,
+          char  ch)
 {
    int count;
    
@@ -283,8 +285,8 @@ index(char  *string,
    28.05.92 ANSIed
    22.06.92 Added tab check.
 */
-Word(char  *string1,
-     char  *string2)
+int Word(char  *string1,
+         char  *string2)
 {
    int j;
    char *str;
@@ -317,9 +319,9 @@ Word(char  *string1,
 
    22.06.92 Original based on Word()
 */
-WordN(char  *string1,
-      char  *string2,
-      int   MaxChar)
+int WordN(char  *string1,
+          char  *string2,
+          int   MaxChar)
 {
    int j;
    char *str;

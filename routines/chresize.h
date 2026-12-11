@@ -1,6 +1,6 @@
-chresize(char **array,
-         int  insize, 
-         int  outsize)
+int chresize(char **array,
+             int  insize, 
+             int  outsize)
 ;
-main()
+int main(void)
 ;

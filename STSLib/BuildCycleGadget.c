@@ -50,6 +50,8 @@
    =================
    V1.2     14.05.92
    Modified release to include revisions V1.01-V1.08
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include "sts_include.h"
@@ -285,10 +287,10 @@ struct Gadget *BuildCycleGadget(struct NewWindow *nw,
    Creates the border for a cycle gadget (including the cyclic arrow).
    Called by BuildCycleGadget()
 */
-MakeCycleBorder(struct Gadget *gadg,
-                int           textpen,
-                int           tlpen,
-                int           brpen)
+int MakeCycleBorder(struct Gadget *gadg,
+                    int           textpen,
+                    int           tlpen,
+                    int           brpen)
 {
    struct Border *bord;
    
@@ -315,9 +317,9 @@ MakeCycleBorder(struct Gadget *gadg,
    UserData to point to an STS_Cycle structure which points to the rest of 
    the strings and contins the current choice and number of choices.
 */
-MakeCycleText(struct Gadget *gadg,
-              char          *textarray[],
-              int           textpen)
+int MakeCycleText(struct Gadget *gadg,
+                  char          *textarray[],
+                  int           textpen)
 {
    int i;
    struct STS_Cycle  *cycle_info;

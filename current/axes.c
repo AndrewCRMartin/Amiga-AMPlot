@@ -37,6 +37,8 @@
 
    Revision History:
    =================
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ****************************************************************************/
 #include "includes.h"
@@ -50,10 +52,10 @@
    10.04.92 Added log support.
    09.06.92 Changed to support stacked bars
 */
-CalcBounds(double *xmin,
-           double *xmax,
-           double *ymin,
-           double *ymax)
+int CalcBounds(double *xmin,
+               double *xmax,
+               double *ymin,
+               double *ymax)
 {
    DATASET *p;
    double  XSize,
@@ -166,8 +168,8 @@ CalcBounds(double *xmin,
    and rounds the value down to a clean value.
    06.04.92 Original
 */
-RoundUp(double *value,
-        double Size)
+int RoundUp(double *value,
+            double Size)
 {
    double   val,
             LastValue,
@@ -243,8 +245,8 @@ RoundUp(double *value,
    and rounds the value up to a clean value.
    06.04.92 Original
 */
-RoundDown(double *value,
-          double Size)
+int RoundDown(double *value,
+              double Size)
 {
    double   val,
             LastValue,
@@ -325,11 +327,11 @@ RoundDown(double *value,
    06.04.92 Original
    10.04.92 Added log support
 */
-CalcTicks(int    usebuff,
-          double *xtick,
-          double *ytick,
-          double *xsub,
-          double *ysub)
+int CalcTicks(int    usebuff,
+              double *xtick,
+              double *ytick,
+              double *xsub,
+              double *ysub)
 {
    double   xmin,  xmax,
             ymin,  ymax,
@@ -460,9 +462,9 @@ CalcTicks(int    usebuff,
    11.12.26 And in PDF output
    11.12.26 Linux: tick thickness from display.lpp
 */
-DrawAxes(int               dest,
-         struct FileHandle *fh,
-         int               parts)
+int DrawAxes(int               dest,
+             struct FileHandle *fh,
+             int               parts)
 {
    double   tick,
             subtick,
@@ -722,8 +724,8 @@ DrawAxes(int               dest,
    07.05.92 Changed positioning for non-screen display
    10.12.26 Linux: scaling from points as on the Amiga (display.ppt)
 */
-XAxisTitle(int                dest, 
-           struct FileHandle  *fh)
+int XAxisTitle(int                dest, 
+               struct FileHandle  *fh)
 {
    double xpos,
           ypos;
@@ -768,8 +770,8 @@ XAxisTitle(int                dest,
    07.04.92 Original
    06.05.92 Added check that there is a title
 */
-YAxisTitle(int                dest, 
-           struct FileHandle  *fh)
+int YAxisTitle(int                dest, 
+               struct FileHandle  *fh)
 {
    if(YTitle.text[0] != '\0')
    {
@@ -795,11 +797,11 @@ YAxisTitle(int                dest,
    22.07.92 Fixed always to use -1 for -ve precision/log axis x<0
    24.07.92 Added extras parameter to ftostr()
 */
-DrawXTick(int               dest,
-          struct FileHandle *fh,
-          double            x,
-          double            y,
-          int               ticknum)
+int DrawXTick(int               dest,
+              struct FileHandle *fh,
+              double            x,
+              double            y,
+              int               ticknum)
 {
    char buffer[24];
    
@@ -869,10 +871,10 @@ DrawXTick(int               dest,
    22.07.92 Fixed always to use -1 for -ve precision/log axis y<0
    24.07.92 Added extras parameter to ftostr()
 */
-DrawYTick(int               dest,
-          struct FileHandle *fh,
-          double            x,
-          double            y)
+int DrawYTick(int               dest,
+              struct FileHandle *fh,
+              double            x,
+              double            y)
 {
    char buffer[24];
    
@@ -923,11 +925,11 @@ DrawYTick(int               dest,
             is only used for log axes of 1 span.
    24.07.92 Added extras parameter to ftostr()
 */
-DrawXSub(int               dest,
-         struct FileHandle *fh,
-         double            x,
-         double            y,
-         int               special)
+int DrawXSub(int               dest,
+             struct FileHandle *fh,
+             double            x,
+             double            y,
+             int               special)
 {
    char buffer[24];
 
@@ -979,11 +981,11 @@ DrawXSub(int               dest,
    22.07.92 Added special parameter which just calls DrawYTick() instead
    24.07.92 Added extras parameter to ftostr()
 */
-DrawYSub(int               dest,
-         struct FileHandle *fh,
-         double            x,
-         double            y,
-         int               special)
+int DrawYSub(int               dest,
+             struct FileHandle *fh,
+             double            x,
+             double            y,
+             int               special)
 {
    char buffer[24];
 

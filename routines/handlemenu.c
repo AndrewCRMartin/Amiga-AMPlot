@@ -50,6 +50,8 @@
 
    Revision History:
    =================
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include <exec/types.h>
@@ -59,10 +61,10 @@
 /**************************************************************************/
 /* Prototypes
 */
-HandleEvent(APTR item);
+int HandleEvent(APTR item);
 
 /**************************************************************************/
-HandleMenu(USHORT firstcode, struct Menu *Menu1)
+int HandleMenu(USHORT firstcode, struct Menu *Menu1)
 {
    struct MenuItem *item;
    USHORT nextcode = firstcode;

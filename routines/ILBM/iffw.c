@@ -20,7 +20,7 @@
 
 /* ---------- OpenWIFF -------------------------------------------------*/
 
-IFFP OpenWIFF(file, new0, limit)  BPTR file; GroupContext *new0; LONG limit; {
+IFFP OpenWIFF(BPTR file, GroupContext *new0, LONG limit) {
     register GroupContext *new = new0;
     register IFFP iffp = IFF_OKAY;
 
@@ -40,8 +40,11 @@ IFFP OpenWIFF(file, new0, limit)  BPTR file; GroupContext *new0; LONG limit; {
     }
 
 /* ---------- StartWGroup ----------------------------------------------*/
-IFFP StartWGroup(parent, groupType, groupSize, subtype, new)
-      GroupContext *parent, *new; ID groupType, subtype; LONG groupSize;  {
+IFFP StartWGroup(GroupContext *parent,
+                 ID groupType,
+                 LONG groupSize,
+                 ID subtype,
+                 GroupContext *new) {
     register IFFP iffp;
 
     iffp = PutCkHdr(parent, groupType, groupSize);
@@ -51,7 +54,7 @@ IFFP StartWGroup(parent, groupType, groupSize, subtype, new)
     }
 
 /* ---------- OpenWGroup -----------------------------------------------*/
-IFFP OpenWGroup(parent0, new0)  GroupContext *parent0, *new0; {
+IFFP OpenWGroup(GroupContext *parent0, GroupContext *new0) {
     register GroupContext *parent = parent0;
     register GroupContext *new    = new0;
     register LONG ckEnd;
@@ -79,7 +82,7 @@ IFFP OpenWGroup(parent0, new0)  GroupContext *parent0, *new0; {
     }
 
 /* ---------- CloseWGroup ----------------------------------------------*/
-IFFP CloseWGroup(old0)  GroupContext *old0; {
+IFFP CloseWGroup(GroupContext *old0) {
     register GroupContext *old = old0;
     IFFP iffp = IFF_OKAY;
 
@@ -96,7 +99,7 @@ IFFP CloseWGroup(old0)  GroupContext *old0; {
     }
 
 /* ---------- EndWGroup ------------------------------------------------*/
-IFFP EndWGroup(old)  GroupContext *old;  {
+IFFP EndWGroup(GroupContext *old) {
     register GroupContext *parent = old->parent;
     register IFFP iffp;
 
@@ -106,8 +109,7 @@ IFFP EndWGroup(old)  GroupContext *old;  {
     }
 
 /* ---------- PutCk ----------------------------------------------------*/
-IFFP PutCk(context, ckID, ckSize, data)
-      GroupContext *context; ID ckID; LONG ckSize; BYTE *data; {
+IFFP PutCk(GroupContext *context, ID ckID, LONG ckSize, BYTE *data) {
     register IFFP iffp = IFF_OKAY;
 
     if ( ckSize == szNotYetKnown )
@@ -119,8 +121,7 @@ IFFP PutCk(context, ckID, ckSize, data)
     }
 
 /* ---------- PutCkHdr -------------------------------------------------*/
-IFFP PutCkHdr(context0, ckID, ckSize)
-      GroupContext *context0;  ID ckID;  LONG ckSize; {
+IFFP PutCkHdr(GroupContext *context0, ID ckID, LONG ckSize) {
     register GroupContext *context = context0;
     LONG minPSize = sizeof(ChunkHeader); /* physical chunk >= minPSize bytes*/
 
@@ -160,8 +161,7 @@ IFFP PutCkHdr(context0, ckID, ckSize)
     }
 
 /* ---------- IFFWriteBytes ---------------------------------------------*/
-IFFP IFFWriteBytes(context0, data, nBytes)
-      GroupContext *context0;  BYTE *data;  LONG nBytes; {
+IFFP IFFWriteBytes(GroupContext *context0, BYTE *data, LONG nBytes) {
     register GroupContext *context = context0;
 
     if ( context->ckHdr.ckID == NULL_CHUNK  ||	/* not in a chunk */
@@ -181,7 +181,7 @@ IFFP IFFWriteBytes(context0, data, nBytes)
     }
 
 /* ---------- PutCkEnd -------------------------------------------------*/
-IFFP PutCkEnd(context0)  GroupContext *context0; {
+IFFP PutCkEnd(GroupContext *context0) {
     register GroupContext *context = context0;
     WORD zero = 0;	/* padding source */
 

@@ -57,6 +57,8 @@
 
    V1.0  27.04.92
    Tidied up from AMPlot V1.0.
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
    
 ****************************************************************************/
 #include <math.h>
@@ -113,8 +115,8 @@ static double sign(double a,
 
    27.04.92 Tidied from AMPlot V1.0
 */
-sort(int    n,
-     double *arrin)
+int sort(int    n,
+         double *arrin)
 {  
    int      l,    ir,
             i,    j;
@@ -216,12 +218,12 @@ static double rofunc(double b)
    27.04.92 Tidied from AMPlot V1.0
    28.04.92 Makes iter count check during bracketing
 */
-medfit(double *X,
-       double *Y,
-       int    ndata,
-       double *a,
-       double *b,
-       double *abdev)
+int medfit(double *X,
+           double *Y,
+           int    ndata,
+           double *a,
+           double *b,
+           double *abdev)
 {
    double sx,    sy,
           sxy,   sxx,

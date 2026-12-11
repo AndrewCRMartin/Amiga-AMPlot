@@ -50,6 +50,8 @@
    =================
    V1.2     14.05.92
    Modified release to include revisions V1.01-V1.08
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include "sts_include.h"
@@ -235,9 +237,9 @@ struct Gadget *BuildStringGadget(struct NewWindow *nw,
    Creates a 3D double border for a string type gadget. The pens must be
    specfied correctly. This is called by BuildStringGadget().
 */
-MakeGadgDBorder(struct Gadget *gadg,
-                int           tlpen,
-                int           brpen)
+int MakeGadgDBorder(struct Gadget *gadg,
+                    int           tlpen,
+                    int           brpen)
 {
    struct Border  *bord1,
                   *bord2,
@@ -344,9 +346,9 @@ MakeGadgDBorder(struct Gadget *gadg,
    Creates the StringInfo structure for a string gadget and links it to the
    gadget. This is called by BuildStringGadget().
 */
-MakeStringInfo(struct Gadget *gadg,
-                char          *textbuffer,
-                int           nchar)
+int MakeStringInfo(struct Gadget *gadg,
+                    char          *textbuffer,
+                    int           nchar)
 {
    struct StringInfo *SInfo;
    

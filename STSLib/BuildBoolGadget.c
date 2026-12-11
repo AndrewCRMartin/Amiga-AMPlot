@@ -49,6 +49,8 @@
    =================
    V1.2     14.05.92
    Modified release to include revisions V1.01-V1.08
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
    
 ***************************************************************************/
 #include "sts_include.h"
@@ -221,9 +223,9 @@ struct Gadget *BuildBoolGadget(struct NewWindow *nw,
    be placed correctly to place it in the middle of the gadget. This is 
    called by BuildBoolGadget().
 */
-MakeGadgText(struct Gadget *gadg,
-             char          *text,
-             int           textpen)
+int MakeGadgText(struct Gadget *gadg,
+                 char          *text,
+                 int           textpen)
 {
    struct IntuiText *itext;
    
@@ -253,9 +255,9 @@ MakeGadgText(struct Gadget *gadg,
    Creates a 3D border for a boolean type gadget. The pens must be specfied
    correctly. This is called by BuildBoolGadget().
 */
-MakeGadgBorder(struct Gadget *gadg,
-               int           tlpen,
-               int           brpen)
+int MakeGadgBorder(struct Gadget *gadg,
+                   int           tlpen,
+                   int           brpen)
 {
    struct Border *bord1,
                  *bord2;

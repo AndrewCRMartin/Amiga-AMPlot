@@ -9,7 +9,7 @@
 /************************************************************************/
 /* Prototypes
 */
-prdie(char *string);
+int prdie(char *string);
 
 
 /************************************************************************/
@@ -21,8 +21,8 @@ prdie(char *string);
    Out:     char **seqs    Array of pointers to sequences
    Return:  int            Number of chains.
 */
-ReadPIR(FILE *fp,
-        char **seqs)
+int ReadPIR(FILE *fp,
+            char **seqs)
 {
    char *buffer;
    int  rescount = 0,

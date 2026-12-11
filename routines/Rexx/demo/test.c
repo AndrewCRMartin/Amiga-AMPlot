@@ -61,6 +61,8 @@
    V1.1     06.04.92
    Changed to match rxil_shell V1.1.
    cmd_launch_func() correctly checks returns.
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 /* Includes
@@ -275,7 +277,7 @@ void Interpret(char *buffer)
 /* Main program
 */
 
-main()
+int main(void)
 {
    OpenLibraries();
    SetupParser();

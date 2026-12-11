@@ -41,6 +41,8 @@
 
    Revision History:
    =================
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ****************************************************************************/
 /* Includes
@@ -83,13 +85,13 @@ static struct IOStdReq  *ConMsg        = NULL;  /* I/O request block       */
    10.12.26 On Linux, it can be resized (the console then shows as many
             columns and lines as fit), down to half its first size
 */
-CreateMessageWindow(struct Screen   *scrn,
-                    char            *title,
-                    char            *portname,
-                    int             left,
-                    int             top,
-                    int             width,
-                    int             height)
+int CreateMessageWindow(struct Screen   *scrn,
+                        char            *title,
+                        char            *portname,
+                        int             left,
+                        int             top,
+                        int             width,
+                        int             height)
 {
    struct NewWindow  *nw;
    
@@ -144,7 +146,7 @@ CreateMessageWindow(struct Screen   *scrn,
 
    01.07.92 Original
 */
-RemoveMessageWindow(void)
+int RemoveMessageWindow(void)
 {
    if(ConMsg)  CloseDevice(ConMsg);
    if(ConMsg)  DeleteStdIO(ConMsg);
@@ -168,8 +170,8 @@ RemoveMessageWindow(void)
 
    10.12.26 Original
 */
-MoveMessageWindow(int left,
-                  int top)
+int MoveMessageWindow(int left,
+                      int top)
 {
    if(ConWind)
       ChangeWindowBox(ConWind, left, top, ConWind->Width, ConWind->Height);
@@ -186,7 +188,7 @@ MoveMessageWindow(int left,
    01.07.92 Original
    13.07.92 Only does the WindowToFront() if the text doesn't start with a .
 */
-WriteMessage(char *text)
+int WriteMessage(char *text)
 {
    ConMsg->io_Command = CMD_WRITE;
    ConMsg->io_Data = (APTR)text;

@@ -39,6 +39,8 @@
    =================
    10.12.26 DoGraphTitle(): a title at (0,0) is drawn in the default
             position, as documented, not at (0,0).
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 /* Define this to use Amiga memory allocation for fitting
@@ -71,7 +73,7 @@
    19.06.92 Changed so scaling in both directions is same for Pies
    03.07.92 Added graph.usersub handling
 */
-SetScaling(int force)
+int SetScaling(int force)
 {
    double   XSize,
             YSize,
@@ -181,8 +183,8 @@ SetScaling(int force)
             graph code.
 
 */
-DoPlot(int destination,
-       struct FileHandle *fh)
+int DoPlot(int destination,
+           struct FileHandle *fh)
 {
 #ifdef DEMO_VERSION
    if(destination != DEST_SCREEN)
@@ -299,8 +301,8 @@ DoPlot(int destination,
    12.06.92 Stopped replot from Rexx from infinite looping
    02.07.92 Moved Rexx launch command to DoPlot()
 */
-LineGraph(int               dest,
-          struct FileHandle *fh)
+int LineGraph(int               dest,
+              struct FileHandle *fh)
 {
    DATASET  *d;
    int      i;
@@ -350,8 +352,8 @@ LineGraph(int               dest,
    02.07.92 Moved Rexx launch command to DoPlot()
    27.07.92 Added AMEndLine() for joined lines.
 */
-ScatterGraph(int               dest,
-             struct FileHandle *fh)
+int ScatterGraph(int               dest,
+                 struct FileHandle *fh)
 {
    DATASET  *d;
    int      i;
@@ -405,8 +407,8 @@ ScatterGraph(int               dest,
             centred, at 90% of the height (above a pie). It is worked
             out here each time, so it follows the graph's bounds.
 */
-DoGraphTitle(int                 dest, 
-             struct FileHandle   *fh)
+int DoGraphTitle(int                 dest, 
+                 struct FileHandle   *fh)
 {
    double x = GTitle.x,
           y = GTitle.y;
@@ -452,9 +454,9 @@ DoGraphTitle(int                 dest,
    22.07.92 Added check on error data > 0.0 and moved AMEndLine() so it
             works if the cross bar is of zero width.
 */
-DoErrorBars(int               dest, 
-            struct FileHandle *fh,
-            int               barchart)
+int DoErrorBars(int               dest, 
+                struct FileHandle *fh,
+                int               barchart)
 {
    DATASET  *d;
    int      i;
@@ -523,8 +525,8 @@ DoErrorBars(int               dest,
    08.04.92 Original
    06.05.92 Added check that there is some text
 */
-DoExtraLabels(int               dest,
-              struct FileHandle *fh)
+int DoExtraLabels(int               dest,
+                  struct FileHandle *fh)
 {
    TEXTLIST *l;
    
@@ -549,8 +551,8 @@ DoExtraLabels(int               dest,
    06.05.92 Original
    15.05.92 Added gotdp check before setting pen.
 */
-DoDPMarks(int               dest,
-          struct FileHandle *fh)
+int DoDPMarks(int               dest,
+              struct FileHandle *fh)
 {
    DATASET  *d;
    int      i,
@@ -617,8 +619,8 @@ double alog(double x)
    12.06.92 Moved WaitPointer() to DoPlot()
    03.07.92 Added messages.
 */
-DoFitting(int               dest, 
-          struct FileHandle *fh)
+int DoFitting(int               dest, 
+              struct FileHandle *fh)
 {
    if(fitting.regression)  
    {
@@ -667,8 +669,8 @@ DoFitting(int               dest,
    06.07.92 Altered spacing to max(marksize,fontsize)
    10.12.26 Linux: scaling from points as on the Amiga (display.ppt)
 */
-DoLineKey(int               dest,
-          struct FileHandle *fh)
+int DoLineKey(int               dest,
+              struct FileHandle *fh)
 {
    double   x,                /* Coords of start of key                    */
             y,
@@ -832,8 +834,8 @@ DoLineKey(int               dest,
    27.04.92 Original
    06.05.92 Added clearing of linestyle
 */
-DoSmooth(int               dest,
-         struct FileHandle *fh)
+int DoSmooth(int               dest,
+             struct FileHandle *fh)
 {
    DATASET *d;
    
@@ -938,8 +940,8 @@ DoSmooth(int               dest,
    07.08.92 When displaying coefficients, only puts a + sign if actually
             required.
 */
-DoRobust(int               dest,
-         struct FileHandle *fh)
+int DoRobust(int               dest,
+             struct FileHandle *fh)
 {
    DATASET *d;
    
@@ -1091,7 +1093,7 @@ DoRobust(int               dest,
    if the user wants to abort.
    01.05.92 Original
 */
-CheckIDCMP(struct Window *wind)
+int CheckIDCMP(struct Window *wind)
 {
    /* Variables for IDCMP handling */
    struct   IntuiMessage *message;
@@ -1135,12 +1137,12 @@ CheckIDCMP(struct Window *wind)
    01.07.92 Added writing coefficients to message window. Required memory
             allocation for text buffer.
 */
-DoSVDFit(int               dest,
-         struct FileHandle *fh,
-         int               np,      /* Number of polynomials for SVDFIT    */
-         double            tol,
-         char              *write,  /* Pointer to name of output data      */
-         void (*Func)(double xf, double *pf, int nf))
+int DoSVDFit(int               dest,
+             struct FileHandle *fh,
+             int               np,      /* Number of polynomials for SVDFIT    */
+             double            tol,
+             char              *write,  /* Pointer to name of output data      */
+             void (*Func)(double xf, double *pf, int nf))
 {
    DATASET  *d;
    double   *sigma   = NULL,     /* Standard deviations for SVDFIT         */
@@ -1495,12 +1497,12 @@ nomem:
 
    01.05.92 Original
 */
-WriteFitInfo(struct FileHandle   *Fh,
-             int                 dsetnum,
-             double              *coef,
-             double              *v[],
-             int                 ma,
-             double              *w)
+int WriteFitInfo(struct FileHandle   *Fh,
+                 int                 dsetnum,
+                 double              *coef,
+                 double              *v[],
+                 int                 ma,
+                 double              *w)
 {
    int      error = TRUE,
             i, j;

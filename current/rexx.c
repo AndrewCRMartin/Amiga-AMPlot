@@ -37,6 +37,8 @@
 
    Revision History:
    =================
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ****************************************************************************/
 #include "includes.h"
@@ -635,7 +637,7 @@ void RexxCBounds(struct RexxMsg *rexxmsg)
 
    01.07.92 Original
 */
-RexxDebug()
+int RexxDebug(void)
 {
    char  buffer[200];
 
@@ -1519,7 +1521,7 @@ void RexxReplot(struct RexxMsg *rexxmsg)
    11.12.26 Added PNGPLOT
    11.12.26 Added PDFPLOT
 */
-InitRexx(void)
+int InitRexx(void)
 {
    MAKECOM(rexx_cmd_table[0],  "XY",         &RexxStyle,   0, 0,  FALSE, RXIL_PUBLIC);
    MAKECOM(rexx_cmd_table[1],  "SCATTER",    &RexxStyle,   0, 0,  FALSE, RXIL_PUBLIC);
@@ -1672,7 +1674,7 @@ InitRexx(void)
    -----------------
    02.07.92 Original
 */
-WaitForRexx(void)
+int WaitForRexx(void)
 {
    while(rexx.fromrexx)
    {

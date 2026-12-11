@@ -37,6 +37,8 @@
 
    Revision History:
    =================
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ****************************************************************************/
 /* Includes
@@ -73,10 +75,10 @@
             puts the pen back on its palette colour; PALETTE keeps the
             COMPLEMENT colours up to date
 */
-process_command(char    *buffer,          /* Command line buffer           */
-                DATASET *current_data,    /* Pointer to current dataset    */
-                int     *newdata,         /* Flag to show NEWSET found     */
-                int     *ndata)           /* Result of NDATA keyword       */
+int process_command(char    *buffer,          /* Command line buffer           */
+                    DATASET *current_data,    /* Pointer to current dataset    */
+                    int     *newdata,         /* Flag to show NEWSET found     */
+                    int     *ndata)           /* Result of NDATA keyword       */
 {
    int      i,                   /* Counter                                */
             pen,                 /* pen number                             */
@@ -604,7 +606,7 @@ process_command(char    *buffer,          /* Command line buffer           */
    Caches the bar labels specified in the datafile.
    03.07.92 Original
 */
-CacheBarlabel(int labnum, char *text)
+int CacheBarlabel(int labnum, char *text)
 {
    int         j,
                k;
@@ -654,7 +656,7 @@ CacheBarlabel(int labnum, char *text)
    Caches text for the key specified in the datafile.
    03.07.92 Original
 */
-CacheKeytext(int labnum, char *text)
+int CacheKeytext(int labnum, char *text)
 {
    int         j,
                k;
@@ -707,7 +709,7 @@ CacheKeytext(int labnum, char *text)
    28.07.92 Changed BAR to BARCHART
    10.12.26 Linux: RGBPALETTE and PENRGB
 */
-InitParser(void)
+int InitParser(void)
 {
    int   i;                         /* Counter           */
    

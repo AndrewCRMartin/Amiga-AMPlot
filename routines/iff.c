@@ -59,6 +59,8 @@
    =================
    V1.1     08.12.92
    ANSId and added prototypes
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 
@@ -91,10 +93,10 @@ typedef struct
 
 /* Prototypes
 */
-WriteIFF(struct Window  *wind,
-         struct Screen  *frontScreen,
-         char           *filename,
-         int            flag);
+int WriteIFF(struct Window  *wind,
+             struct Screen  *frontScreen,
+             char           *filename,
+             int            flag);
 IFFP PutPicture(LONG file,
                struct BitMap *bitmap,
                WORD *colorMap, 
@@ -111,10 +113,10 @@ IFFP PutAnILBM(LONG file,
 
 
 /**************************************************************************/
-WriteIFF(struct Window  *wind,
-         struct Screen  *frontScreen,
-         char           *filename,
-         int            flag)
+int WriteIFF(struct Window  *wind,
+             struct Screen  *frontScreen,
+             char           *filename,
+             int            flag)
 {
    int n=0;
    struct ViewPort *picViewPort;

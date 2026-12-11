@@ -52,6 +52,8 @@
 
    Revision History:
    =================
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include <exec/types.h>
@@ -59,9 +61,9 @@
 #include <proto/intuition.h>
 #include <proto/graphics.h>
 
-OnBoolGadget(struct Gadget    *gadg,
-             struct Window    *wind,
-             struct Requester *req)
+int OnBoolGadget(struct Gadget    *gadg,
+                 struct Window    *wind,
+                 struct Requester *req)
 {
    int pos;
    

@@ -34,7 +34,7 @@ double trueangle(double opp, double adj)
 
 
 /***************************************************************************/
-main()
+int main(void)
 {
    double ang1,
           ang2,
@@ -82,17 +82,17 @@ main()
    24.06.92 Original
 */
 #define FUDGE 0.00001
-WedgeClip(double xc,          /* Centre of circle                          */
-          double yc,
-          double r,           /* Radius of circle                          */
-          double m,           /* Slope of line                             */
-          double c,           /* y-offset of line                          */
-          double alpha1,      /* Start angle                               */
-          double alpha2,      /* End angle                                 */
-          double *x1,         /* End of clipped line                       */
-          double *y1,
-          double *x2,
-          double *y2)
+int WedgeClip(double xc,          /* Centre of circle                          */
+              double yc,
+              double r,           /* Radius of circle                          */
+              double m,           /* Slope of line                             */
+              double c,           /* y-offset of line                          */
+              double alpha1,      /* Start angle                               */
+              double alpha2,      /* End angle                                 */
+              double *x1,         /* End of clipped line                       */
+              double *y1,
+              double *x2,
+              double *y2)
 {
    double   g1,               /* Slope of radius at alpha1                 */
             g2,               /* Slope of radius at alpha2                 */

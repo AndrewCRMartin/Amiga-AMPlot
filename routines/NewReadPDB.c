@@ -119,6 +119,8 @@ BUGS:  The subroutine cannot read files with Fortran carriage control!
 
       V1.7     01.10.92
       Changed to use fgets()
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include <stdio.h>
@@ -172,9 +174,9 @@ BUGS:  The subroutine cannot read files with Fortran carriage control!
    19.06.92 V1.6     Corrected use of stdlib
    01.10.92 V1.7     Changed to use fgets()
 */
-ReadPDB(FILE *fp,
-        PDB  *pdb,
-        int  *natom)
+int ReadPDB(FILE *fp,
+            PDB  *pdb,
+            int  *natom)
 {
    int   i,
          SIZE=sizeof(PDB);

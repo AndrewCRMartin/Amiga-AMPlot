@@ -90,7 +90,8 @@
 #define RGBHSL_SIZE	29		/* Number of words per image */
 
 /* 10.12.26 ACRM: defined in hsl.c, called from color.c */
-SHORT HSLToRGB();
-VOID  RGBToHSL();
+SHORT HSLToRGB(USHORT hue, USHORT saturation, USHORT luminance);
+VOID  RGBToHSL(USHORT rgb, USHORT *returnhue, USHORT *returnsat,
+               USHORT *returnlum);
 
 

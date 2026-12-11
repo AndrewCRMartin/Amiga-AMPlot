@@ -62,12 +62,14 @@
    =================
    V1.1  08.12.92
    Includes string.h
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
    
 ***************************************************************************/
 #include <string.h>
 
-pad(char *string,
-    int  length)
+int pad(char *string,
+        int  length)
 {
    int i;
    
@@ -77,8 +79,8 @@ pad(char *string,
    return(0);
 }
 
-padterm(char *string,
-        int  length)
+int padterm(char *string,
+            int  length)
 {
    int i;
    

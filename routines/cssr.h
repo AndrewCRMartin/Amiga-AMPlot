@@ -45,6 +45,7 @@
 
    Revision History:
    =================
+   11.12.26 Return types given in the prototypes (int where there was none)
 
 ***************************************************************************/
 #include "mylib:pdb.h"
@@ -76,34 +77,34 @@ typedef struct cssr_entry CSSR;
 /**************************************************************************/
 /* Prototypes
 */
-ReadCSSR(FILE  *fp,
-         CSSR  *cssr,
-         int   *natom,
-         char  *name,
-         char  *title);
-ReadCSSRasPDB(FILE  *fp,
-              PDB   *pdb,
-              int   *natom);
-NormaliseCSSR(CSSR *cssr,
-              double cell[3],
-              double alpha,
-              double beta,
-              double gamma);
-NormalisePDB(PDB   *pdb,
-             double cell[3],
-             double alpha,
-             double beta,
-             double gamma);
-ortho(double cell[3],
-      double alpha,
-      double beta,
-      double gamma,
-      double amatrx[3][3],
-      int   isw,
-      int   ncode);
-invert33(double s[3][3],
-         double ss[3][3]);
-WriteCSSR(FILE *fp,
-          CSSR *cssr,
-          char *name,
-          char *title);
+int ReadCSSR(FILE  *fp,
+             CSSR  *cssr,
+             int   *natom,
+             char  *name,
+             char  *title);
+int ReadCSSRasPDB(FILE  *fp,
+                  PDB   *pdb,
+                  int   *natom);
+int NormaliseCSSR(CSSR *cssr,
+                  double cell[3],
+                  double alpha,
+                  double beta,
+                  double gamma);
+int NormalisePDB(PDB   *pdb,
+                 double cell[3],
+                 double alpha,
+                 double beta,
+                 double gamma);
+int ortho(double cell[3],
+          double alpha,
+          double beta,
+          double gamma,
+          double amatrx[3][3],
+          int   isw,
+          int   ncode);
+int invert33(double s[3][3],
+             double ss[3][3]);
+int WriteCSSR(FILE *fp,
+              CSSR *cssr,
+              char *name,
+              char *title);

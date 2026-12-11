@@ -37,6 +37,8 @@
 
    Revision History:
    =================
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 /* Includes
@@ -52,8 +54,8 @@
    12.06.92 Stopped replot from Rexx from infinite looping
    02.07.92 Moved Rexx launch command to DoPlot()
 */
-BarGraph(int               dest,
-         struct FileHandle *fh)
+int BarGraph(int               dest,
+             struct FileHandle *fh)
 {
    DATASET  *d;
    int      NData,
@@ -265,14 +267,14 @@ BarGraph(int               dest,
    08.06.92 Original
    09.06.92 Corrected treatment of Stacked style
 */   
-doBar(int               dest,
-      struct FileHandle *fh,
-      double            x1, 
-      double            y1,
-      double            x2, 
-      double            y2,
-      int               PlotNum,
-      int               pen)
+int doBar(int               dest,
+          struct FileHandle *fh,
+          double            x1, 
+          double            y1,
+          double            x2, 
+          double            y2,
+          int               PlotNum,
+          int               pen)
 {
    double   shrink;
    int      pattern = 0;

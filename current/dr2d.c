@@ -52,6 +52,8 @@
    10.12.26 Linux: pens' colours (DR2DSetPenColour(), DR2DPen()): the
             colour map has one for each pen after its 7 greys, and filled
             marks are filled in the pen colour, not black.
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ****************************************************************************/
 /* Includes
@@ -184,12 +186,12 @@ static long WriteIEEEs(IEEE *values, long n)
    10.12.26 Linux: the colour map also has the pens' colours
             (DR2DSetPenColour())
 */
-InitDR2D(char     *filename,
-         double   xmin,
-         double   xmax,
-         double   ymin,
-         double   ymax,
-         char     *AltFontName)
+int InitDR2D(char     *filename,
+             double   xmin,
+             double   xmax,
+             double   ymin,
+             double   ymax,
+             char     *AltFontName)
 {
    DRHDstruct     header;
    BBOXstruct     bbox;
@@ -358,7 +360,7 @@ double DR2DStrWidth(char *string, int fontnum, double size)
    15.07.92 Original
    17.07.92 Added initialisation of fonsnum
 */
-DefineDR2DFonts(void)
+int DefineDR2DFonts(void)
 {
    long  iff_error = 0;
    int   j;
@@ -387,7 +389,7 @@ DefineDR2DFonts(void)
 
    15.07.92 Original
 */
-UseDR2DFont(char *fontname)
+int UseDR2DFont(char *fontname)
 {
    int known = FALSE,
        j;
@@ -434,7 +436,7 @@ UseDR2DFont(char *fontname)
    15.07.92 Original
    16.07.92 Changed to number font chunks from 0
 */
-PutFONS(char *Font)
+int PutFONS(char *Font)
 {
    FONSstruct  fons;
    
@@ -466,7 +468,7 @@ PutFONS(char *Font)
 }
 
 /***************************************************************************/
-SetDR2DAttributes(int dash, int fill, int colour, IEEE thick)
+int SetDR2DAttributes(int dash, int fill, int colour, IEEE thick)
 {
    ATTRstruct attr;
    UBYTE      chunk[14],            /* The ATTR chunk, as written         */
@@ -497,7 +499,7 @@ SetDR2DAttributes(int dash, int fill, int colour, IEEE thick)
 }
 
 /***************************************************************************/
-DefineDashes(void)
+int DefineDashes(void)
 {
    IEEE        Dashes[8];
    
@@ -550,7 +552,7 @@ DefineDashes(void)
    Write a Line dash pattern definitions chunk
    15.07.92 Original
 */
-PutDashDef(int id, int ndash, IEEE *dashes)
+int PutDashDef(int id, int ndash, IEEE *dashes)
 {
    DASHstruct  dash;
    UBYTE       head[4],             /* The DASH header, as written        */
@@ -615,8 +617,8 @@ void EndDR2D(void)
    Do a move to
    04.06.92 Original
 */
-DR2DMove(double            x,
-         double            y)
+int DR2DMove(double            x,
+             double            y)
 {
    if(PathLen > 0)   /* Flush the current path */
       DR2DStroke();
@@ -641,8 +643,8 @@ DR2DMove(double            x,
    Do a draw to
    04.06.92 Original
 */
-DR2DDraw(double            x,
-         double            y)
+int DR2DDraw(double            x,
+             double            y)
 {
    /* 10.12.26 The array is full at PathLen == MaxPath (was >, which wrote
       past its end); and do not write to it if it could not be lengthened.
@@ -677,7 +679,7 @@ DR2DDraw(double            x,
    04.06.92 Original
    15.07.92 Rewrite for iffparse
 */
-DR2DStroke(void)
+int DR2DStroke(void)
 {
    IFFERROR=PushChunk(iff, 0, ID_OPLY, IFFSIZE_UNKNOWN);
    
@@ -710,7 +712,7 @@ DR2DStroke(void)
    Close and Flush the current path
    16.07.92 Original
 */
-DR2DCloseStroke(void)
+int DR2DCloseStroke(void)
 {
    IFFERROR=PushChunk(iff, 0, ID_CPLY, IFFSIZE_UNKNOWN);
    
@@ -745,7 +747,7 @@ DR2DCloseStroke(void)
    Call before InitDR2D(), which writes the colour map.
    10.12.26 Original
 */
-DR2DSetPenColour(int pen, int own, ULONG rgb)
+int DR2DSetPenColour(int pen, int own, ULONG rgb)
 {
    if(pen >= 1 && pen <= DR2DMAXPEN)
    {
@@ -761,7 +763,7 @@ DR2DSetPenColour(int pen, int own, ULONG rgb)
    Linux only: draw in pen's (1-6) colour: its own, or black.
    10.12.26 Original
 */
-DR2DPen(int pen)
+int DR2DPen(int pen)
 {
    if(pen >= 1 && pen <= DR2DMAXPEN && DR2DPenOwn[pen-1])
       CurDR2DColour = DR2DGREYS + pen - 1;
@@ -780,7 +782,7 @@ DR2DPen(int pen)
    15.07.92 Original
    16.07.92 Dimension is inches so /72.0
 */
-DR2DThick(double thick)
+int DR2DThick(double thick)
 {
    thick /= 72.0;
    
@@ -797,7 +799,7 @@ DR2DThick(double thick)
    15.07.92 Original
    17.07.92 Corrected to bump pattern number so solid line is 0
 */
-DR2DSetDash(int pattern)
+int DR2DSetDash(int pattern)
 {
    CurDR2DDash = pattern + 1;
    if(!IFFERROR)
@@ -816,14 +818,14 @@ DR2DSetDash(int pattern)
    28.07.92 Now fill in white before hatching. Also check IFFERROR for
             shade fills
 */
-DR2DFillRect(double x1, 
-             double y1, 
-             double x2, 
-             double y2,
-             int    pattern, 
-             int    hatch, 
-             double spacing,
-             double hatchthick)
+int DR2DFillRect(double x1, 
+                 double y1, 
+                 double x2, 
+                 double y2,
+                 int    pattern, 
+                 int    hatch, 
+                 double spacing,
+                 double hatchthick)
 
 {
    double   step;
@@ -1010,8 +1012,8 @@ DR2DFillRect(double x1,
    15.07.92 Original
    17.07.92 Changed to use FindDR2DFont()
 */
-DR2DSetFont(char     *Font,
-            double   size)
+int DR2DSetFont(char     *Font,
+                double   size)
 {
    int fontnum;
    
@@ -1034,7 +1036,7 @@ DR2DSetFont(char     *Font,
    Returns -1 if font not found.
    17.07.92 Original
 */
-FindDR2DFont(char *font)
+int FindDR2DFont(char *font)
 {
    int j,
        known = FALSE;
@@ -1061,7 +1063,7 @@ FindDR2DFont(char *font)
    Write a layer chunk
    16.07.92 Original
 */
-DefineLayer(int id, char *name)
+int DefineLayer(int id, char *name)
 {
    LAYRstruct  layer;
    int         j;
@@ -1103,9 +1105,9 @@ DefineLayer(int id, char *name)
    16.07.92 Original
    20.07.92 Changed to use DR2DShowText()
 */
-DR2DLText(double x,
-          double y, 
-          char   *string)
+int DR2DLText(double x,
+              double y, 
+              char   *string)
 {
    DR2DShowText(string, 0, x, y);
 
@@ -1119,10 +1121,10 @@ DR2DLText(double x,
    17.07.92 Changed to use DR2DStrWidth()
    20.07.92 Changed to use DR2DShowText()
 */
-DR2DCTText(double x, 
-           double y, 
-           double offset, 
-           char   *text)
+int DR2DCTText(double x, 
+               double y, 
+               double offset, 
+               char   *text)
 {
    offset/=72.0;
    
@@ -1142,9 +1144,9 @@ DR2DCTText(double x,
    17.07.92 Changed to use DR2DStrWidth()
    20.07.92 Changed to use DR2DShowText()
 */
-DR2DCBText(double x, 
-           double y, 
-           char   *string)
+int DR2DCBText(double x, 
+               double y, 
+               char   *string)
 {
    x -= DR2DStrWidth(string, CurrentDR2DFont, DR2DFonty) / 2.0;
    DR2DShowText(string, 0, x, y);
@@ -1159,9 +1161,9 @@ DR2DCBText(double x,
    16.07.92 Original
    20.07.92 Changed to use DR2DShowText()
 */
-DR2DLCText(double x, 
-           double y, 
-           char   *string)
+int DR2DLCText(double x, 
+               double y, 
+               char   *string)
 {
    y -= DR2DFonty/3.0;
    DR2DShowText(string, 0, x, y);
@@ -1178,15 +1180,15 @@ DR2DLCText(double x,
    17.07.92 Corrected label offset calc. Changed to use DR2DStrWidth()
    20.07.92 Changed to use DR2DShowText()
 */
-DR2DVText(double x, 
-          double y, 
-          double xoff, 
-          char   *text, 
-          char   *TitleFont, 
-          double TitleSize, 
-          char   *label, 
-          char   *LabelFont, 
-          double LabelSize)
+int DR2DVText(double x, 
+              double y, 
+              double xoff, 
+              char   *text, 
+              char   *TitleFont, 
+              double TitleSize, 
+              char   *label, 
+              char   *LabelFont, 
+              double LabelSize)
 {
    xoff      /= 72.0;
    LabelSize /= 72.0;
@@ -1206,15 +1208,15 @@ DR2DVText(double x,
    Draws a (filled) arc.
    16.07.92 Original (based on HPGL version)
 */
-DR2DArc(double xc, 
-        double yc, 
-        double dlength, 
-        double startangle, 
-        double endangle, 
-        int    pattern,
-        int    hatch,
-        double hatchstep,
-        double hatchthick)
+int DR2DArc(double xc, 
+            double yc, 
+            double dlength, 
+            double startangle, 
+            double endangle, 
+            int    pattern,
+            int    hatch,
+            double hatchstep,
+            double hatchthick)
 {
    double x,
           y,
@@ -1393,10 +1395,10 @@ DR2DArc(double xc,
    17.07.92 Added casting of calls to AMMove() and AMDraw()
    10.12.26 Linux: filled marks in the pen colour, not black
 */
-DR2DMark(double x, 
-         double y, 
-         int    mark, 
-         double size)
+int DR2DMark(double x, 
+             double y, 
+             int    mark, 
+             double size)
 {
    double   ang;
 
@@ -1563,10 +1565,10 @@ DR2DMark(double x,
    17.07.92 Changed to use DR2DStrWidth(). Moved left 1 pt.
    20.07.92 Changed to use DR2DShowText()
 */
-DR2DROffText(double x, 
-             double y, 
-             double offset,
-             char   *string)
+int DR2DROffText(double x, 
+                 double y, 
+                 double offset,
+                 char   *string)
 {
    offset -= 1;
    offset /= 72.0;
@@ -1587,10 +1589,10 @@ DR2DROffText(double x,
    
    20.07.92 Original based on HPGL version.
 */
-DR2DShowText(char    *text, 
-             int     orientation,
-             double  XBase,
-             double  YBase)
+int DR2DShowText(char    *text, 
+                 int     orientation,
+                 double  XBase,
+                 double  YBase)
 {
    char        buffer[MAXBUFF];
    int         i, j,
@@ -1793,7 +1795,7 @@ DR2DShowText(char    *text,
    
    20.07.92 Original
 */
-DR2DOutputString(char *string, double x, double y, int orientation)
+int DR2DOutputString(char *string, double x, double y, int orientation)
 {
    STXTstruct  stxt;
    UBYTE       head[24],            /* The STXT header, as written        */

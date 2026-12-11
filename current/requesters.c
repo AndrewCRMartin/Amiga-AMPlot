@@ -37,6 +37,8 @@
 
    Revision History:
    =================
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include "includes.h"
@@ -998,7 +1000,7 @@ struct NewWindow *BuildPieLabReq(struct Screen *scrn)
    04.08.92 Removed SelectPens. Just assume the user has defined sensible
             (V2-like) pen colours
 */
-BuildAllWindows(struct Screen *scrn)
+int BuildAllWindows(struct Screen *scrn)
 {
 /*
 //   SelectPens(scrn, &tlpen, &brpen);
@@ -1045,7 +1047,7 @@ BuildAllWindows(struct Screen *scrn)
    10.12.26 Each frees its own NewWindow: all freed NWPaper (a double
             free on the second; the rest were never freed).
 */
-FreeAllGadgets(void)
+int FreeAllGadgets(void)
 {
    if(NWPaper)       { FreeSTSGadgets(NWPaper->FirstGadget);       free(NWPaper); }
    if(NWSetPens)     { FreeSTSGadgets(NWSetPens->FirstGadget);     free(NWSetPens); }

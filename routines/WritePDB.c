@@ -58,6 +58,8 @@
    
    V1.3     01.06.92
    Corrected header, to match standard. Autodoc'd, ANSIed. Added FPU check.
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include <stdio.h>
@@ -85,8 +87,8 @@
    08.03.89 Original
    01.06.92 ANSIed and autodoc'd
 */
-WritePDB(FILE *fp,
-         PDB  *pdb)
+int WritePDB(FILE *fp,
+             PDB  *pdb)
 {
    PDB *p;
 
@@ -105,8 +107,8 @@ WritePDB(FILE *fp,
    28.03.90 Changed to match ReadPDB() V1.2 for column widths
    01.06.92 ANSIed and autodoc'd
 */
-WritePDBRecord(FILE *fp,
-               PDB  *pdb)
+int WritePDBRecord(FILE *fp,
+                   PDB  *pdb)
 {
    fprintf(fp,"%6s%5d  %4s%4s%1s%4d%1s   %8.3lf%8.3lf%8.3lf%6.2lf%6.2lf\n",
            pdb->junk,

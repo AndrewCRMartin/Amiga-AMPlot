@@ -57,6 +57,8 @@
    for boolean gadgets (1 & 3), so a check box's static border was
    passed to free(). Non-STS gadgets are now stepped past (the loop
    never moved on from one) and the list of them is NULL-terminated.
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include "sts_include.h"
@@ -152,7 +154,7 @@ struct Gadget *FreeSTSGadgets(struct Gadget *firstgadget)
    Frees a linked list of borders. This routine is called by 
    FreeSTSGadgets()
 */
-FreeBorders(struct Border *bord)
+int FreeBorders(struct Border *bord)
 {
    struct Border *bord1,
                  *bord2;
@@ -175,7 +177,7 @@ FreeBorders(struct Border *bord)
    Frees a linked list of IntuiText. This routine is called by 
    FreeSTSGadgets()
 */
-FreeIText(struct IntuiText *itext)
+int FreeIText(struct IntuiText *itext)
 {
    struct IntuiText *itext1,
                     *itext2;
@@ -197,7 +199,7 @@ FreeIText(struct IntuiText *itext)
    Frees menus, items, subitems and associated IntuiText which have been
    allocated by BuildMenu() and BuildMenuItem()
 */
-FreeSTSMenus(struct Menu *menu)
+int FreeSTSMenus(struct Menu *menu)
 {
    struct Menu       *m,
                      *m_temp;

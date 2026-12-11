@@ -164,6 +164,8 @@
       10.12.26 Linux: PSColour() and PSPenColour(), a pen colour that
       lines, marks, text and hatching are drawn in. Fills of grey reset
       to it, not to black.
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ****************************************************************************/
 /* Defines
@@ -227,11 +229,11 @@ static unsigned long PSRGB = 0;     /* 10.12.26 The pen colour: 0xRRGGBB  */
             encoding (/typecheck in definefont); 144 entries, codes
             0-143, as the list that follows starts at 144 (dotlessi).
 */
-PSInit(char    *FName,
-       char    *creator,
-       double  EPSFxoff,
-       double  EPSFyoff,
-       char    *AltFont)
+int PSInit(char    *FName,
+           char    *creator,
+           double  EPSFxoff,
+           double  EPSFyoff,
+           char    *AltFont)
 {
    struct rm *time_struc;
    long   time_value;
@@ -488,9 +490,9 @@ PSInit(char    *FName,
    23.06.92 Added UpdateLimits()
    30.06.92 Removed redundant sprintf()'s
 */
-PSCross(double X,
-        double Y,
-        double size)
+int PSCross(double X,
+            double Y,
+            double size)
 {
    size /= 2.0;
    
@@ -523,9 +525,9 @@ PSCross(double X,
    23.06.92 Added UpdateLimits()
    30.06.92 Removed redundant sprintf()'s
 */
-PSBox(double X,
-      double Y,
-      double size)
+int PSBox(double X,
+          double Y,
+          double size)
 {
    size /= 2.0;
    
@@ -562,9 +564,9 @@ PSBox(double X,
    30.06.92 Removed redundant sprintf()'s
    10.12.26 Linux: filled in the pen colour (PSColour()), not black
 */
-PSFillBox(double X,
-          double Y,
-          double size)
+int PSFillBox(double X,
+              double Y,
+              double size)
 {
    size /= 2.0;
    
@@ -603,9 +605,9 @@ PSFillBox(double X,
    23.06.92 Added UpdateLimits()
    30.06.92 Removed redundant sprintf()'s
 */
-PSCircle(double X,
-         double Y,
-         double size)
+int PSCircle(double X,
+             double Y,
+             double size)
 {
    size /= 2.0;
    
@@ -629,9 +631,9 @@ PSCircle(double X,
    30.06.92 Removed redundant sprintf()'s
    10.12.26 Linux: filled in the pen colour (PSColour()), not black
 */
-PSFillCircle(double X,
-             double Y,
-             double size)
+int PSFillCircle(double X,
+                 double Y,
+                 double size)
 {
    size /= 2.0;
    
@@ -658,9 +660,9 @@ PSFillCircle(double X,
    23.06.92 Added UpdateLimits()
    30.06.92 Removed redundant sprintf()'s
 */
-PSDiamond(double X,
-          double Y,
-          double size)
+int PSDiamond(double X,
+              double Y,
+              double size)
 {
    size /= 2.0;
    
@@ -695,9 +697,9 @@ PSDiamond(double X,
    30.06.92 Removed redundant sprintf()'s
    10.12.26 Linux: filled in the pen colour (PSColour()), not black
 */
-PSFillDiamond(double X,
-              double Y,
-              double size)
+int PSFillDiamond(double X,
+                  double Y,
+                  double size)
 {
    size /= 2.0;
    
@@ -734,8 +736,8 @@ PSFillDiamond(double X,
    Move to X,Y
    23.06.92 Added UpdateLimits()
 */
-PSMove(double X,
-       double Y)
+int PSMove(double X,
+           double Y)
 {
    sprintf(PS_pbuf,"%7.4f xunits %7.4f yunits moveto\n",X,Y);
    myputs(PSFile,PS_pbuf);
@@ -751,8 +753,8 @@ PSMove(double X,
    Draw to X,Y
    23.06.92 Added UpdateLimits()
 */
-PSDraw(double X,
-       double Y)
+int PSDraw(double X,
+           double Y)
 {
    sprintf(PS_pbuf,"%7.4f xunits %7.4f yunits lineto\n",X,Y);
    myputs(PSFile,PS_pbuf);
@@ -767,8 +769,8 @@ PSDraw(double X,
    -----------------------------
    Draw X,Y in relative units (measured in points)
 */
-PSDrawRel(double X,
-          double Y)
+int PSDrawRel(double X,
+              double Y)
 {
    sprintf(PS_pbuf,"%7.4f %7.4f rlineto\n",X,Y);
    myputs(PSFile,PS_pbuf);
@@ -782,7 +784,7 @@ PSDrawRel(double X,
    Actually draw what you've just done onto the paper
    30.06.92 Removed redundant sprintf()'s
 */
-PSStroke(void)
+int PSStroke(void)
 {
    myputs(PSFile,"stroke\n");
 
@@ -794,7 +796,7 @@ PSStroke(void)
    -----------
    End of page
 */
-PSEnd(void)
+int PSEnd(void)
 {
    if(!EPSF)myputs(PSFile,"showpage\n");
    myputs(PSFile,"%%Trailer\n");
@@ -814,9 +816,9 @@ PSEnd(void)
             current rightJustifyText
    15.09.92 Multiply string width by 0.65
 */
-PSRCText(double X,
-         double Y,
-         char   *label)
+int PSRCText(double X,
+             double Y,
+             char   *label)
 {
    /* Define the current line */
    sprintf(PS_pbuf,"/Line %7.4f yunits TextHeight 2 div sub 2 add def\n",Y);
@@ -846,9 +848,9 @@ PSRCText(double X,
             current rightJustifyText
    15.09.92 Multiply string width by 0.65
 */
-PSRText(double X,
-        double Y,
-        char   *label)
+int PSRText(double X,
+            double Y,
+            char   *label)
 {
    /* Define the current line */
    sprintf(PS_pbuf,"/Line %7.4f yunits def\n",Y);
@@ -876,9 +878,9 @@ PSRText(double X,
             current rightJustifyText
    15.09.92 Multiply string width by 0.65
 */
-PSRTText(double X,
-         double Y,
-         char   *label)
+int PSRTText(double X,
+             double Y,
+             char   *label)
 {
    /* Define the current line */
    sprintf(PS_pbuf,"/Line %7.4f yunits TextHeight 2 div sub 2 add \
@@ -905,9 +907,9 @@ TextHeight sub def\n",Y);
    30.06.92 Removed redundant sprintf()'s
    15.09.92 Multiply string width by 0.65
 */
-PSLText(double X,
-        double Y,
-        char   *label)
+int PSLText(double X,
+            double Y,
+            char   *label)
 {
    /* Define the current line and position */
    sprintf(PS_pbuf,"%7.4f xunits\n",X);
@@ -932,9 +934,9 @@ PSLText(double X,
    30.06.92 Removed redundant sprintf()'s
    15.09.92 Multiply string width by 0.65
 */
-PSLTText(double X,
-         double Y,
-         char   *label)
+int PSLTText(double X,
+             double Y,
+             char   *label)
 {
    /* Define the current line and position */
    sprintf(PS_pbuf,"%7.4f xunits\n",X);
@@ -964,12 +966,12 @@ TextHeight sub def\n",Y);
             current rightJustifyText
    15.09.92 Multiply string width by 0.65
 */
-PSRText2(double X1,
-         double X,
-         double Y1,
-         double Y,
-         char   *scale,
-         char   *label)
+int PSRText2(double X1,
+             double X,
+             double Y1,
+             double Y,
+             char   *scale,
+             char   *label)
 {
    /* Define the current line */
    sprintf(PS_pbuf,"/Line %7.4f yunits %7.4f %6s add TextHeight 2 div sub 7 \
@@ -1001,12 +1003,12 @@ add def\n",Y1,Y,scale);
             current rightJustifyText
    15.09.92 Multiply string width by 0.65
 */
-PSRTText2(double X1,
-          double X,
-          double Y1,
-          double Y,
-          char   *scale,
-          char   *label)
+int PSRTText2(double X1,
+              double X,
+              double Y1,
+              double Y,
+              char   *scale,
+              char   *label)
 {
    /* Define the current line */
    sprintf(PS_pbuf,"/Line %7.4f yunits %7.4f %6s add TextHeight 2 div sub 7 add \
@@ -1036,12 +1038,12 @@ TextHeight sub def\n",Y1,Y,scale);
    30.06.92 Removed redundant sprintf()'s
    15.09.92 Multiply string width by 0.65
 */
-PSLText2(double X1,
-         double X,
-         double Y1,
-         double Y,
-         char   *scale,
-         char   *label)
+int PSLText2(double X1,
+             double X,
+             double Y1,
+             double Y,
+             char   *scale,
+             char   *label)
 {
    /* Define the current line and position */
    sprintf(PS_pbuf,"%7.4f xunits %7.4f %6s add\n",X1,X,scale);
@@ -1069,12 +1071,12 @@ def\n",Y1,Y,scale);
    30.06.92 Removed redundant sprintf()'s
    15.09.92 Multiply string width by 0.65
 */
-PSLTText2(double X1,
-          double X,
-          double Y1,
-          double Y,
-          char   *scale,
-          char   *label)
+int PSLTText2(double X1,
+              double X,
+              double Y1,
+              double Y,
+              char   *scale,
+              char   *label)
 {
    /* Define the current line and position */
    sprintf(PS_pbuf,"%7.4f xunits %7.4f %6s add\n",X1,X,scale);
@@ -1102,10 +1104,10 @@ TextHeight sub def\n",Y1,Y,scale);
    30.06.92 Removed redundant sprintf()'s
    15.09.92 Multiply string width by 0.65
 */
-PSCBText(double X,
-         double Y,
-         double Offset,
-         char   *label)
+int PSCBText(double X,
+             double Y,
+             double Offset,
+             char   *label)
 {
    char *buffer;
    
@@ -1192,8 +1194,8 @@ char *correctcase(char *font)
    23.06.92 Set TextHeight
    15.09.92 Changed to support Amiga reencoding
 */
-PSFont(char    *fontname,
-       double  size)
+int PSFont(char    *fontname,
+           double  size)
 {
    char font[80];
    
@@ -1224,7 +1226,7 @@ PSFont(char    *fontname,
    -------------------------
    Set a line dash pattern which must be supplied as a string
 */
-PSSetDash(char *linepatt)
+int PSSetDash(char *linepatt)
 {
    sprintf(PS_pbuf,"[%s] 0 setdash\n",linepatt);
    myputs(PSFile,PS_pbuf);
@@ -1238,7 +1240,7 @@ PSSetDash(char *linepatt)
    Clear the dash pattern to a full line
    30.06.92 Removed redundant sprintf()'s
 */
-PSClearDash(void)
+int PSClearDash(void)
 {
    myputs(PSFile,"[] 0 setdash\n");
 
@@ -1250,7 +1252,7 @@ PSClearDash(void)
    -------------------------
    Set the line thickness
 */
-PSThick(double thickness)
+int PSThick(double thickness)
 {
    sprintf(PS_pbuf,"%f setlinewidth\n",thickness);
    myputs(PSFile,PS_pbuf);
@@ -1266,7 +1268,7 @@ PSThick(double thickness)
    hatching are drawn in it, and grey fills reset to it.
    10.12.26 Original
 */
-PSColour(unsigned long rgb)
+int PSColour(unsigned long rgb)
 {
    PSRGB = rgb & 0xFFFFFFUL;
    return(PSPenColour());
@@ -1279,7 +1281,7 @@ PSColour(unsigned long rgb)
    grey or white fill.
    10.12.26 Original
 */
-PSPenColour(void)
+int PSPenColour(void)
 {
    if(PSRGB == 0)
       myputs(PSFile,"0.000 setgray\n");
@@ -1309,10 +1311,10 @@ PSPenColour(void)
             current rightJustifyText
    15.09.92 Multiply string width by 0.65
 */
-PSROffText(double X,
-           double Y,
-           double offset,
-           char   *label)
+int PSROffText(double X,
+               double Y,
+               double offset,
+               char   *label)
 {
    /* Define the current line */
    sprintf(PS_pbuf,"/Line %7.4f yunits TextHeight 2 div sub 2 add def\n",Y);
@@ -1343,15 +1345,15 @@ PSROffText(double X,
    30.06.92 Removed redundant sprintf()'s
    15.09.92 Multiply string width by 0.65
 */
-PSVText(double x,          /* Data coord position (to be offset)           */
-        double y,          /* Data coord position                          */
-        double xoff,       /* X-offset in pts                              */
-        char   *text,      /* Text to be written                           */
-        char   *font,      /* Font in which to write it                    */
-        double size,       /* Size of font                                 */
-        char   *label,     /* Label to be used to calc x offset            */
-        char   *lfont,     /* Font of this label                           */
-        double lsize)      /* Size of this label                           */
+int PSVText(double x,          /* Data coord position (to be offset)           */
+            double y,          /* Data coord position                          */
+            double xoff,       /* X-offset in pts                              */
+            char   *text,      /* Text to be written                           */
+            char   *font,      /* Font in which to write it                    */
+            double size,       /* Size of font                                 */
+            char   *label,     /* Label to be used to calc x offset            */
+            char   *lfont,     /* Font of this label                           */
+            double lsize)      /* Size of this label                           */
 {
    /* Put the text on the stack */
    sprintf(PS_pbuf,"(%s) dup\n",SimplifyText(text));
@@ -1398,9 +1400,9 @@ PSVText(double x,          /* Data coord position (to be offset)           */
    30.06.92 Removed redundant sprintf()'s
    15.09.92 Multiply string width by 0.65
 */
-PSLCText(double X,
-         double Y,
-         char   *label)
+int PSLCText(double X,
+             double Y,
+             char   *label)
 {
    /* Define the current line and position */
    sprintf(PS_pbuf,"%7.4f xunits\n",X);
@@ -1424,7 +1426,7 @@ PSLCText(double X,
 
    08.05.92 Original
 */
-PSShowText(char *text)
+int PSShowText(char *text)
 {
    char  buffer[MAXBUFF];
    int   i, j;
@@ -1524,7 +1526,7 @@ PSShowText(char *text)
    23.06.92 Added UpdateLimits()
    10.12.26 Linux: hatched in the pen colour (PSColour())
 */
-PSHatchBox(double x1, double y1, double x2, double y2, int pattern)
+int PSHatchBox(double x1, double y1, double x2, double y2, int pattern)
 {
    /* First clear to white */
    myputs(PSFile,"1.000 setgray\n");
@@ -1597,11 +1599,11 @@ PSHatchBox(double x1, double y1, double x2, double y2, int pattern)
    angles (in degrees).
    23.06.92 Original
 */
-PSArc(double xc, 
-      double yc, 
-      double rad, 
-      double start, 
-      double end)
+int PSArc(double xc, 
+          double yc, 
+          double rad, 
+          double start, 
+          double end)
 {
    double x,
           y;
@@ -1641,8 +1643,8 @@ PSArc(double xc,
    23.06.92 Original
 */
 #include <exec/memory.h>
-PSFixBoundingBox(struct Window *wind,
-                 char *filename)
+int PSFixBoundingBox(struct Window *wind,
+                     char *filename)
 {
    struct FileHandle *file = NULL;
    ULONG             filelen;
@@ -1699,8 +1701,8 @@ Cleanup:
    Does the actual work of fixing the BoundingBox information.
    23.06.92 Original
 */
-static FixBBox(char *script,
-               int  filelen)
+static int FixBBox(char *script,
+                   int  filelen)
 {
    char  *ptr,
          *ptr2,
@@ -1751,10 +1753,10 @@ static FixBBox(char *script,
    Updates the static global PS plotting coordinate limits.
    23.06.92 Original
 */
-static UpdateLimits(double X,
-                    double Y, 
-                    double XOff, 
-                    double YOff)
+static int UpdateLimits(double X,
+                        double Y, 
+                        double XOff, 
+                        double YOff)
 {
    /* Scale X and Y */
    X *= PSxpicsize * 72.0;
@@ -1778,7 +1780,7 @@ static UpdateLimits(double X,
    ---------------------------------------------
    29.06.92 Original
 */
-PSTriangle(double X, double Y, double size)
+int PSTriangle(double X, double Y, double size)
 {
    size /= 2.0;
    
@@ -1806,7 +1808,7 @@ PSTriangle(double X, double Y, double size)
    -----------------------------------------------
    29.06.92 Original
 */
-PSFillTriangle(double X, double Y, double size)
+int PSFillTriangle(double X, double Y, double size)
 {
    size /= 2.0;
    
@@ -1833,7 +1835,7 @@ PSFillTriangle(double X, double Y, double size)
    ----------------------------------------------
    29.06.92 Original
 */
-PSInvTriangle(double X, double Y, double size)
+int PSInvTriangle(double X, double Y, double size)
 {
    size /= 2.0;
    
@@ -1861,7 +1863,7 @@ PSInvTriangle(double X, double Y, double size)
    --------------------------------------------------
    29.06.92 Original
 */
-PSFillInvTriangle(double X, double Y, double size)
+int PSFillInvTriangle(double X, double Y, double size)
 {
    size /= 2.0;
    
@@ -1888,7 +1890,7 @@ PSFillInvTriangle(double X, double Y, double size)
    ---------------------------------------
    29.06.92 Original
 */
-PSPlus(double X, double Y, double size)
+int PSPlus(double X, double Y, double size)
 {
    size /= 2.0;
    
@@ -1926,10 +1928,10 @@ PSPlus(double X, double Y, double size)
    27.07.92 Changed update limits to account better for descenders.
    15.09.92 Multiply string width by 0.65
 */
-PSCTText(double X,
-         double Y,
-         double Offset,
-         char   *label)
+int PSCTText(double X,
+             double Y,
+             double Offset,
+             char   *label)
 {
    char *buffer;
    

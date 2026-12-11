@@ -61,6 +61,8 @@
    Revision History:
    =================
    V1.1  28.05.92    ANSIed
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include <exec/types.h>
@@ -69,28 +71,28 @@
 #define UNSELECT (0xFFFF - SELECTED)
 
 /*------------------------------------------------------------------------*/
-Check(struct MenuItem *item)
+int Check(struct MenuItem *item)
 {
    item->Flags |= CHECKED;
    return(0);
 }
 
 /*------------------------------------------------------------------------*/
-Uncheck(struct MenuItem *item)
+int Uncheck(struct MenuItem *item)
 {
    item->Flags &= UNCHECK;
    return(0);
 }
 
 /*------------------------------------------------------------------------*/
-Select(struct Gadget *item)
+int Select(struct Gadget *item)
 {
    item->Flags |= SELECTED;
    return(0);
 }
 
 /*------------------------------------------------------------------------*/
-Unselect(struct Gadget *item)
+int Unselect(struct Gadget *item)
 {
    item->Flags &= UNSELECT;
    return(0);

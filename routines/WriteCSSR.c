@@ -60,6 +60,8 @@
    =================
    V1.1     01.06.92
    Autodoc'd. Added FPU check.
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
    
 ***************************************************************************/
 #include <stdio.h>
@@ -97,10 +99,10 @@
    22.09.91 Original
    01.06.92 Autodoc'd
 */
-WriteCSSR(FILE  *fp,
-          CSSR  *cssr,
-          char  *name,
-          char  *title)
+int WriteCSSR(FILE  *fp,
+              CSSR  *cssr,
+              char  *name,
+              char  *title)
 {
    double cell[3],
          alpha, beta, gamma;

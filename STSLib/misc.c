@@ -50,6 +50,8 @@
    =================
    V1.2     14.05.92
    Modified release to include revisions V1.01-V1.08
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #define STS_MAIN 1
@@ -142,7 +144,7 @@ struct Gadget *WaitForEndGadget(struct Window *Wind)
    which are to be used in STS requester-like windows. WaitForEndGadget()
    will wait until a gadget with this flag set is clicked.
 */
-MakeEndGadget(struct Gadget *gadg)
+int MakeEndGadget(struct Gadget *gadg)
 {
    gadg->Activation |= GACT_ENDGADGET;
    
@@ -164,14 +166,14 @@ MakeEndGadget(struct Gadget *gadg)
             
    Draws a raised or depressed frame into a rastport.
 */
-DrawFrame(struct RastPort *rp,
-          int             left,
-          int             top,
-          int             width,
-          int             height,
-          int             tlpen,
-          int             brpen,
-          int             depress)
+int DrawFrame(struct RastPort *rp,
+              int             left,
+              int             top,
+              int             width,
+              int             height,
+              int             tlpen,
+              int             brpen,
+              int             depress)
 {
    /* Calculate Pens */
    if(tlpen==0 && brpen==0)
@@ -244,14 +246,14 @@ DrawFrame(struct RastPort *rp,
    the NewWindow gadget list. Only creates a dummy gadget if one does not
    already exist.
 */
-BuildFrame(struct NewWindow *nw,
-          int             left,
-          int             top,
-          int             width,
-          int             height,
-          int             tlpen,
-          int             brpen,
-          int             depressed)
+int BuildFrame(struct NewWindow *nw,
+              int             left,
+              int             top,
+              int             width,
+              int             height,
+              int             tlpen,
+              int             brpen,
+              int             depressed)
 {
    struct Gadget *gadg,
                  *p;
@@ -667,9 +669,9 @@ int STSAutoRequest(struct Window    *wind,
    Displays a message in an AutoRequester and waits for the user to click 
    a gadget. Returns a value depending on the gadget clicked.
 */
-ReqMessage(struct Window *wind,
-           char          *string,
-           int           flag)
+int ReqMessage(struct Window *wind,
+               char          *string,
+               int           flag)
 {
    struct IntuiText  *IText,
                      *OK,

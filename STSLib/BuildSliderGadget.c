@@ -51,6 +51,8 @@
    V1.0  19.11.91 Original
    V1.2  14.05.92 Modified release to include revisions V1.01-V1.08
    V1.3  18.06.93 Modifications for SAS/C V6.1
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include "sts_include.h"
@@ -197,11 +199,11 @@ struct Gadget *BuildSliderGadget(struct NewWindow *nw,
    
    18.06.93 Added casts to (USHORT) on -1's
 */
-MakePropInfo(struct Gadget *gadg,
-             int           max,
-             int           nstep,
-             int           level,
-             int           orientation)
+int MakePropInfo(struct Gadget *gadg,
+                 int           max,
+                 int           nstep,
+                 int           level,
+                 int           orientation)
 {
    struct PropInfo *PInfo;
    
@@ -247,9 +249,9 @@ MakePropInfo(struct Gadget *gadg,
    borderless and links another gadget to it placed just to the top left of
    the slider, but with zero size. The 3D border is linked to this.
 */
-MakePropBorder(struct Gadget    *parent,
-               int              tlpen,
-               int              brpen)
+int MakePropBorder(struct Gadget    *parent,
+                   int              tlpen,
+                   int              brpen)
 {
    struct Gadget        *gadg;
 

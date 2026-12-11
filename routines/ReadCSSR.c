@@ -134,6 +134,8 @@
    V1.1  24.01.92 Fixed for reading files with blank link numbers.
    V1.2  01.06.92 Documented and added FPU check
    V1.2a 13.07.93 terminate() -> TERMINATE()
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include <stdio.h>
@@ -157,8 +159,8 @@
 /**************************************************************************/
 /* Prototypes
 */
-Die(char *string);
-padterm(char *string, int len);
+int Die(char *string);
+int padterm(char *string, int len);
 
 
 /**************************************************************************/
@@ -181,11 +183,11 @@ padterm(char *string, int len);
    24.01.92 Fixed for blank link columns (V1.1)
    01.06.92 Documented
 */
-ReadCSSR(FILE  *fp,
-         CSSR  *cssr,
-         int   *natom,
-         char  *name,
-         char  *title)
+int ReadCSSR(FILE  *fp,
+             CSSR  *cssr,
+             int   *natom,
+             char  *name,
+             char  *title)
 {
    char  buffer[160],
          code[8];
@@ -303,9 +305,9 @@ ReadCSSR(FILE  *fp,
    06.09.91 Original
    01.06.92 Documented
 */
-ReadCSSRasPDB(FILE  *fp,
-              PDB   *pdb,
-              int   *natom)
+int ReadCSSRasPDB(FILE  *fp,
+                  PDB   *pdb,
+                  int   *natom)
 {
    char  buffer[160],
          code[8];
@@ -428,11 +430,11 @@ ReadCSSRasPDB(FILE  *fp,
    06.09.91 Original
    01.06.92 Documented
 */
-NormaliseCSSR(CSSR *cssr,
-              double cell[3],
-              double alpha,
-              double beta,
-              double gamma)
+int NormaliseCSSR(CSSR *cssr,
+                  double cell[3],
+                  double alpha,
+                  double beta,
+                  double gamma)
 {
    int   ncode = 1,           /* Assume a* along X and c* || Z       */
          isw   = 0;           /* Fractional-->Orthonormal            */
@@ -486,11 +488,11 @@ NormaliseCSSR(CSSR *cssr,
    06.09.91 Original
    01.06.92 Documented
 */
-NormalisePDB(PDB   *pdb,
-             double cell[3],
-             double alpha,
-             double beta,
-             double gamma)
+int NormalisePDB(PDB   *pdb,
+                 double cell[3],
+                 double alpha,
+                 double beta,
+                 double gamma)
 {
    int   ncode = 1,           /* Assume a* along X and c* || Z       */
          isw   = 0;           /* Fractional-->Orthonormal            */
@@ -553,13 +555,13 @@ NormalisePDB(PDB   *pdb,
    06.09.91 Original
    01.06.92 Documented
 */
-ortho(double cell[3],          /* Cell dimensions                     */
-      double alpha,            /* Cell angles                         */
-      double beta,
-      double gamma,
-      double amatrx[3][3],     /* Returned conversion matrix          */
-      int   isw,              /* 0: Frac-->Ortho,  1: Ortho-->Frac   */
-      int   ncode)            /* Orientation of reciprocal axes      */
+int ortho(double cell[3],          /* Cell dimensions                     */
+          double alpha,            /* Cell angles                         */
+          double beta,
+          double gamma,
+          double amatrx[3][3],     /* Returned conversion matrix          */
+          int   isw,              /* 0: Frac-->Ortho,  1: Ortho-->Frac   */
+          int   ncode)            /* Orientation of reciprocal axes      */
 {
    double ro[3][3],
          rf[3][3],
@@ -688,8 +690,8 @@ ortho(double cell[3],          /* Cell dimensions                     */
    06.09.91 Original
    01.06.92 Documented
 */
-invert33(double s[3][3],
-         double ss[3][3])
+int invert33(double s[3][3],
+             double ss[3][3])
 {
    int   i,  j,
          i1, j1,

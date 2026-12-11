@@ -69,6 +69,8 @@
    
    V1.1     01.06.92
    ANSIed and documented, FPU condition added
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ****************************************************************************/
 #include "mylib:pdb.h"
@@ -89,7 +91,7 @@
    19.07.90 Original
    01.06.92 ANSIed and documented.
 */
-IndexPDB(PDB *pdb, PDB **indx)
+int IndexPDB(PDB *pdb, PDB **indx)
 {
    PDB *p;
    int i=0;
@@ -103,7 +105,7 @@ IndexPDB(PDB *pdb, PDB **indx)
 /*************************** Demonstration Code *****************************/
 #ifdef DEMO
 #include <stdio.h>
-main(int argc, char **argv)
+int main(int argc, char **argv)
 {
    FILE *fp;
    int  natom;

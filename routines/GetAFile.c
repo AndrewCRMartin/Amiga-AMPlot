@@ -73,6 +73,8 @@
    Now correctly builds fbuff when no path specified.
    V1.3     28.05.92
    ANSIed and static'd
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include <exec/types.h>
@@ -106,13 +108,13 @@ BOOL get_fname(struct Window *Wind, struct Screen *Scr,
                  char *prompt, char *fname, char *fdir);
 
 /***************************************************************************/
-GetAFile(struct Library *AslBase,
-         struct Window  *Wind,
-         struct Screen  *Scr,
-         char           *prompt,
-         char           *fname,
-         char           *fdir,
-         char           *fbuff)
+int GetAFile(struct Library *AslBase,
+             struct Window  *Wind,
+             struct Screen  *Scr,
+             char           *prompt,
+             char           *fname,
+             char           *fdir,
+             char           *fbuff)
 {
    struct FileRequester *freq = NULL;
    

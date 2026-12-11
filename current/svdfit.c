@@ -46,6 +46,8 @@
    
    V1.2  01.05.92
    Added routines to calculate variance and covariance matrices
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ****************************************************************************/
 #include <math.h>
@@ -117,20 +119,20 @@ double expand(double *p,
    27.04.92 Local arrays allocated dynamically
    30.04.92 Added function parameter
 */
-svdfit(double *x,             /* x-data array                              */
-       double *y,             /* y-data array                              */
-       double *sig,           /* standard deviation array                  */
-       int    ndata,          /* number of data points                     */
-       double tol,            /* fitting tolerence                         */
-       double *a,             /* Returned coefficients                     */
-       int    ma,             /* Number of polynomials                     */
-       double *u[],           /* U-maxtrix                                 */
-       double *v[],           /* V-matrix                                  */
-       double *w,             /* W-vector                                  */
-       int    mp,             /* Max number of datapoints (array size)     */
-       int    np,             /* Max number of polynomials (array size)    */
-       double *chisq,         /* Returned value of chi^2                   */
-       void   (*Func)(double xf, double *pf, int nf))  /* Function to fit  */
+int svdfit(double *x,             /* x-data array                              */
+           double *y,             /* y-data array                              */
+           double *sig,           /* standard deviation array                  */
+           int    ndata,          /* number of data points                     */
+           double tol,            /* fitting tolerence                         */
+           double *a,             /* Returned coefficients                     */
+           int    ma,             /* Number of polynomials                     */
+           double *u[],           /* U-maxtrix                                 */
+           double *v[],           /* V-matrix                                  */
+           double *w,             /* W-vector                                  */
+           int    mp,             /* Max number of datapoints (array size)     */
+           int    np,             /* Max number of polynomials (array size)    */
+           double *chisq,         /* Returned value of chi^2                   */
+           void   (*Func)(double xf, double *pf, int nf))  /* Function to fit  */
 {
    double            *svd_b,
                      *svd_afunc,
@@ -564,10 +566,10 @@ static double sign(double a,
 
    01.05.92 Original, from equation in Num Rec.
 */
-svdvar(double  *v[],
-       int     ma,
-       double  *w,
-       double  *var)
+int svdvar(double  *v[],
+           int     ma,
+           double  *w,
+           double  *var)
 {
    double   *wti;
    int      i, j;
@@ -598,10 +600,10 @@ svdvar(double  *v[],
 
    01.05.92 Original, translated from Num Rec.
 */
-svdcov(double  *v[],
-       int     ma,
-       double  *w,
-       double  *cvm[])
+int svdcov(double  *v[],
+           int     ma,
+           double  *w,
+           double  *cvm[])
 {
    double   *wti,
             sum;

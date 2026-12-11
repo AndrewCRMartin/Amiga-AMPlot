@@ -20,7 +20,7 @@ void Die(char *string)
 }
 
 /***************************************************************************/
-main()
+int main(void)
 {
    OpenLibraries();
 
@@ -46,7 +46,7 @@ main()
 
 #include <intuition/intuitionbase.h>
 
-OpenLibraries(void)
+int OpenLibraries(void)
 {
    if ((IntuitionBase=(struct IntuitionBase *)
                OpenLibrary("intuition.library",0)) == NULL)
@@ -64,7 +64,7 @@ OpenLibraries(void)
 }
 
 /***************************************************************************/
-CloseLibraries(void)
+int CloseLibraries(void)
 {
    if(DosBase)
    {
@@ -93,8 +93,8 @@ CloseLibraries(void)
    23.06.92 Original
 */
 #include <dos/dos.h>
-PSFixBoundingBox(struct Window *wind,
-                 char *filename)
+int PSFixBoundingBox(struct Window *wind,
+                     char *filename)
 {
    struct FileHandle *file = NULL;
    ULONG             filelen;
@@ -151,8 +151,8 @@ Cleanup:
    Does the actual work of fixing the BoundingBox information.
    23.06.92 Original
 */
-FixBBox(char *script,
-        int  filelen)
+int FixBBox(char *script,
+            int  filelen)
 {
    char  *ptr,
          *ptr2,

@@ -91,6 +91,8 @@
    InitDBuff() is declared to return the struct RastPort * it returns,
    rather than returning it cast to int (which truncated it on 64-bit
    machines). Likewise make_screen() and make_window() in the demo.
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 /* Includes
@@ -195,14 +197,14 @@ EXITING:
 }
 
 /**************************************************************************/
-SetView1(void)
+int SetView1(void)
 {
    DB_rinfo->BitMap  = DB_bmap1;
    return(0);
 }
 
 /**************************************************************************/
-SetView2(void)
+int SetView2(void)
 {
    DB_rinfo->BitMap  = DB_bmap2;
    
@@ -210,7 +212,7 @@ SetView2(void)
 }
 
 /**************************************************************************/
-SwapView(struct Screen *scrn)
+int SwapView(struct Screen *scrn)
 {
    MakeScreen(scrn);
    MrgCop(DB_view);
@@ -219,9 +221,9 @@ SwapView(struct Screen *scrn)
 }
 
 /**************************************************************************/
-FreeDBuff(struct Screen    *screen,
-          int              depth,
-          struct RastPort  *rport2)
+int FreeDBuff(struct Screen    *screen,
+              int              depth,
+              struct RastPort  *rport2)
 {
    int j;
    
@@ -264,7 +266,7 @@ FreeDBuff(struct Screen    *screen,
 struct  IntuitionBase   *IntuitionBase = NULL;
 struct  GfxBase         *GfxBase       = NULL;
 
-main()
+int main(void)
 {
    /* Amiga system variables */
    struct Screen   *screen    = NULL;  /* Intuition screen                */
@@ -420,9 +422,9 @@ struct Window *make_window(SHORT         x,
 }
 
 /**************************************************************************/
-DrawFigure(struct RastPort *rp,
-           int             n,
-           int             p)
+int DrawFigure(struct RastPort *rp,
+               int             n,
+               int             p)
 {
    SetAPen(rp,p);
    Move(rp,n+20,270);

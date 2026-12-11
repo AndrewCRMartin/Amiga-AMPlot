@@ -87,6 +87,8 @@
 
    Revision History:
    =================
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 
@@ -110,7 +112,7 @@ double sign(double a, double b)
 }
 
 /*------------------------------------------------------------------------*/
-sort(int n, double *arrin)
+int sort(int n, double *arrin)
 {  int l,ir,i,j;
    double q;
    
@@ -199,7 +201,7 @@ double rofunc(double b)
 }
 
 /*------------------------------------------------------------------------*/
-medfit(double *X, double *Y, int ndata, double *a, double *b, double *abdev)
+int medfit(double *X, double *Y, int ndata, double *a, double *b, double *abdev)
 {
    double sx,sy,sxy,sxx,
          del,bb,chisq,

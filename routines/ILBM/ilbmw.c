@@ -11,13 +11,13 @@
 #include "iff/ilbm.h"
 
 /*---------- InitBMHdr -------------------------------------------------*/
-IFFP InitBMHdr(bmHdr0, bitmap, masking, compression, transparentColor,
-	    pageWidth, pageHeight)
-        BitMapHeader *bmHdr0;  struct BitMap *bitmap;
-        WORD masking;		/* Masking */
-	WORD compression;	/* Compression */
-	WORD transparentColor;	/* UWORD */
-	WORD pageWidth, pageHeight;
+IFFP InitBMHdr(BitMapHeader *bmHdr0,
+               struct BitMap *bitmap,
+               int masking,             /* Masking */
+               int compression,         /* Compression */
+               int transparentColor,    /* UWORD */
+               int pageWidth,
+               int pageHeight)
     {
     register BitMapHeader *bmHdr = bmHdr0;
     register WORD rowBytes = bitmap->BytesPerRow;
@@ -53,8 +53,7 @@ IFFP InitBMHdr(bmHdr0, bitmap, masking, compression, transparentColor,
     }
 
 /*---------- PutCMAP ---------------------------------------------------*/
-IFFP PutCMAP(context, colorMap, depth)   
-      GroupContext *context;  WORD *colorMap;  UBYTE depth;
+IFFP PutCMAP(GroupContext *context, WORD *colorMap, int depth)
    {
    register LONG nColorRegs;   
    IFFP iffp;
@@ -83,9 +82,12 @@ IFFP PutCMAP(context, colorMap, depth)
 /* NOTE: This implementation could be a LOT faster if it used more of the
  * supplied buffer. It would make far fewer calls to IFFWriteBytes (and
  * therefore to DOS Write). */
-IFFP PutBODY(context, bitmap, mask, bmHdr, buffer, bufsize)
-      GroupContext *context;  struct BitMap *bitmap;  BYTE *mask;
-      BitMapHeader *bmHdr;  BYTE *buffer;  LONG bufsize;
+IFFP PutBODY(GroupContext *context,
+             struct BitMap *bitmap,
+             BYTE *mask,
+             BitMapHeader *bmHdr,
+             BYTE *buffer,
+             LONG bufsize)
    {         
    IFFP iffp;
    LONG rowBytes = bitmap->BytesPerRow;

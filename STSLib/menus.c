@@ -50,6 +50,8 @@
    =================
    V1.2     14.05.92
    Modified release to include revisions V1.01-V1.08
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ****************************************************************************/
 #include "sts_include.h"
@@ -314,9 +316,9 @@ struct MenuItem *BuildMenuItem(struct Screen *scrn,
    (sub-)items must be in the same group. All pairs which are to exclude 
    one another must be specified.
 */
-MxMenu(struct Menu *parent,
-       struct MenuItem *menuitem1,
-       struct MenuItem *menuitem2)
+int MxMenu(struct Menu *parent,
+           struct MenuItem *menuitem1,
+           struct MenuItem *menuitem2)
 {
    struct Menu     *m;
    struct MenuItem *p,

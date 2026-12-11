@@ -57,6 +57,8 @@
 
    Revision History:
    =================
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 
@@ -72,13 +74,13 @@
 /**************************************************************************/
 /* Prototypes
 */
-smooft(double *y, int n, double pts);
-realft(double *data, int n, int isign);
-four1(double *data, int nn, int isign);
+int smooft(double *y, int n, double pts);
+int realft(double *data, int n, int isign);
+int four1(double *data, int nn, int isign);
 
 
 /**************************************************************************/
-smooft(double *y, int n, double pts)
+int smooft(double *y, int n, double pts)
 {
    int   m=2,
          nmin,
@@ -147,7 +149,7 @@ smoothing are sensible! If so, please report Internal Error SM1\n");
 
 
 /*------------------------------------------------------------------------*/
-realft(double *data, int n, int isign)
+int realft(double *data, int n, int isign)
 {
    double wr,wi,wpr,wpi,wtemp,theta;
    double c1,
@@ -224,7 +226,7 @@ realft(double *data, int n, int isign)
 }
 
 /*------------------------------------------------------------------------*/
-four1(double *data, int nn, int isign)
+int four1(double *data, int nn, int isign)
 {
    double wr,wi,wpr,wpi,wtemp,theta;
    int istep,mmax,m,n,i,j;

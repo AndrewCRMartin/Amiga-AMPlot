@@ -131,6 +131,8 @@
       
       V1.9AMIGA    26.02.91
       PSInit() now also requires offsets for EPSF.
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #define PSMAIN 1
@@ -153,10 +155,10 @@
 static char PS_pbuf[80];
 
 /***************************************************************************/
-PSInit(char  *FName,
-       char  *creator,
-       double EPSFxoff,
-       double EPSFyoff)
+int PSInit(char  *FName,
+           char  *creator,
+           double EPSFxoff,
+           double EPSFyoff)
 {
    struct tm *time_struc;
    long   time_value;
@@ -264,9 +266,9 @@ PSInit(char  *FName,
    08.12.92 Quick version for MoG (double not double and removed 
             UpdateLimits()
 */
-PSCross(double X,
-        double Y,
-        double size)
+int PSCross(double X,
+            double Y,
+            double size)
 {
    size /= 2.0;
    
@@ -289,9 +291,9 @@ PSCross(double X,
 }
        
 /***************************************************************************/
-PSBox(double X,
-      double Y,
-      double size)
+int PSBox(double X,
+          double Y,
+          double size)
 {
    size /= 2.0;
    
@@ -317,9 +319,9 @@ PSBox(double X,
 }
 
 /***************************************************************************/
-PSFillBox(double X,
-          double Y,
-          double size)
+int PSFillBox(double X,
+              double Y,
+              double size)
 {
    size /= 2.0;
    
@@ -345,21 +347,7 @@ PSFillBox(double X,
 }
 
 /***************************************************************************/
-PSCircle(double X,
-         double Y,
-         double size)
-{
-   size /= 2.0;
-   
-   sprintf(PS_pbuf,"%7.4lf xunits %7.4lf yunits %7.4lf xscale circle\n",X,Y,size);
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"stroke\n");
-   myputs(PSFile,PS_pbuf);
-   return(0);
-}
-
-/***************************************************************************/
-PSFillCircle(double X,
+int PSCircle(double X,
              double Y,
              double size)
 {
@@ -367,41 +355,27 @@ PSFillCircle(double X,
    
    sprintf(PS_pbuf,"%7.4lf xunits %7.4lf yunits %7.4lf xscale circle\n",X,Y,size);
    myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"0 setgray\nfill\n");
-   myputs(PSFile,PS_pbuf);
-   return(0);
-}
-
-/***************************************************************************/
-PSDiamond(double X,
-          double Y,
-          double size)
-{
-   size /= 2.0;
-   
-   sprintf(PS_pbuf,"newpath\n");
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %lf xscale sub %7.4lf yunits moveto\n",
-           X,size,Y);
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %7.4lf yunits %lf xscale add lineto\n",
-           X,Y,size);
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %lf xscale add %7.4lf yunits lineto\n",
-           X,size,Y);
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %7.4lf yunits %lf xscale sub lineto\n",
-           X,Y,size);
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"closepath\n");
-   myputs(PSFile,PS_pbuf);
    sprintf(PS_pbuf,"stroke\n");
    myputs(PSFile,PS_pbuf);
    return(0);
 }
 
 /***************************************************************************/
-PSFillDiamond(double X,
+int PSFillCircle(double X,
+                 double Y,
+                 double size)
+{
+   size /= 2.0;
+   
+   sprintf(PS_pbuf,"%7.4lf xunits %7.4lf yunits %7.4lf xscale circle\n",X,Y,size);
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"0 setgray\nfill\n");
+   myputs(PSFile,PS_pbuf);
+   return(0);
+}
+
+/***************************************************************************/
+int PSDiamond(double X,
               double Y,
               double size)
 {
@@ -423,6 +397,34 @@ PSFillDiamond(double X,
    myputs(PSFile,PS_pbuf);
    sprintf(PS_pbuf,"closepath\n");
    myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"stroke\n");
+   myputs(PSFile,PS_pbuf);
+   return(0);
+}
+
+/***************************************************************************/
+int PSFillDiamond(double X,
+                  double Y,
+                  double size)
+{
+   size /= 2.0;
+   
+   sprintf(PS_pbuf,"newpath\n");
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"%7.4lf xunits %lf xscale sub %7.4lf yunits moveto\n",
+           X,size,Y);
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"%7.4lf xunits %7.4lf yunits %lf xscale add lineto\n",
+           X,Y,size);
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"%7.4lf xunits %lf xscale add %7.4lf yunits lineto\n",
+           X,size,Y);
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"%7.4lf xunits %7.4lf yunits %lf xscale sub lineto\n",
+           X,Y,size);
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"closepath\n");
+   myputs(PSFile,PS_pbuf);
    sprintf(PS_pbuf,"0 setgray\nfill\n");
    myputs(PSFile,PS_pbuf);
    return(0);
@@ -436,8 +438,8 @@ PSFillDiamond(double X,
 
 
 /***************************************************************************/
-PSMove(double X,
-       double Y)
+int PSMove(double X,
+           double Y)
 {
    sprintf(PS_pbuf,"%7.4lf xunits %7.4lf yunits moveto\n",X,Y);
    myputs(PSFile,PS_pbuf);
@@ -445,8 +447,8 @@ PSMove(double X,
 }
 
 /***************************************************************************/
-PSDraw(double X,
-       double Y)
+int PSDraw(double X,
+           double Y)
 {
    sprintf(PS_pbuf,"%7.4lf xunits %7.4lf yunits lineto\n",X,Y);
    myputs(PSFile,PS_pbuf);
@@ -454,8 +456,8 @@ PSDraw(double X,
 }
 
 /***************************************************************************/
-PSDrawRel(double X,
-          double Y)
+int PSDrawRel(double X,
+              double Y)
 {
    sprintf(PS_pbuf,"%7.4lf %7.4lf rlineto\n",X,Y);
    myputs(PSFile,PS_pbuf);
@@ -463,7 +465,7 @@ PSDrawRel(double X,
 }
 
 /***************************************************************************/
-PSStroke(void)
+int PSStroke(void)
 {
    sprintf(PS_pbuf,"stroke\n");
    myputs(PSFile,PS_pbuf);
@@ -471,7 +473,7 @@ PSStroke(void)
 }
 
 /***************************************************************************/
-PSEnd(void)
+int PSEnd(void)
 {
    if(!EPSF)myputs(PSFile,"showpage\n");
    myputs(PSFile,"%%Trailer\n");
@@ -480,9 +482,9 @@ PSEnd(void)
 }
 
 /***************************************************************************/
-PSRText(double X,
-        double Y,
-        char  *label)
+int PSRText(double X,
+            double Y,
+            char  *label)
 {
    /* Define the current line */
    sprintf(PS_pbuf,"/Line %7.4lf yunits TextHeight 2 div sub 2 add def\n",Y);
@@ -497,9 +499,9 @@ PSRText(double X,
 }
 
 #ifdef NEWVERSION
-PSRText(double X,
-        double Y,
-        char  *label)
+int PSRText(double X,
+            double Y,
+            char  *label)
 {
    /* Define the current line */
    sprintf(PS_pbuf,"/Line %7.4lf yunits def\n",Y);
@@ -515,9 +517,9 @@ PSRText(double X,
 #endif
 
 /***************************************************************************/
-PSRTText(double X,
-         double Y,
-         char  *label)
+int PSRTText(double X,
+             double Y,
+             char  *label)
 {
    /* Define the current line */
    sprintf(PS_pbuf,"/Line %7.4lf yunits TextHeight 2 div sub 2 add \
@@ -535,9 +537,9 @@ TextHeight sub def\n",Y);
 
 /***************************************************************************/
 #ifdef OLDVERSION
-PSLText(double X,
-        double Y,
-        char *label)
+int PSLText(double X,
+            double Y,
+            char *label)
 {
    /* Define the current line and position */
    sprintf(PS_pbuf,"%7.4lf xunits\n",X);
@@ -553,9 +555,9 @@ PSLText(double X,
 }
 #endif
 
-PSLText(double X,
-        double Y,
-        char *label)
+int PSLText(double X,
+            double Y,
+            char *label)
 {
    /* Define the current line and position */
    sprintf(PS_pbuf,"%7.4lf xunits\n",X);
@@ -571,9 +573,9 @@ PSLText(double X,
 }
    
 /***************************************************************************/
-PSLTText(double X,
-         double Y,
-         char *label)
+int PSLTText(double X,
+             double Y,
+             char *label)
 {
    /* Define the current line and position */
    sprintf(PS_pbuf,"%7.4lf xunits\n",X);
@@ -590,12 +592,12 @@ TextHeight sub def\n",Y);
 }
 
 /***************************************************************************/
-PSRText2(double X1,
-         double X,
-         double Y1,
-         double Y,
-         char  *scale,
-         char  *label)
+int PSRText2(double X1,
+             double X,
+             double Y1,
+             double Y,
+             char  *scale,
+             char  *label)
 {
    /* Define the current line */
    sprintf(PS_pbuf,"/Line %7.4lf yunits %7.4lf %6s add TextHeight 2 div sub 7 \
@@ -612,12 +614,12 @@ add def\n",Y1,Y,scale);
 }
 
 /***************************************************************************/
-PSRTText2(double X1,
-          double X,
-          double Y1,
-          double Y,
-          char  *scale,
-          char  *label)
+int PSRTText2(double X1,
+              double X,
+              double Y1,
+              double Y,
+              char  *scale,
+              char  *label)
 {
    /* Define the current line */
    sprintf(PS_pbuf,"/Line %7.4lf yunits %7.4lf %6s add TextHeight 2 div sub 7 add \
@@ -634,12 +636,12 @@ TextHeight sub def\n",Y1,Y,scale);
 }
 
 /***************************************************************************/
-PSLText2(double X1,
-         double X,
-         double Y1,
-         double Y,
-         char  *scale,
-         char  *label)
+int PSLText2(double X1,
+             double X,
+             double Y1,
+             double Y,
+             char  *scale,
+             char  *label)
 {
    /* Define the current line and position */
    sprintf(PS_pbuf,"%7.4lf xunits %7.4lf %6s add\n",X1,X,scale);
@@ -656,12 +658,12 @@ def\n",Y1,Y,scale);
 }
    
 /***************************************************************************/
-PSLTText2(double X1,
-          double X,
-          double Y1,
-          double Y,
-          char  *scale,
-          char  *label)
+int PSLTText2(double X1,
+              double X,
+              double Y1,
+              double Y,
+              char  *scale,
+              char  *label)
 {
    /* Define the current line and position */
    sprintf(PS_pbuf,"%7.4lf xunits %7.4lf %6s add\n",X1,X,scale);
@@ -681,10 +683,10 @@ TextHeight sub def\n",Y1,Y,scale);
 /***************************************************************************/
 /* Centers a piece of text with X,Y being the Coords of the
    TOP centre point */
-PSCTText(double X,
-         double Y,
-         double Offset,
-         char  *label)
+int PSCTText(double X,
+             double Y,
+             double Offset,
+             char  *label)
 {
    char *buffer;
    
@@ -723,10 +725,10 @@ PSCTText(double X,
 /***************************************************************************/
 /* Centers a piece of text with X,Y being the Coords of the
    BOTTOM centre point */
-PSCBText(double X,
-         double Y,
-         double Offset,
-         char  *label)
+int PSCBText(double X,
+             double Y,
+             double Offset,
+             char  *label)
 {
    char *buffer;
    
@@ -797,8 +799,8 @@ char *correctcase(char *font)
 }
 
 /***************************************************************************/
-PSFont(char *fontname,
-       int  size)
+int PSFont(char *fontname,
+           int  size)
 {
    char *font;
    
@@ -822,7 +824,7 @@ PSFont(char *fontname,
 
 
 /***************************************************************************/
-PSSetDash(char *linepatt)
+int PSSetDash(char *linepatt)
 {
    sprintf(PS_pbuf,"[%s] 0 setdash\n",linepatt);
    myputs(PSFile,PS_pbuf);
@@ -830,7 +832,7 @@ PSSetDash(char *linepatt)
 }
 
 /***************************************************************************/
-PSClearDash(void)
+int PSClearDash(void)
 {
    sprintf(PS_pbuf,"[] 0 setdash\n");
    myputs(PSFile,PS_pbuf);
@@ -838,7 +840,7 @@ PSClearDash(void)
 }
 
 /***************************************************************************/
-PSThick(double thickness)
+int PSThick(double thickness)
 {
    sprintf(PS_pbuf,"%lf setlinewidth\n",thickness);
    myputs(PSFile,PS_pbuf);

@@ -39,6 +39,8 @@
    =================
    V1.1     27.04.92
    Changed all sprintf's to gadgets from %.3lg to %lg
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ****************************************************************************/
 #include "includes.h"
@@ -63,7 +65,7 @@ static char SaveFileName[MAXBUFF];
    22.06.92 Corrected angle by start angle
    23.06.92 Fixed angle correction if angle ends up -ve (add 2PI)
 */
-EjectSlice(APTR object)
+int EjectSlice(APTR object)
 {
    int      xscreen,
             yscreen,
@@ -145,7 +147,7 @@ EjectSlice(APTR object)
             AMPLOT_EDITOR, which takes precedence over EDITOR. (On Linux,
             EDITOR is usually a terminal editor, and C:ED does not exist.)
 */
-OpenFile(APTR object)
+int OpenFile(APTR object)
 {
    static char       DataFileBuff[MAXBUFF],  /* The filename               */
                      DataDirBuff[MAXBUFF],   /* The path                   */
@@ -259,8 +261,8 @@ OpenFile(APTR object)
    Load and plot a file given its name.
    22.07.92 Extracted from OpenFile()
 */
-LoadFileByName(char *filename,
-               int  edit)
+int LoadFileByName(char *filename,
+                   int  edit)
 {
    struct FileHandle *fh         = NULL;     /* File handle                */
    static int        FirstCall   = TRUE,     /* Flag for first call        */
@@ -339,7 +341,7 @@ LoadFileByName(char *filename,
    27.07.92 SaveFileName made external so can be reset when a new graph
             is opened.
 */
-SaveAsFile(APTR object)
+int SaveAsFile(APTR object)
 {
    static char       SaveFileBuff[MAXBUFF],
                      SaveDirBuff[MAXBUFF];
@@ -382,7 +384,7 @@ SaveAsFile(APTR object)
    04.03.92 Framework
    30.03.92 Original
 */
-SetPaper(APTR object)
+int SetPaper(APTR object)
 {
    struct Window *ReqWind;
    
@@ -417,7 +419,7 @@ SetPaper(APTR object)
    Displays the About requester
    04.03.92 Original
 */
-About(APTR object)
+int About(APTR object)
 {
    struct Window *ReqWind;
    
@@ -436,7 +438,7 @@ About(APTR object)
    29.04.92 Added forced exit
    28.07.92 Added data==NULL exit
 */
-QuitProgram(APTR object)
+int QuitProgram(APTR object)
 {
    if(object == (APTR)1 || data==NULL)
    {
@@ -470,7 +472,7 @@ QuitProgram(APTR object)
    07.07.92 File handles set to NULL on close
    15.09.92 Added check on output.fixbounds
 */
-PlotPS(APTR object)
+int PlotPS(APTR object)
 {
    static char       PlotFileBuff[MAXBUFF],
                      PlotDirBuff[MAXBUFF];
@@ -519,7 +521,7 @@ PlotPS(APTR object)
    06.07.92 Changed to get directory from default.directory
    07.07.92 File handles set to NULL on close
 */
-PlotHPGL(APTR object)
+int PlotHPGL(APTR object)
 {
    static char       PlotFileBuff[MAXBUFF],
                      PlotDirBuff[MAXBUFF],
@@ -568,7 +570,7 @@ PlotHPGL(APTR object)
    07.07.92 File handles set to NULL on close
    16.07.92 Changed so the IFF InitDR2D() does the file opening.
 */
-PlotDR2D(APTR object)
+int PlotDR2D(APTR object)
 {
    static char       PlotFileBuff[MAXBUFF],
                      PlotDirBuff[MAXBUFF];
@@ -602,7 +604,7 @@ PlotDR2D(APTR object)
    plot.
    11.12.26 Original
 */
-PlotSVG(APTR object)
+int PlotSVG(APTR object)
 {
    static char       PlotFileBuff[MAXBUFF],
                      PlotDirBuff[MAXBUFF];
@@ -645,7 +647,7 @@ PlotSVG(APTR object)
    plot.
    11.12.26 Original
 */
-PlotPDF(APTR object)
+int PlotPDF(APTR object)
 {
    static char       PlotFileBuff[MAXBUFF],
                      PlotDirBuff[MAXBUFF];
@@ -687,7 +689,7 @@ PlotPDF(APTR object)
    Display file requester and call WritePNGPlot() to create a PNG plot.
    11.12.26 Original
 */
-PlotPNG(APTR object)
+int PlotPNG(APTR object)
 {
    static char       PlotFileBuff[MAXBUFF],
                      PlotDirBuff[MAXBUFF];
@@ -1082,7 +1084,7 @@ static struct Gadget *SetPensWait(struct Window *wind, int *own, ULONG *rgb)
             pen a colour of its own; a colour number typed (changed) puts
             it back on that palette colour
 */
-SetPens(APTR object)
+int SetPens(APTR object)
 {
    struct Window *ReqWind;
    int           pen;
@@ -1178,7 +1180,7 @@ SetPens(APTR object)
    09.06.92 Added call to SetScaling(FALSE)
    10.07.92 Added OnPieMenus()
 */
-StyleXY(APTR object)
+int StyleXY(APTR object)
 {
    int doscale = FALSE;
    
@@ -1206,7 +1208,7 @@ StyleXY(APTR object)
    09.06.92 Added call to SetScaling(FALSE)
    10.07.92 Added OnPieMenus()
 */
-StyleScatter(APTR object)
+int StyleScatter(APTR object)
 {
    int i;
    int doscale = FALSE;
@@ -1252,7 +1254,7 @@ StyleScatter(APTR object)
    09.06.92 Added switch off LogY and SetScaling(FALSE) for stacked bars.
    10.07.92 Added OnPieMenus()
 */
-StyleBar(APTR object)
+int StyleBar(APTR object)
 {
    int doscale = FALSE;
    
@@ -1280,7 +1282,7 @@ StyleBar(APTR object)
    30.03.92 Original
    10.07.92 Added OffPieMenus()
 */
-StylePie(APTR object)
+int StylePie(APTR object)
 {
    int j;
    
@@ -1308,7 +1310,7 @@ StylePie(APTR object)
    24.07.92 If came from menu, now checks menu CHECK status rather than
             toggling
 */
-ToggleErrors(APTR object)
+int ToggleErrors(APTR object)
 {
    if(object == NULL)   TOGGLE(graph.errors);
    else                 graph.errors = ISCHECKED(MenuErrors);
@@ -1326,7 +1328,7 @@ ToggleErrors(APTR object)
    13.07.92 Apparently *not* OK to share TmpRas with main window, so have
             uncommented the local TmpRas
 */
-SetLine(APTR object)
+int SetLine(APTR object)
 {
    struct Window     *ReqWind;
    UWORD             AreaBuff_local[200];    /* Buffer for AreaDraw() etc. */
@@ -1412,7 +1414,7 @@ SetLine(APTR object)
    31.03.92 Original
    09.06.92 Added clear of fill list if style changed
 */
-SetBar(APTR object)
+int SetBar(APTR object)
 {
    struct Window *ReqWind;
    double shrink;
@@ -1511,7 +1513,7 @@ SetBar(APTR object)
    31.03.92 Original
    17.06.92 Changed to store piestyle.start in rads.
 */
-SetPie(APTR object)
+int SetPie(APTR object)
 {
    struct Window *ReqWind;
    double        piestart;
@@ -1557,7 +1559,7 @@ SetPie(APTR object)
    24.07.92 If came from menu, now checks menu CHECK status rather than
             toggling
 */
-ToggleLogX(APTR object)
+int ToggleLogX(APTR object)
 {
    int      i,
             ok;
@@ -1631,7 +1633,7 @@ breakout:
    24.07.92 If came from menu, now checks menu CHECK status rather than
             toggling
 */
-ToggleLogY(APTR object)
+int ToggleLogY(APTR object)
 {
    int      i,
             ok;
@@ -1706,7 +1708,7 @@ breakout:
    24.07.92 If came from menu, now checks menu CHECK status rather than
             toggling
 */
-ToggleBoxed(APTR object)
+int ToggleBoxed(APTR object)
 {
    if(object == NULL)   TOGGLE(graph.boxed);
    else                 graph.boxed = ISCHECKED(MenuBoxed);
@@ -1724,7 +1726,7 @@ ToggleBoxed(APTR object)
    24.07.92 If came from menu, now checks menu CHECK status rather than
             toggling
 */
-ToggleGrid(APTR object)
+int ToggleGrid(APTR object)
 {
    if(object == NULL)   TOGGLE(graph.grid);
    else                 graph.grid = ISCHECKED(MenuGrid);
@@ -1757,7 +1759,7 @@ ToggleGrid(APTR object)
    24.07.92 Added check that no more than 1000 ticks on either axis
    28.07.92 Swap min/max if they are the wrong way round.
 */
-SetAxes(APTR object)
+int SetAxes(APTR object)
 {
    struct Window        *ReqWind;
    struct IntuiMessage  *message;
@@ -2032,7 +2034,7 @@ restart:
    24.07.92 If came from menu, now checks menu CHECK status rather than
             toggling
 */
-ToggleFZero(APTR object)
+int ToggleFZero(APTR object)
 {
    if(object == NULL)   TOGGLE(graph.fzero);
    else                 graph.fzero = ISCHECKED(MenuFZero);
@@ -2070,7 +2072,7 @@ ToggleFZero(APTR object)
    22.06.92 Corrected positioning of pie title
    10.12.26 Linux: font buttons open the font selector (HandleFontButton())
 */
-SetTitle(APTR object)
+int SetTitle(APTR object)
 {
    struct Window        *ReqWind;
    struct IntuiMessage  *message;
@@ -2221,7 +2223,7 @@ SetTitle(APTR object)
    01.04.92 Original
    10.12.26 Linux: font buttons open the font selector (HandleFontButton())
 */
-SetAxTitle(APTR object)
+int SetAxTitle(APTR object)
 {
    struct Window *ReqWind;
 
@@ -2271,7 +2273,7 @@ SetAxTitle(APTR object)
    24.07.92 Corrected first gadget to be activated.
    10.12.26 Linux: font buttons open the font selector (HandleFontButton())
 */
-SetAxLabel(APTR object)
+int SetAxLabel(APTR object)
 {
    struct Window        *ReqWind;
    struct IntuiMessage  *message;
@@ -2415,7 +2417,7 @@ SetAxLabel(APTR object)
             for Pie charts. Always activate Xpos initially.
    10.12.26 Linux: font buttons open the font selector (HandleFontButton())
 */
-SetKey(APTR object)
+int SetKey(APTR object)
 {
    struct Window        *ReqWind;
    struct IntuiMessage  *message;
@@ -2577,7 +2579,7 @@ SetKey(APTR object)
    Clears all the current keys
    01.04.92 Original
 */
-ClearAllKeys(void)
+int ClearAllKeys(void)
 {
    DATASET *p;
    
@@ -2656,7 +2658,7 @@ char *ChangeKey(struct Window *ReqWind,
    01.05.92 Removed reading of values on Off exit
    24.07.92 Added check mark handling
 */
-SetRegress(APTR object)
+int SetRegress(APTR object)
 {
    struct Window *ReqWind;
    struct Gadget *gadget;
@@ -2698,7 +2700,7 @@ SetRegress(APTR object)
    24.07.92 If came from menu, now checks menu CHECK status rather than
             toggling
 */
-ToggleRobust(APTR object)
+int ToggleRobust(APTR object)
 {
    if(object == NULL)   TOGGLE(fitting.robust);
    else                 fitting.robust = ISCHECKED(MenuRobust);
@@ -2713,7 +2715,7 @@ ToggleRobust(APTR object)
    02.04.92 Original
    24.07.92 Added check mark handling
 */
-SetFourier(APTR object)
+int SetFourier(APTR object)
 {
    struct Window *ReqWind;
    struct Gadget *gadget;
@@ -2749,7 +2751,7 @@ SetFourier(APTR object)
    Display and process fill control requester. Replaces the MX Grey and Hatch
    menu subitems.
 */
-FillControl(APTR object)
+int FillControl(APTR object)
 {
    struct Window        *ReqWind;
    struct Gadget        *gadget;
@@ -2790,7 +2792,7 @@ FillControl(APTR object)
    11.06.92 Changed message if no bar label memory.
    19.06.92 Added string copy when OK clicked.
 */
-BarLabels(struct Window *ParentWind)
+int BarLabels(struct Window *ParentWind)
 {
    struct Window        *ReqWind;
    struct IntuiMessage  *message;
@@ -2925,7 +2927,7 @@ char *ChangeBarLab(struct Window *ReqWind,
 
    03.04.92 Original
 */
-AllocExtraLabel(void)
+int AllocExtraLabel(void)
 {
    TEXTLIST *p;
    
@@ -3125,7 +3127,7 @@ TEXTLIST *ChangeExtraLabel(struct Window *ReqWind,
    09.04.92 Original
    15.05.92 Added check on presence of data
 */
-ChangePen(APTR object)
+int ChangePen(APTR object)
 {
    struct Window  *ReqWind;
    static int     FirstCall = TRUE;
@@ -3173,9 +3175,9 @@ ChangePen(APTR object)
    09.04.92 Original
 */
 
-WaitForClick(struct Window *wind,
-             int           *x,
-             int           *y)
+int WaitForClick(struct Window *wind,
+                 int           *x,
+                 int           *y)
 {
    struct IntuiMessage  *message;
    ULONG                Signals,
@@ -3223,10 +3225,10 @@ WaitForClick(struct Window *wind,
    10.04.92 Added log support
    27.04.92 Fixed log support (log10() not log()!)
 */
-ScreenToData(int    xscreen, 
-             int    yscreen, 
-             double *x, 
-             double *y)
+int ScreenToData(int    xscreen, 
+                 int    yscreen, 
+                 double *x, 
+                 double *y)
 {
    if(graph.logx)
       *x = alog(log10(graph.xmin) + (xscreen - display.xoff)/graph.XScale);
@@ -3291,7 +3293,7 @@ DATASET *FindDataSet(int x,
    29.04.92 Original
    06.07.92 Changed to get directory from default.directory
 */
-InstallMacro(APTR object)
+int InstallMacro(APTR object)
 {
    static char       FileBuff[MAXBUFF],      /* The filename               */
                      DirBuff[MAXBUFF];       /* The path                   */
@@ -3325,7 +3327,7 @@ InstallMacro(APTR object)
    06.07.92 Changed to get directory from default.directory
    24.07.92 Added check mark handling
 */
-RexxFit(APTR object)
+int RexxFit(APTR object)
 {
    struct Window        *ReqWind;
    struct IntuiMessage  *message;
@@ -3438,7 +3440,7 @@ RexxFit(APTR object)
    05.05.92 Original
    06.07.92 Changed to get directory from default.directory
 */
-RunMacro(APTR object)
+int RunMacro(APTR object)
 {
    static char          FileBuff[MAXBUFF],      /* The filename            */
                         DirBuff[MAXBUFF];       /* The path                */
@@ -3471,7 +3473,7 @@ RunMacro(APTR object)
    24.07.92 If came from menu, now checks menu CHECK status rather than
             toggling
 */
-ToggleRexxDeb(APTR object)
+int ToggleRexxDeb(APTR object)
 {
    if(object == NULL)   TOGGLE(rexx.debug);
    else                 rexx.debug = ISCHECKED(MenuDebRexx);
@@ -3487,7 +3489,7 @@ ToggleRexxDeb(APTR object)
    ------------------------
    15.05.92 Original
 */
-SetLineDash(APTR object)
+int SetLineDash(APTR object)
 {
    int      style = 0;
    int      xscreen,
@@ -3530,7 +3532,7 @@ SetLineDash(APTR object)
    02.07.92 Calls RefreshScreen() rather than DoPlot() directly.
    10.12.26 Linux: font buttons open the font selector (HandleFontButton())
 */
-SetLabel(APTR object)
+int SetLabel(APTR object)
 {
    struct Window        *ReqWind;
    struct IntuiMessage  *message;
@@ -3769,7 +3771,7 @@ SetLabel(APTR object)
    22.06.92 Corrected angle by pie start angle
    23.06.92 Added 2PI if angle < 0.0 (for Piecharts)
 */
-SetFillType(APTR object)
+int SetFillType(APTR object)
 {
    int         fill = 0,
                xscreen,
@@ -3881,7 +3883,7 @@ SetFillType(APTR object)
    10.12.26 Linux: the desktop's colour selector (any of 2^24 colours for
             each of the 4 palette colours), where there is one
 */
-SetPalette(APTR object)
+int SetPalette(APTR object)
 {
 #ifdef __linux__
    if(HostPaletteRequest(MainWind, (CONST_STRPTR)"Screen Palette", 0, 4, 0)
@@ -3908,7 +3910,7 @@ SetPalette(APTR object)
    Puts up the palette window. 
    07.08.92 Original
 */
-RemoveFills(APTR object)
+int RemoveFills(APTR object)
 {
    if(filllist != NULL)
    {

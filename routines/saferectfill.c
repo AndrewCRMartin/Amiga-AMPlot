@@ -52,6 +52,8 @@
    =================
    V1.1  28.05.92    ANSIed
    V1.2  09.06.92    Added max() and min() as macros
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 /* Includes
@@ -69,11 +71,11 @@
 #endif
 
 /**************************************************************************/
-SafeRectFill(struct RastPort *rastport,
-             int             x1,
-             int             y1,
-             int             x2,
-             int             y2)
+int SafeRectFill(struct RastPort *rastport,
+                 int             x1,
+                 int             y1,
+                 int             x2,
+                 int             y2)
 {
    int BRx,BRy, /* Bottom right X & Y for RectFill */
        TLx,TLy; /* Top left     X & Y for RectFill */

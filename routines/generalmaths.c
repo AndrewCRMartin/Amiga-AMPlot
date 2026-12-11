@@ -75,6 +75,8 @@
    Revision History:
    =================
    V1.1  13.07.93 Added FPU check
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include <math.h>
@@ -86,8 +88,7 @@
 #include "generalmaths.h"
 
 /*------------------------------------------------------------------------*/
-double trueangle(opp,adj)
-double opp,adj;
+double trueangle(double opp, double adj)
 {
    double theta;
    
@@ -106,9 +107,7 @@ double opp,adj;
 }
 
 /*------------------------------------------------------------------------*/
-CheckForLog(arr,n)
-double *arr;
-int   n;
+int CheckForLog(double *arr, int n)
 {
    int j;
    
@@ -119,8 +118,7 @@ int   n;
 }
 
 /*------------------------------------------------------------------------*/
-double alog(x)
-double x;
+double alog(double x)
 {
    double retval;
    int   factor=0;

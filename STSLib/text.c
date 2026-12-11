@@ -50,6 +50,8 @@
    =================
    V1.2     14.05.92
    Modified release to include revisions V1.01-V1.08
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include "sts_include.h"
@@ -80,12 +82,12 @@
 
    04.03.92 V1.03 Original
 */
-BuildText(struct NewWindow *nw,
-          char             *text,
-          int              pen,
-          int              xpos,
-          int              ypos,
-          int              justification)
+int BuildText(struct NewWindow *nw,
+              char             *text,
+              int              pen,
+              int              xpos,
+              int              ypos,
+              int              justification)
 {
    struct Gadget     *gadg,
                      *p;

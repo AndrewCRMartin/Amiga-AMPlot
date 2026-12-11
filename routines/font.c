@@ -68,6 +68,8 @@
    =================
    10.12.26 Includes "mylib:general.h" rather than "general.h", like the
             other library routines (the same file on the Amiga).
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 
@@ -95,7 +97,7 @@
 char *CorrectPSCase(char *fontname);
 
 /*------------------------------------------------------------------------*/
-SetUpFont(struct RastPort *RPort, char *fontname, int size)
+int SetUpFont(struct RastPort *RPort, char *fontname, int size)
 {
    char  *font,
          *amifont;
@@ -278,7 +280,7 @@ char *CorrectPSCase(char *font)
 #ifdef DEMO
 
 struct DiskfontBase *DiskfontBase;
-main()
+int main(void)
 {
    char name[80];
    int  size,j;

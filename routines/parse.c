@@ -94,6 +94,8 @@
    V1.4  08.12.92 Includes stdlib.h
    V1.5  22.04.93 Various tidying to exact ANSI standard and of function
                   headers.
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 *************************************************************************/
 #include <stdio.h>
 #include <string.h>
@@ -109,8 +111,8 @@
 #include "parse.h"
 
 /************************************************************************/
-StringToUpper(char *string1,
-              char *string2);
+int StringToUpper(char *string1,
+                  char *string2);
 
 /************************************************************************/
 /* General defines for these routines
@@ -445,7 +447,7 @@ int GetParam(char  *command,
 #define MAXNUMPARAM 10           /* Max number of numeric parameters    */
 #define MAXSTRPARAM 2            /* Max number of string parameters     */
 #define MAXSTRLEN   80           /* Max length of retuyrned string      */
-main()
+int main(void)
 {
    KeyWd keywords[NCOMM];        /* Array to store keywords             */
    char  *strparam[MAXSTRPARAM], /* Array for returned strings          */

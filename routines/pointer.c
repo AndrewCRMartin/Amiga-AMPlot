@@ -85,6 +85,8 @@
    10.12.26
    Linux: WaitPointer(), ClickPointer() and ClickPointerOld() use the
    desktop's own busy and crosshair pointers (SetHostPointer())
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include <exec/types.h>
@@ -95,7 +97,7 @@
 #endif
 
 /*------------------------------------------------------------------------*/
-WaitPointer(struct Window *window)
+int WaitPointer(struct Window *window)
 {
    static USHORT __chip Wait_data[] =
    {
@@ -120,7 +122,7 @@ WaitPointer(struct Window *window)
 }
 
 /*------------------------------------------------------------------------*/
-ClickPointerOld(struct Window *window)
+int ClickPointerOld(struct Window *window)
 {
    static USHORT __chip Click_data_old[] =
    {
@@ -172,7 +174,7 @@ ClickPointerOld(struct Window *window)
 }
 
 /*------------------------------------------------------------------------*/
-ClearPointerV2(struct Window *window)
+int ClearPointerV2(struct Window *window)
 {
    static USHORT __chip Clear_data[] =
    {
@@ -196,7 +198,7 @@ ClearPointerV2(struct Window *window)
 }
 
 /*------------------------------------------------------------------------*/
-OnePointer(struct Window *window)
+int OnePointer(struct Window *window)
 {
    static USHORT __chip One_data[] =
    {
@@ -220,7 +222,7 @@ OnePointer(struct Window *window)
 }
 
 /*------------------------------------------------------------------------*/
-TwoPointer(struct Window *window)
+int TwoPointer(struct Window *window)
 {
 static USHORT __chip Two_data[] =
 {
@@ -244,7 +246,7 @@ static USHORT __chip Two_data[] =
 }
 
 /*------------------------------------------------------------------------*/
-ThreePointer(struct Window *window)
+int ThreePointer(struct Window *window)
 {
 static USHORT __chip Three_data[] =
 {
@@ -267,7 +269,7 @@ static USHORT __chip Three_data[] =
 }
 
 /*------------------------------------------------------------------------*/
-FourPointer(struct Window *window)
+int FourPointer(struct Window *window)
 {
 static USHORT __chip Four_data[] =
 {
@@ -291,7 +293,7 @@ static USHORT __chip Four_data[] =
 }
 
 /*------------------------------------------------------------------------*/
-ClickPointer(struct Window *wind)
+int ClickPointer(struct Window *wind)
 {
 static USHORT __chip Click_data[] =
 {

@@ -50,6 +50,8 @@
    =================
    V1.2     14.05.92
    Modified release to include revisions V1.01-V1.08
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include "sts_include.h"
@@ -65,8 +67,8 @@
    an MX gadget. Should be called in the IDCMP loop to change the
    gadget's status.
 */
-HandleMXGadget(struct Window *wind,
-               struct Gadget *gadg)
+int HandleMXGadget(struct Window *wind,
+                   struct Gadget *gadg)
 {
    struct Gadget *prev,
                  *p,
@@ -104,9 +106,9 @@ HandleMXGadget(struct Window *wind,
             
    Selects gad1 and deselects gad2. Called by HandleMXGadget().
 */
-SwitchMXGads(struct Window *win,
-             struct Gadget *gad1,
-             struct Gadget *gad2)
+int SwitchMXGads(struct Window *win,
+                 struct Gadget *gad1,
+                 struct Gadget *gad2)
 {
    /* Select(!) gad2 and refresh*/
    if(win) RemoveGadget(win, gad2);
@@ -147,8 +149,8 @@ SwitchMXGads(struct Window *win,
    STS cycle gadget. Should be called in the IDCMP loop to change the
    gadget's status.
 */
-HandleCycleGadget(struct Window *wind,
-                  struct Gadget *gadg)
+int HandleCycleGadget(struct Window *wind,
+                      struct Gadget *gadg)
 {
    struct STS_Cycle  *cycle_info;
    struct IntuiText  *itext;
@@ -197,8 +199,8 @@ HandleCycleGadget(struct Window *wind,
    in the IDCMP loop to change the gadget's status. Calls HandleMXGadget()
    or HandleCycleGadget() as appropriate.
 */
-HandleSTSGadget(struct Window *wind,
-                struct Gadget *gadg)
+int HandleSTSGadget(struct Window *wind,
+                    struct Gadget *gadg)
 {
    if(isCYCLE(gadg))
       HandleCycleGadget(wind, gadg);

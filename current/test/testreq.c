@@ -67,7 +67,7 @@ struct NewWindow *BuildPieReq(struct Screen *scrn)
 }
 
 /**************************************************************************/
-main()
+int main(void)
 {
    OpenLibraries();
    
@@ -80,7 +80,7 @@ main()
 }
 
 /**************************************************************************/
-Cleanup(void)
+int Cleanup(void)
 {
    if(ReqWind) CloseWindow(ReqWind);
 
@@ -98,7 +98,7 @@ Cleanup(void)
 }
    
 /**************************************************************************/
-OpenLibraries(void)
+int OpenLibraries(void)
 {
    if ((IntuitionBase=(struct IntuitionBase *)
                OpenLibrary("intuition.library",31)) == NULL)

@@ -97,6 +97,8 @@
    Revision History:
    =================
    V1.1  28.05.92    Static'd
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include <exec/types.h>
@@ -170,11 +172,11 @@ static struct Border Border3D_1 = {
 };
 
 /**************************************************************************/
-WBBorder(struct RastPort *rp,
-         int x,
-         int y,
-         int xsize,
-         int ysize)
+int WBBorder(struct RastPort *rp,
+             int x,
+             int y,
+             int xsize,
+             int ysize)
 {
    if(IntuitionBase->LibNode.lib_Version >= 36)
       Border3D(rp,x,y,xsize,ysize,2,1);
@@ -185,11 +187,11 @@ WBBorder(struct RastPort *rp,
 }
 
 /**************************************************************************/
-WBDBorder(struct RastPort *rp,
-          int x,
-          int y,
-          int xsize,
-          int ysize)
+int WBDBorder(struct RastPort *rp,
+              int x,
+              int y,
+              int xsize,
+              int ysize)
 {
    if(IntuitionBase->LibNode.lib_Version >= 36)
       DBorder3D(rp,x,y,xsize,ysize,2,1);
@@ -201,13 +203,13 @@ WBDBorder(struct RastPort *rp,
 
 
 /**************************************************************************/
-DBorder3D(struct RastPort *rp,
-          int x,
-          int y,
-          int xsize,
-          int ysize,
-          int tlpen,
-          int brpen)
+int DBorder3D(struct RastPort *rp,
+              int x,
+              int y,
+              int xsize,
+              int ysize,
+              int tlpen,
+              int brpen)
 {
    /* Correct the sizes */
    xsize++;
@@ -270,13 +272,13 @@ DBorder3D(struct RastPort *rp,
    return(0);
 }
 /**************************************************************************/
-Border3D(struct RastPort *rp,
-         int x,
-         int y,
-         int xsize,
-         int ysize,
-         int tlpen,
-         int brpen)
+int Border3D(struct RastPort *rp,
+             int x,
+             int y,
+             int xsize,
+             int ysize,
+             int tlpen,
+             int brpen)
 {
    /* Correct the sizes */
    xsize++;

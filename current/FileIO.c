@@ -37,6 +37,8 @@
 
    Revision History:
    =================
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ****************************************************************************/
 /* Includes
@@ -55,7 +57,7 @@
    09.07.92 Correctly initialised iobuff.firstcall
    20.07.92 Added DEMO_VERSION conditional code
 */
-ReadData(struct FileHandle *fh)
+int ReadData(struct FileHandle *fh)
 {
    IOBUFF   iobuff;                 /* Buffer for AmigaDOS i/o             */
    char     buffer[160];            /* Buffer for reading file             */
@@ -331,7 +333,7 @@ int AllocBarLabels(void)
    03.07.92 Original
    07.07.92 Corrected calc of CurrentBar
 */
-UncacheBarLabels(void)
+int UncacheBarLabels(void)
 {
    int j;
    
@@ -368,7 +370,7 @@ UncacheBarLabels(void)
    Get any cached key text out of the cache and free the cache memory.
    03.07.92 Original
 */
-UncacheKeytext(void)
+int UncacheKeytext(void)
 {
    int      j;
    DATASET  *d;
@@ -403,7 +405,7 @@ UncacheKeytext(void)
    puts in the dataset information.
    03.07.92 Original
 */
-SetFillDatasets(void)
+int SetFillDatasets(void)
 {
    FILLITEM *f;
 
@@ -547,7 +549,7 @@ DATASET *AllocDataset(int     ndata,
    10.12.26 Linux: pens' own colours (PENRGB) and the palette at 0-255 a
             gun (RGBPALETTE, after the Amiga's PALETTE)
 */
-SaveGraph(struct FileHandle *fh)
+int SaveGraph(struct FileHandle *fh)
 {
    int      i;
    char     buffer[MAXBUFF];

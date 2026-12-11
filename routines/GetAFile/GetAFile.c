@@ -53,13 +53,12 @@ BOOL   AslRequestTags( APTR request, ULONG tags, ...);
 
 
 
-GetAFile(Wind,Scr,prompt,fname,fdir,fbuff)
-struct Window *Wind;
-struct Screen *Scr;
-char *prompt,
-     *fname,
-     *fdir,
-     *fbuff;
+int GetAFile(struct Window *Wind,
+             struct Screen *Scr,
+             char *prompt,
+             char *fname,
+             char *fdir,
+             char *fbuff)
 {
    struct FileRequester *freq = NULL;
    
@@ -133,9 +132,7 @@ char *prompt,
 /*------------------------------------------------------------------------*/
 
 
-BOOL AslRequestTags(request, tags)
-APTR request;
-ULONG tags;
+BOOL AslRequestTags(APTR request, ULONG tags, ...)
 {
    return(AslRequest(request, (struct TagItem *)&tags));
 }

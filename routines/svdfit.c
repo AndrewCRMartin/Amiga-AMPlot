@@ -98,6 +98,8 @@ The following routines are for internal use only:
 
    Revision History:
    =================
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 
@@ -129,17 +131,17 @@ static double far SVD_b[NMAX], /* These are external so not placed on the stack 
 /* Prototypes
 */
 double sign(double a, double b);
-expand(double *p, double *a, int n, double *z);
-svdfit(double *x, double *y, double *sig, int ndata, double *a, int ma, 
-       double **u, double **v, double *w, int mp, int np, double *chisq);
-funcs(double x, double *p, int np);
-svdcmp(double **a, int m, int n, int mp, int np, double *w, double **v);
-svbksb(double **u, double *w, double **v, int m, int n, int mp, int np, 
-       double *b, double *x);
+int expand(double *p, double *a, int n, double *z);
+int svdfit(double *x, double *y, double *sig, int ndata, double *a, int ma, 
+           double **u, double **v, double *w, int mp, int np, double *chisq);
+int funcs(double x, double *p, int np);
+int svdcmp(double **a, int m, int n, int mp, int np, double *w, double **v);
+int svbksb(double **u, double *w, double **v, int m, int n, int mp, int np, 
+           double *b, double *x);
 
 /*****************************************************************************/
-svdfit(double *x, double *y, double *sig, int ndata, double *a, int ma, 
-       double **u, double **v, double *w, int mp, int np, double *chisq)
+int svdfit(double *x, double *y, double *sig, int ndata, double *a, int ma, 
+           double **u, double **v, double *w, int mp, int np, double *chisq)
 {
    double tmp,
          wmax,
@@ -182,7 +184,7 @@ svdfit(double *x, double *y, double *sig, int ndata, double *a, int ma,
 }
 
 /*****************************************************************************/
-funcs(double x, double *p, int np)
+int funcs(double x, double *p, int np)
 {
    int j;
    p[0]=1.0;
@@ -194,7 +196,7 @@ funcs(double x, double *p, int np)
 #define NNMAX 100
 static double far SVD_rv1[NNMAX];
 
-svdcmp(double **a, int m, int n, int mp, int np, double *w, double **v)
+int svdcmp(double **a, int m, int n, int mp, int np, double *w, double **v)
 {
    double g,
          scale,anorm,s,f,h,c,x,y,z;
@@ -452,8 +454,8 @@ jump3: ;
 /*****************************************************************************/
 static double far SVD_tmp[NNMAX];
 
-svbksb(double **u, double *w, double **v, int m, int n, int mp, int np, 
-       double *b, double *x)
+int svbksb(double **u, double *w, double **v, int m, int n, int mp, int np, 
+           double *b, double *x)
 {
    int j,i,jj;
    double s;
@@ -482,7 +484,7 @@ svbksb(double **u, double *w, double **v, int m, int n, int mp, int np,
 
 
 /*****************************************************************************/
-expand(double *p, double *a, int n, double *z)
+int expand(double *p, double *a, int n, double *z)
 {
    int j;
    

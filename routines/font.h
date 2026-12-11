@@ -47,6 +47,7 @@
 
    Revision History:
    =================
+   11.12.26 Return types given in the prototypes (int where there was none)
 
 ***************************************************************************/
 #ifndef _FONT_H
@@ -72,7 +73,7 @@ extern LOADEDFONT *fontlist;
 /************************************************************************/
 /* Prototypes
 */
-SetUpFont(struct RastPort *RPort, char *fontname, int size);
+int SetUpFont(struct RastPort *RPort, char *fontname, int size);
 struct TextFont *infontlist(LOADEDFONT *fontlist, char *name, int size);
 char *CorrectPSCase(char *font);
 

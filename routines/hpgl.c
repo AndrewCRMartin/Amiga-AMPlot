@@ -40,6 +40,8 @@
    V1.1  28.05.92    ANSIed
 
 Added PSMark for MoG
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #define HPGL_MAIN 1
@@ -60,7 +62,7 @@ Added PSMark for MoG
 /*
    Initialise an HPGL plot
 */
-HPGLInit(void)
+int HPGLInit(void)
 {
    char buffer[80];
    
@@ -78,7 +80,7 @@ HPGLInit(void)
 /*
    Select a Pen
 */
-HPGLPen(int num)
+int HPGLPen(int num)
 {
    char buffer[80];
    
@@ -91,8 +93,8 @@ HPGLPen(int num)
 /*
    Move on HPGL plot
 */
-HPGLMove(double x,
-         double y)
+int HPGLMove(double x,
+             double y)
 {
    char buffer[80];
    
@@ -105,8 +107,8 @@ HPGLMove(double x,
 /*
    Draw on HPGL plot
 */
-HPGLDraw(double x,
-         double y)
+int HPGLDraw(double x,
+             double y)
 {
    char buffer[80];
    
@@ -119,9 +121,9 @@ HPGLDraw(double x,
 /*
    Write text on HPGL plot
 */
-HPGLLText(double x,
-          double y,
-          char  *string)
+int HPGLLText(double x,
+              double y,
+              char  *string)
 {
    char buffer[80];
    
@@ -134,8 +136,8 @@ HPGLLText(double x,
 /*
    Set font for HPGL plot
 */
-HPGLFont(int font,
-         int size)
+int HPGLFont(int font,
+             int size)
 {
    char buffer[80];
    double width,height;

@@ -51,6 +51,8 @@
    
    V1.1  05.10.92 Added input window.
    V1.2  13.07.93 Compiles cleanly under SAS/C V6.3
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ****************************************************************************/
 /* Includes
@@ -93,13 +95,13 @@ static struct FileHandle   *CONfh      = NULL;  /* CON: file handle        */
    01.07.92 Original
    13.07.92 Window sent to back once created.
 */
-CreateMessageWindow(struct Screen   *scrn,
-                    char            *title,
-                    char            *portname,
-                    int             left,
-                    int             top,
-                    int             width,
-                    int             height)
+int CreateMessageWindow(struct Screen   *scrn,
+                        char            *title,
+                        char            *portname,
+                        int             left,
+                        int             top,
+                        int             width,
+                        int             height)
 {
    struct NewWindow  *nw;
    
@@ -140,7 +142,7 @@ CreateMessageWindow(struct Screen   *scrn,
 
    01.07.92 Original
 */
-RemoveMessageWindow(void)
+int RemoveMessageWindow(void)
 {
    if(OutMsg)  CloseDevice((struct IORequest *)OutMsg);
    if(OutMsg)  DeleteStdIO(OutMsg);
@@ -163,7 +165,7 @@ RemoveMessageWindow(void)
    01.07.92 Original
    13.07.92 Only does the WindowToFront() if the text doesn't start with a .
 */
-WriteMessage(char *text)
+int WriteMessage(char *text)
 {
    OutMsg->io_Command = CMD_WRITE;
    OutMsg->io_Data = (APTR)text;
@@ -189,7 +191,7 @@ WriteMessage(char *text)
 
    05.10.92 Original based on WriteMessage()
 */
-WriteMessageNR(char *text)
+int WriteMessageNR(char *text)
 {
    OutMsg->io_Command = CMD_WRITE;
    OutMsg->io_Data = (APTR)text;
@@ -214,13 +216,13 @@ WriteMessageNR(char *text)
    
    05.10.92 Original
 */
-CreateKeyboardWindow(struct Screen   *scrn,
-                     char            *title,
-                     char            *portname,
-                     int             left,
-                     int             top,
-                     int             width,
-                     int             height)
+int CreateKeyboardWindow(struct Screen   *scrn,
+                         char            *title,
+                         char            *portname,
+                         int             left,
+                         int             top,
+                         int             width,
+                         int             height)
 {
    struct NewWindow  *nw;
    
@@ -274,7 +276,7 @@ CreateKeyboardWindow(struct Screen   *scrn,
 
    05.10.92 Original
 */
-RemoveKeyboardWindow(void)
+int RemoveKeyboardWindow(void)
 {
    if(UseAmigaDOS)
    {
@@ -307,9 +309,9 @@ RemoveKeyboardWindow(void)
 
    05.10.92 Original.
 */
-ReadKybd(char  *prompt, 
-         char  *text, 
-         int   maxchar)
+int ReadKybd(char  *prompt, 
+             char  *text, 
+             int   maxchar)
 {
    int   i = 0,
          len;

@@ -119,6 +119,8 @@ BUGS:  The subroutine cannot read files with Fortran carriage control!
 
       V1.8     08.12.92
       SAS/C V6 now defines atof() in stdlib
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 ***************************************************************************/
 #include <stdio.h>
 #include <string.h>
@@ -157,9 +159,9 @@ BUGS:  The subroutine cannot read files with Fortran carriage control!
    11.05.92 V1.4     Check on EOF in while() loop, memset() buffer. ANSIed.
    01.06.92 V1.5     Documented for autodoc
 */
-ReadPDB(FILE *fp,
-        PDB  *pdb,
-        int  *natom)
+int ReadPDB(FILE *fp,
+            PDB  *pdb,
+            int  *natom)
 {
    int c,i;
    int SIZE=sizeof(PDB);

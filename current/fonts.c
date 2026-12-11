@@ -40,6 +40,8 @@
    10.12.26 PS2AmigaFont(): memmove(), not strcpy(), to drop leading
             spaces, as the source and destination overlap (twice).
             SetAmigaFont(): no longer copies names over the first one.
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ****************************************************************************/
 #define FONTS_MAIN 1
@@ -89,7 +91,7 @@ static AVAILFONT     *AvailableFonts = NULL;    /* The avail sizes list    */
    05.05.92 Added actual call commented out
    07.05.92 Removed comment...
 */
-CorrectPSCase(STATICTEXT *stext)
+int CorrectPSCase(STATICTEXT *stext)
 {
    if((stext->PSFont[5] != '-')&&(!strncmp(stext->PSFont,"Times",5)))
          strncpy((stext->PSFont)+5,"-Roman\0",7);
@@ -113,7 +115,7 @@ CorrectPSCase(STATICTEXT *stext)
 */
 extern char *KillLeadSpaces(char *text);
 
-PS2AmigaFont(STATICTEXT *stext)
+int PS2AmigaFont(STATICTEXT *stext)
 {
    int               i,                   /* Counter                       */
                      done,                /* Flag for having translated    */
@@ -406,7 +408,7 @@ static int *GetFontSizes(char *fontname,
    06.05.92 Original
    13.07.92 Now clears the available size list as well
 */
-FreeAmigaFonts(void)
+int FreeAmigaFonts(void)
 {
    LOADEDFONT  *p;                              /* Font pointer            */
    AVAILFONT   *f;                              /* Avail size list pointer */
@@ -449,10 +451,10 @@ FreeAmigaFonts(void)
             default font (a string constant) after a font was not
             found, they overwrote the constant.
 */
-SetAmigaFont(struct Window *wind,      /* Window in which to set font      */
-             char          *AmigaFont, /* Requested font                   */
-             int           ReqSize,    /* Requested size                   */
-             char          *DefFont)   /* Fall back default font           */
+int SetAmigaFont(struct Window *wind,      /* Window in which to set font      */
+                 char          *AmigaFont, /* Requested font                   */
+                 int           ReqSize,    /* Requested size                   */
+                 char          *DefFont)   /* Fall back default font           */
 {
 
    int                     *AvailSizes = NULL,  /* Sizes available         */

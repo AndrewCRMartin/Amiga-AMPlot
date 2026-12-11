@@ -59,6 +59,8 @@
    Revision History:
    =================
    V1.1  28.05.92    ANSIed and static'd
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 
@@ -99,8 +101,8 @@ int   CSClip(  int *x0in,
 
 
       
-CSClip(int *x0in, int *y0in, int *x1in, int *y1in,
-       int left,  int up,    int right, int down)
+int CSClip(int *x0in, int *y0in, int *x1in, int *y1in,
+           int left,  int up,    int right, int down)
 {
    int   x1temp,
          x0temp,
@@ -202,7 +204,7 @@ static UBYTE Quadrant(int x, int y, int left, int up, int right, int down)
 }
 
 /*------------------------------------------------------------------------*/
-static ClipEdge(int left, int up, int right, int down)
+static int ClipEdge(int left, int up, int right, int down)
 {
    int   LineCentreX,
          LineCentreY;

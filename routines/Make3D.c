@@ -52,6 +52,8 @@
 
    Revision History:
    =================
+   11.12.26 Function definitions in ANSI style: return types given (int
+            where there was none), parameters declared in the list
 
 ***************************************************************************/
 #include <exec/types.h>
@@ -60,11 +62,11 @@
 #include "MyLib:AmigaSupp.h"
 
 /**************************************************************************/
-Make3D(APTR parent,
-       int  requester,
-       int  usepens,
-       int  tlpen,
-       int  brpen)
+int Make3D(APTR parent,
+           int  requester,
+           int  usepens,
+           int  tlpen,
+           int  brpen)
 {
    struct Gadget *g;
    
