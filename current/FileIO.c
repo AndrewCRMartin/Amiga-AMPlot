@@ -548,6 +548,11 @@ DATASET *AllocDataset(int     ndata,
             reloaded pie chart's fills were on the wrong slices.
    10.12.26 Linux: pens' own colours (PENRGB) and the palette at 0-255 a
             gun (RGBPALETTE, after the Amiga's PALETTE)
+   11.12.26 REGFILE and REXXFILE: the files for the regression and Rexx
+            fit information, if their names are short enough for the
+            parser to read back (MAXSTRLEN). REXXWRITE is written if the
+            Rexx fit's information is written (it was written if the
+            regression's was)
 */
 int SaveGraph(struct FileHandle *fh)
 {
@@ -851,7 +856,21 @@ int SaveGraph(struct FileHandle *fh)
          myputs(fh, buffer);
          sprintf(buffer,"TOL %g\n",fitting.regress_tol);
          myputs(fh, buffer);
-         if(fitting.regress_write) myputs(fh,"REGWRITE\n");
+         if(fitting.regress_write)
+         {
+            myputs(fh,"REGWRITE\n");
+            /* 11.12.26 The file, if parse() can read its name back */
+            if(strlen(FitFile(FALSE)) < MAXSTRLEN)
+            {
+               sprintf(buffer,"REGFILE \"%s\"\n",FitFile(FALSE));
+               myputs(fh, buffer);
+            }
+            else
+            {
+               WriteMessage("Regression information file name too long");
+               WriteMessage("to save: AMPlotFit.data will be used");
+            }
+         }
       }
    
 /* Rexx fitting */
@@ -862,7 +881,21 @@ int SaveGraph(struct FileHandle *fh)
          myputs(fh, buffer);
          sprintf(buffer,"RTOL %g\n",fitting.rexx_tol);
          myputs(fh, buffer);
-         if(fitting.regress_write) myputs(fh,"REXXWRITE\n");
+         if(fitting.rexx_write)                         /* 11.12.26 */
+         {
+            myputs(fh,"REXXWRITE\n");
+            /* 11.12.26 The file, if parse() can read its name back */
+            if(strlen(FitFile(TRUE)) < MAXSTRLEN)
+            {
+               sprintf(buffer,"REXXFILE \"%s\"\n",FitFile(TRUE));
+               myputs(fh, buffer);
+            }
+            else
+            {
+               WriteMessage("Rexx fit information file name too long");
+               WriteMessage("to save: AMPlotRexxFit.data will be used");
+            }
+         }
       }
    
 /* Robust fitting */

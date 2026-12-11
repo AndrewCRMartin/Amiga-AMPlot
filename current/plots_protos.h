@@ -18,6 +18,9 @@ int DoDPMarks(int dest,
 double alog(double x);
 int DoFitting(int dest,
               struct FileHandle *fh);
+int WriteFitDue(int rexx);
+char *FitFile(int rexx);
+unsigned long FitSignature(int rexx);
 int DoLineKey(int dest,
               struct FileHandle *fh);
 int DoSmooth(int dest,

@@ -780,11 +780,13 @@ void RexxYLab(struct RexxMsg *rexxmsg)
 /*>void RexxNoRegW(struct RexxMsg *rexxmsg)
    ----------------------------------------
    06.07.92 Original
+   11.12.26 Written again when writing is turned back on
 */
 void RexxNoRegW(struct RexxMsg *rexxmsg)
 {
    RexxDebug();
    fitting.regress_write = FALSE;
+   fitting.regress_sigok = FALSE;
 }
 
 /***************************************************************************/
@@ -803,11 +805,13 @@ void RexxNoReg(struct RexxMsg *rexxmsg)
 /*>void RexxNoRxW(struct RexxMsg *rexxmsg)
    ---------------------------------------
    06.07.92 Original
+   11.12.26 Written again when writing is turned back on
 */
 void RexxNoRxW(struct RexxMsg *rexxmsg)
 {
    RexxDebug();
    fitting.rexx_write = FALSE;
+   fitting.rexx_sigok = FALSE;
 }
 
 /***************************************************************************/
@@ -1520,6 +1524,7 @@ void RexxReplot(struct RexxMsg *rexxmsg)
    11.12.26 Added SVGPLOT
    11.12.26 Added PNGPLOT
    11.12.26 Added PDFPLOT
+   11.12.26 Added REGFILE and REXXFILE
 */
 int InitRexx(void)
 {
@@ -1643,13 +1648,17 @@ int InitRexx(void)
    MAKECOM(rexx_cmd_table[111],"SVGPLOT",    &RexxSVGPlot, 1, 1,  FALSE, RXIL_PUBLIC);
    MAKECOM(rexx_cmd_table[112],"PNGPLOT",    &RexxPNGPlot, 1, 1,  FALSE, RXIL_PUBLIC);
    MAKECOM(rexx_cmd_table[113],"PDFPLOT",    &RexxPDFPlot, 1, 1,  FALSE, RXIL_PUBLIC);
-   MAKECOM(rexx_cmd_table[114],NULL,         NULL,         0, 0,  FALSE, 0          );
+   MAKECOM(rexx_cmd_table[114],"REGFILE",    &RexxParseNoR,1, 1,  FALSE, RXIL_PUBLIC);
+   MAKECOM(rexx_cmd_table[115],"REXXFILE",   &RexxParseNoR,1, 1,  FALSE, RXIL_PUBLIC);
+   MAKECOM(rexx_cmd_table[116],NULL,         NULL,         0, 0,  FALSE, 0          );
 #else
    /* Added 11.12.26 */
    MAKECOM(rexx_cmd_table[109],"SVGPLOT",    &RexxSVGPlot, 1, 1,  FALSE, RXIL_PUBLIC);
    MAKECOM(rexx_cmd_table[110],"PNGPLOT",    &RexxPNGPlot, 1, 1,  FALSE, RXIL_PUBLIC);
    MAKECOM(rexx_cmd_table[111],"PDFPLOT",    &RexxPDFPlot, 1, 1,  FALSE, RXIL_PUBLIC);
-   MAKECOM(rexx_cmd_table[112],NULL,         NULL,         0, 0,  FALSE, 0          );
+   MAKECOM(rexx_cmd_table[112],"REGFILE",    &RexxParseNoR,1, 1,  FALSE, RXIL_PUBLIC);
+   MAKECOM(rexx_cmd_table[113],"REXXFILE",   &RexxParseNoR,1, 1,  FALSE, RXIL_PUBLIC);
+   MAKECOM(rexx_cmd_table[114],NULL,         NULL,         0, 0,  FALSE, 0          );
 #endif
 
    rexx.gotrexx = TRUE;

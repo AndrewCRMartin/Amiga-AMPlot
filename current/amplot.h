@@ -43,6 +43,10 @@
    11.12.26 DEST_PDF: PDF plot output
    11.12.26 PNG_DPI, PNG_MARGIN: PNG plot output. Linux only: DISPLAY.lpp,
             screen pixels a point for line thicknesses
+   11.12.26 FITTING.regress_file, regress_sig and regress_sigok, and the
+            same for the Rexx fit: the information files are named, and
+            written only when the fit has changed. NCOMM two larger
+            (REGFILE, REXXFILE)
 
 ****************************************************************************/
 /* Defines
@@ -98,10 +102,11 @@
 #define RASY         HEIGHT
 
 #ifdef __linux__
-#define NCOMM            77   /* Number of keywords (10.12.26 RGBPALETTE,
-                                 PENRGB)                                   */
+#define NCOMM            79   /* Number of keywords (10.12.26 RGBPALETTE,
+                                 PENRGB; 11.12.26 REGFILE, REXXFILE)       */
 #else
-#define NCOMM            75   /* Number of keywords                        */
+#define NCOMM            77   /* Number of keywords (11.12.26 REGFILE,
+                                 REXXFILE)                                 */
 #endif
 #define MAXNUMPARAM       5   /* Max number of numeric parameters          */
 #define MAXSTRPARAM       7   /* Max number of string parameters           */
@@ -355,8 +360,18 @@ typedef struct
             regress_npoly,          /* Regression polynomial degree        */
             rexx_npoly,             /* Rexx regression polynomial degree   */
             regress_write,          /* Flag for writing regression info    */
-            rexx_write;             /* Flag for writing rexx fit info      */
-   char     rexxmacro[MAXBUFF];     /* ARexx macro name                    */
+            rexx_write,             /* Flag for writing rexx fit info      */
+            regress_sigok,          /* 11.12.26 regress_sig is set         */
+            rexx_sigok;             /* 11.12.26 rexx_sig is set            */
+   unsigned long regress_sig,       /* 11.12.26 FitSignature() when the
+                                       regression info was last written    */
+            rexx_sig;               /* 11.12.26 The same for the Rexx fit  */
+   char     rexxmacro[MAXBUFF],     /* ARexx macro name                    */
+            regress_file[MAXBUFF],  /* 11.12.26 Regression info file (empty
+                                       for AMPlotFit.data in the default
+                                       directory: FitFile())               */
+            rexx_file[MAXBUFF];     /* 11.12.26 Rexx fit info file (empty
+                                       for AMPlotRexxFit.data)             */
 }  FITTING;
 
 /* REXX is used to store bits and pieces for ARexx interface               */

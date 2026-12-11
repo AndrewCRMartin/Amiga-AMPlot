@@ -2651,12 +2651,62 @@ char *ChangeKey(struct Window *ReqWind,
 }
 
 /***************************************************************************/
+/*>int AskFitFile(int rexx)
+   ------------------------
+   A file requester for the file to write the regression (rexx FALSE) or
+   Rexx fit (rexx TRUE) information to, starting from the file it went to
+   last (FitFile()). Its title says the file is written, so that a new
+   file can be named in it. Returns TRUE if a file was chosen: it is
+   written at the next redraw, even if the fit is unchanged. FALSE if
+   cancelled: the information is not to be written.
+   11.12.26 Original
+*/
+int AskFitFile(int rexx)
+{
+   char FileBuff[MAXBUFF],
+        DirBuff[MAXBUFF],
+        *p;
+
+   /* Split the current name into directory and file */
+   strcpy(DirBuff, FitFile(rexx));
+   p = strrchr(DirBuff,'/');
+   if(p == NULL) p = strrchr(DirBuff,':');
+   if(p == NULL)
+   {
+      strcpy(FileBuff, DirBuff);
+      DirBuff[0] = '\0';
+   }
+   else
+   {
+      strcpy(FileBuff, p+1);
+      if(*p == ':' || p == DirBuff) p++;    /* Keep DH0: or /             */
+      *p = '\0';
+   }
+
+   if(GetAFile(AslBase,MainWind,MyScreen,
+               rexx ? "Write Rexx Fitting Information"
+                    : "Write Fitting Information",
+               FileBuff,DirBuff,rexx ? fitting.rexx_file
+                                     : fitting.regress_file))
+   {
+      if(rexx) fitting.rexx_sigok    = FALSE;
+      else     fitting.regress_sigok = FALSE;
+      return(TRUE);
+   }
+
+   WriteMessage("Fitting information will not be written");
+   return(FALSE);
+}
+
+/***************************************************************************/
 /*>SetRegress(APTR object)
    -----------------------
    04.03.92 Framework
    02.04.92 Original
    01.05.92 Removed reading of values on Off exit
    24.07.92 Added check mark handling
+   11.12.26 With Write Data, a file requester for the file to write the
+            information to (AskFitFile()). Cancel: not written
 */
 int SetRegress(APTR object)
 {
@@ -2685,6 +2735,10 @@ int SetRegress(APTR object)
    }
 
    RemoveWindowReq(ReqWind,MainWind);
+
+   /* 11.12.26 Ask where to write the information */
+   if(gadget == RegressionOK && fitting.regress_write)
+      fitting.regress_write = AskFitFile(FALSE);
 
    if(fitting.regression)  Check(MenuRegress);
    else                    Uncheck(MenuRegress);
@@ -3326,6 +3380,8 @@ int InstallMacro(APTR object)
    01.05.92 Rewritten to display and handle requester before file req.
    06.07.92 Changed to get directory from default.directory
    24.07.92 Added check mark handling
+   11.12.26 With Write Data, a file requester for the file to write the
+            information to (AskFitFile()). Cancel: not written
 */
 int RexxFit(APTR object)
 {
@@ -3426,6 +3482,10 @@ int RexxFit(APTR object)
    }
 
    RemoveWindowReq(ReqWind,MainWind);
+
+   /* 11.12.26 Ask where to write the information */
+   if(gadget == RexxFitOK && fitting.rexx && fitting.rexx_write)
+      fitting.rexx_write = AskFitFile(TRUE);
 
    if(fitting.rexx)  Check(MenuRexxFit);
    else              Uncheck(MenuRexxFit);

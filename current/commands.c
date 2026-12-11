@@ -74,6 +74,9 @@
    10.12.26 Linux: RGBPALETTE and PENRGB (colours of 0-255 a gun); SETPEN
             puts the pen back on its palette colour; PALETTE keeps the
             COMPLEMENT colours up to date
+   11.12.26 REGFILE and REXXFILE: the files for the regression and Rexx
+            fit information. Linux's RGBPALETTE and PENRGB are now
+            keywords 77 and 78
 */
 int process_command(char    *buffer,          /* Command line buffer           */
                     DATASET *current_data,    /* Pointer to current dataset    */
@@ -505,8 +508,14 @@ int process_command(char    *buffer,          /* Command line buffer           *
          rexx.debug = TRUE;
          Check(MenuDebRexx);
          break;
+      case 75: /* REGFILE file   (11.12.26: for the regression information) */
+         strcpy(fitting.regress_file,strparam[0]);
+         break;
+      case 76: /* REXXFILE file  (11.12.26: for the Rexx fit information)   */
+         strcpy(fitting.rexx_file,strparam[0]);
+         break;
 #ifdef __linux__
-      case 75: /* RGBPALETTE scrpen r g b    (10.12.26: 0-255 a gun)       */
+      case 77: /* RGBPALETTE scrpen r g b    (10.12.26: 0-255 a gun)       */
          pen = RANGECHECK((int)numparam[0], 0,  3);
          R   = RANGECHECK((int)numparam[1], 0,255);
          G   = RANGECHECK((int)numparam[2], 0,255);
@@ -515,7 +524,7 @@ int process_command(char    *buffer,          /* Command line buffer           *
                   (ULONG)G * 0x01010101UL, (ULONG)B * 0x01010101UL);
          SyncComplementColours();
          break;
-      case 76: /* PENRGB pen r g b    (10.12.26: the pen's own colour)     */
+      case 78: /* PENRGB pen r g b    (10.12.26: the pen's own colour)     */
          pen = RANGECHECK((int)numparam[0], 1, MAXPEN) - 1;
          R   = RANGECHECK((int)numparam[1], 0,255);
          G   = RANGECHECK((int)numparam[2], 0,255);
@@ -708,6 +717,7 @@ int CacheKeytext(int labnum, char *text)
    03.07.92 Added lots of extra commands
    28.07.92 Changed BAR to BARCHART
    10.12.26 Linux: RGBPALETTE and PENRGB
+   11.12.26 Added REGFILE and REXXFILE; RGBPALETTE and PENRGB after them
 */
 int InitParser(void)
 {
@@ -797,10 +807,13 @@ int InitParser(void)
    MAKEKEY(keywd[72],"REXXWRITE",NUMBER,0);
    MAKEKEY(keywd[73],"MACRO",    STRING,1);
    MAKEKEY(keywd[74],"REXXDEBUG",NUMBER,0);
+   /* Added 11.12.26                                                      */
+   MAKEKEY(keywd[75],"REGFILE",  STRING,1);
+   MAKEKEY(keywd[76],"REXXFILE", STRING,1);
 #ifdef __linux__
    /* Added 10.12.26: colours of 0-255 a gun                              */
-   MAKEKEY(keywd[75],"RGBPALETTE",NUMBER,4);
-   MAKEKEY(keywd[76],"PENRGB",   NUMBER,4);
+   MAKEKEY(keywd[77],"RGBPALETTE",NUMBER,4);
+   MAKEKEY(keywd[78],"PENRGB",   NUMBER,4);
 #endif
 
    return(0);

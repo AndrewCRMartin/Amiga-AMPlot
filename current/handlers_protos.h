@@ -36,6 +36,7 @@ int SetKey(APTR object);
 int ClearAllKeys(void);
 char *ChangeKey(struct Window *ReqWind,
                 struct Gadget *gadget);
+int AskFitFile(int rexx);
 int SetRegress(APTR object);
 int ToggleRobust(APTR object);
 int SetFourier(APTR object);

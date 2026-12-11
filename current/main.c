@@ -831,6 +831,7 @@ int HandleEvent(APTR object)
    15.09.92 Added output.fixbounds
    10.12.26 Linux: plot size in the desktop's pixels (display.ppt)
    10.12.26 Linux: pens start with no colours of their own
+   11.12.26 Regression and Rexx fit information file names
 */
 int SetDefaults(int NoTooltypes)
 {
@@ -1029,6 +1030,11 @@ int SetDefaults(int NoTooltypes)
    fitting.regress_write   = FALSE;
    fitting.rexx_write      = FALSE;
    fitting.rexxmacro[0]    = '\0';
+   fitting.regress_file[0] = '\0';     /* 11.12.26 FitFile(). Not
+                                          regress_sigok or rexx_sigok:
+                                          reloading the same data does not
+                                          write them again                */
+   fitting.rexx_file[0]    = '\0';
    
 #ifdef __linux__
    /* 10.12.26 in desktop pixels */

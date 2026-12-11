@@ -618,17 +618,26 @@ double alog(double x)
    01.05.92 Changed calls to DoSVDFit(), added conditions for writing info.
    12.06.92 Moved WaitPointer() to DoPlot()
    03.07.92 Added messages.
+   11.12.26 The regression and Rexx fit information go to the files
+            named in fitting.regress_file and rexx_file (FitFile()), and
+            only when the fit has changed since it was last written
+            (WriteFitDue()), not each time the line is drawn. The message
+            gives the file's name
 */
 int DoFitting(int               dest, 
               struct FileHandle *fh)
 {
+   char buffer[MAXBUFF+40];
+
    if(fitting.regression)  
    {
-      if(fitting.regress_write)
+      /* 11.12.26 Written only if the fit has changed */
+      if(WriteFitDue(FALSE))
       {
          DoSVDFit(dest, fh, fitting.regress_npoly, fitting.regress_tol,
-                            "AMPlotFit.data",      &funcs);
-         WriteMessage("Fitting information written to AMPlotFit.data");
+                            FitFile(FALSE),        &funcs);
+         sprintf(buffer,"Fitting information written to %s",FitFile(FALSE));
+         WriteMessage(buffer);
       }
       else
       {
@@ -640,11 +649,13 @@ int DoFitting(int               dest,
    if(fitting.fourier)     DoSmooth(dest, fh);
    if(fitting.rexx)
    {
-      if(fitting.rexx_write)
+      /* 11.12.26 Written only if the fit has changed */
+      if(WriteFitDue(TRUE))
       {
          DoSVDFit(dest, fh, fitting.rexx_npoly,    fitting.rexx_tol,
-                            "AMPlotRexxFit.data",  &RexxFunc);
-         WriteMessage("Fitting information written to AMPlotRexxFit.data");
+                            FitFile(TRUE),         &RexxFunc);
+         sprintf(buffer,"Fitting information written to %s",FitFile(TRUE));
+         WriteMessage(buffer);
       }
       else
       {
@@ -655,6 +666,109 @@ int DoFitting(int               dest,
    }
    
    return(0);
+}
+
+/**************************************************************************/
+/*>int WriteFitDue(int rexx)
+   -------------------------
+   Whether the regression (rexx FALSE) or Rexx fit (rexx TRUE) information
+   is to be written now: if writing is on, and the fit has changed since
+   it was last written (FitSignature()). When writing is off, it is
+   written at the first redraw after it is turned on again.
+   11.12.26 Original
+*/
+int WriteFitDue(int rexx)
+{
+   unsigned long sig,
+                 *last  = rexx ? &fitting.rexx_sig   : &fitting.regress_sig;
+   int           *ok    = rexx ? &fitting.rexx_sigok : &fitting.regress_sigok,
+                 writing = rexx ? fitting.rexx_write : fitting.regress_write;
+
+   if(!writing)
+   {
+      *ok = FALSE;
+      return(FALSE);
+   }
+   sig = FitSignature(rexx);
+   if(*ok && sig == *last) return(FALSE);
+   *last = sig;
+   *ok   = TRUE;
+   return(TRUE);
+}
+
+/**************************************************************************/
+/*>char *FitFile(int rexx)
+   ------------------------
+   The name of the file for the regression (rexx FALSE) or Rexx fit (rexx
+   TRUE) information: that set with Fit/Regression or Fit/Rexx, or with
+   REGFILE or REXXFILE; or AMPlotFit.data or AMPlotRexxFit.data in the
+   default directory
+   11.12.26 Original
+*/
+char *FitFile(int rexx)
+{
+   char *file = rexx ? fitting.rexx_file : fitting.regress_file;
+   int  len;
+
+   if(file[0] == '\0')
+   {
+      strcpy(file, Defaults.directory);
+      len = strlen(file);
+      if(len && file[len-1] != '/' && file[len-1] != ':')
+         strcat(file, "/");
+      strcat(file, rexx ? "AMPlotRexxFit.data" : "AMPlotFit.data");
+   }
+   return(file);
+}
+
+/**************************************************************************/
+/*>unsigned long FitSignature(int rexx)
+   ------------------------------------
+   A checksum of everything the regression (rexx FALSE) or Rexx fit (rexx
+   TRUE) information depends on: the degree, the tolerance, the file (and
+   the Rexx fit's macro), the log axes and every dataset's points. When
+   it is the same as when the information was last written, the file need
+   not be written again. (A change to what the macro itself does is not
+   seen.)
+   11.12.26 Original
+*/
+static unsigned long SigBytes(unsigned long sig, void *ptr, int n)
+{
+   unsigned char *p = (unsigned char *)ptr;
+
+   while(n--) sig = (sig ^ *p++) * 16777619UL;
+   return(sig & 0xFFFFFFFFUL);
+}
+
+unsigned long FitSignature(int rexx)
+{
+   unsigned long sig = 2166136261UL;
+   DATASET       *d;
+
+   if(rexx)
+   {
+      sig = SigBytes(sig, &fitting.rexx_npoly,    sizeof(int));
+      sig = SigBytes(sig, &fitting.rexx_tol,      sizeof(double));
+      sig = SigBytes(sig, fitting.rexxmacro,      strlen(fitting.rexxmacro));
+   }
+   else
+   {
+      sig = SigBytes(sig, &fitting.regress_npoly, sizeof(int));
+      sig = SigBytes(sig, &fitting.regress_tol,   sizeof(double));
+   }
+   sig = SigBytes(sig, &graph.logx,            sizeof(int));
+   sig = SigBytes(sig, &graph.logy,            sizeof(int));
+   sig = SigBytes(sig, FitFile(rexx),          strlen(FitFile(rexx)));
+   for(d=data; d; NEXT(d))
+   {
+      sig = SigBytes(sig, &d->ndata, sizeof(int));
+      if(d->ndata > 0)
+      {
+         sig = SigBytes(sig, d->x, d->ndata * sizeof(double));
+         sig = SigBytes(sig, d->y, d->ndata * sizeof(double));
+      }
+   }
+   return(sig);
 }
 
 /**************************************************************************/

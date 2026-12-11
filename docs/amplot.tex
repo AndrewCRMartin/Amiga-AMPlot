@@ -1142,11 +1142,20 @@ message window in the order shown in the equation above.
 The tolerence specifies the accuracy to which the fitting is performed. If 
 the coefficients are of the same order as the tolerence, a much smaller 
 value should be specified for the tolerence. The {\bf Write Data} checkbox 
-causes detailed information on the fitting to be written to a file called 
-{\tt
-AMPlotFit.data} in the directory from which \amplot\ was run. This file contains the 
+causes detailed information on the fitting to be written to a file. When you
+select {\bf OK} with the checkbox on, a file requester asks for the name and
+location of the file; it starts at the file last used, which is
+{\tt AMPlotFit.data} in the default directory (normally the directory from
+which \amplot\ was run) until you choose another. Selecting {\bf Cancel}
+in the file requester switches the writing off. This file contains the 
 coefficients, variance and covariance matrix for each dataset. These data could be 
 processed by an ARexx program to plot confidence limits, etc.\ onto your graph.
+
+The file is written when the graph is next drawn, and after that only when
+the fit changes: when the degree, the tolerence, the file or the log axes
+are changed, or the data are changed. It is not written again each time the
+graph is redrawn. The message window gives the name of the file each time it
+is written.
 
 Selecting the {\bf Off} gadget will switch the fitted curve off.
 
@@ -1186,10 +1195,15 @@ SimplePoly.rexx} and {\bf Legendre.rexx}) are provided in the {\tt
 Samples} directory. Further details are presented in 
 Chapter~\ref{ch:rxfit}.
 
-If you switch on the {\bf Write Data} checkbox, a file named\\
-{\tt AMPlotRexxFit.data} will be written in the directory from which \amplot\ 
-was run containing the fitting coefficients, variances and covariance 
-matrix.
+If you switch on the {\bf Write Data} checkbox, a file will be written
+containing the fitting coefficients, variances and covariance matrix. As
+with {\bf Fit/Regression}, a file requester asks for its name and location
+when you select {\bf OK}; it starts at {\tt AMPlotRexxFit.data} in the
+default directory (normally the directory from which \amplot\ was run).
+Selecting {\bf Cancel} in the file requester switches the writing off. The
+file is written when the graph is next drawn, and after that only when the
+degree, the tolerence, the macro, the file, the log axes or the data are
+changed (not when the macro itself is edited).
 
 
 \section{The Rexx Menu}
@@ -1419,9 +1433,11 @@ NOREGWRITE                       &           &     x  &       x            \\
 NOREXXFIT                        &           &     x  &                    \\
 NOREXXWRITE                      &           &     x  &       x            \\
 NOROBUST                         &           &     x  &                    \\
+REGFILE  file                    &     x     &     x  &       x            \\
 REGRESS  n                       &     x     &     x  &                    \\
 REGWRITE                         &     x     &     x  &       x            \\
 REXXFIT  n   path/macro          &     x     &     x  &                    \\
+REXXFILE  file                   &     x     &     x  &       x            \\
 REXXWRITE                        &     x     &     x  &       x            \\
 ROBUST                           &     x     &     x  &                    \\
 RTOL  n                          &     x     &     x  &                    \\
@@ -1683,8 +1699,13 @@ from the X-axis (i.e.\ the right-pointing  horizontal axis).
 \item[REGRESS] This is followed by an integer between 2 and 20 to set the degree 
 of the polynomial to be used.
 \item[TOL] This is followed by the tolerence to be used in the regression fitting.
-\item[REGWRITE] Causes fitting data to be written to the file\\
-{\tt AMPlotFit.data}.
+\item[REGWRITE] Causes fitting data to be written to the file named with
+{\tt REGFILE} or, if none has been named, to {\tt AMPlotFit.data} in the
+default directory. The file is written only when the fit or the data have
+changed since it was last written.
+\item[REGFILE] This is followed by the name of the file to which
+{\tt REGWRITE} writes the fitting data. Use inverted commas if the name
+contains spaces. {\bf Project/Save} saves it with {\tt REGWRITE}.
 \item[NOREGWRITE\dag] Switches off the fitting data writing option.
 \item[NOREGRESS\dag] Switches off regression fitting.
 \item[ROBUST] Switches on robust straight line fitting.
@@ -1698,7 +1719,12 @@ include the full device and path name for the macro.
 \item[RTOL] This is followed by the tolerence to be used in the ARexx regression 
 fitting.
 \item[REXXWRITE] Causes ARexx fitting data to be written to the file 
-{\tt AMPlotRexxFit.data}.
+named with {\tt REXXFILE} or, if none has been named, to
+{\tt AMPlotRexxFit.data} in the default directory. The file is written
+only when the fit or the data have changed since it was last written.
+\item[REXXFILE] This is followed by the name of the file to which
+{\tt REXXWRITE} writes the ARexx fitting data. Use inverted commas if the
+name contains spaces. {\bf Project/Save} saves it with {\tt REXXWRITE}.
 \item[NOREXXWRITE\dag] Switches off the ARexx fitting data writing option.
 \item[NOREXXFIT\dag] Switches off ARexx regression fitting.
 \end{description}
