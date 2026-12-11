@@ -41,8 +41,11 @@
  */
 #include <stdio.h>
 #include <string.h>
+#include <errno.h>
 #include <pthread.h>
+#include <unistd.h>
 #include <sys/stat.h>
+#include <sys/socket.h>
 #include <proto/exec.h>
 #include <proto/intuition.h>
 #include <exec/memory.h>
@@ -55,8 +58,8 @@ struct RexxDef;
 #include "../../../routines/Rexx/rxil.h"
 #include "shim_dos_internal.h"
 #include "shim_rexx.h"
+#include "shim_rexxsock.h"
 
-struct MsgPort *shim_find_port_nocase(const char *name);   /* shim_exec.c */
 
 /* Result of a refused launch: what ARexx itself returns for a fatal
  * error. Callers only test it for non-zero. */
@@ -307,29 +310,28 @@ void shim_rexx_setclip(const char *name, const char *value)
 /* Each macro thread's port for the replies to its commands */
 static __thread struct MsgPort *reply_port = NULL;
 
-int shim_rexx_command(const char *env, const char *command,
-                      long *rc, char **result,
-                      shim_setvar_fn *setvar, void *ctx)
+/* Send a command to port, as ARexx did, and wait for the reply */
+static void send_command(struct MsgPort *port, const char *env,
+                         const char *command, long *rc, char **result,
+                         shim_setvar_fn *setvar, void *ctx)
 {
-   struct MsgPort     *port;
    struct RexxMsg     *msg;
    struct ShimRexxMsg *m;
    struct ShimVar     *v;
 
    *rc     = 0;
    *result = NULL;
-   if(!(port = shim_find_port_nocase(env))) return(SHIM_RXC_NOHOST);
    if(!reply_port && !(reply_port = CreateMsgPort()))
    {
       *rc = RC_FATAL;
-      return(SHIM_RXC_DONE);
+      return;
    }
    if(!(msg = CreateRexxMsg(reply_port, NULL, (char *)env)) ||
       !(msg->rm_Args[0] = argstring(command)))
    {
       if(msg) DeleteRexxMsg(msg);
       *rc = RC_FATAL;
-      return(SHIM_RXC_DONE);
+      return;
    }
    msg->rm_Action = RXCOMM | RXFF_RESULT;
 
@@ -348,7 +350,315 @@ int shim_rexx_command(const char *env, const char *command,
       setvar(ctx, v->name, v->value, v->length);
    DeleteArgstring((struct RexxArg *)msg->rm_Args[0]);
    DeleteRexxMsg(msg);
+}
+
+/* A command to ADDRESS env, from a macro: to a port of this process or
+ * of another */
+int shim_rexx_command(const char *env, const char *command,
+                      long *rc, char **result,
+                      shim_setvar_fn *setvar, void *ctx)
+{
+   struct MsgPort *port;
+
+   *rc     = 0;
+   *result = NULL;
+   if(!(port = shim_find_port_nocase(env))) return(SHIM_RXC_NOHOST);
+   send_command(port, env, command, rc, result, setvar, ctx);
    return(SHIM_RXC_DONE);
+}
+
+/* ------------------------------------------------------------------ */
+/* Ports between processes (shim_rexxsock.c)                           */
+/* ------------------------------------------------------------------ */
+/* The program's ARexx port (Rxil's public port; not its secret port,
+ * whose commands are privileged, nor any other public port, such as a
+ * console's reply port) is served on a socket of the same name: a
+ * listening thread accepts connections, and a thread for each
+ * connection passes its commands to the port as ARexx messages. */
+struct Listener {
+   struct Listener *next;
+   struct MsgPort  *port;
+   char            *name;
+   int              fd;
+   unsigned long    id;                 /* identifies the socket's name */
+   volatile int     stop;
+};
+static struct Listener *listeners = NULL;
+static pthread_mutex_t  listen_lock = PTHREAD_MUTEX_INITIALIZER;
+
+struct Connection {
+   int   fd;
+   char *name;
+};
+
+static void send_var(void *ctx, const char *name, const char *value,
+                     long length)
+{
+   rexxsock_send_var(*(int *)ctx, name, value, length);
+}
+
+static void *connection_thread(void *arg)
+{
+   struct Connection *c = arg;
+   struct MsgPort    *port;
+   char              *command, *result;
+   long               rc;
+
+   while(rexxsock_read_command(c->fd, &command) == 0)
+   {
+      result = NULL;
+      if((port = shim_find_local_port(c->name)) != NULL)
+         send_command(port, c->name, command, &rc, &result, send_var,
+                      &c->fd);
+      else
+         rc = RC_FATAL;                      /* the port has gone */
+      free(command);
+      if(rexxsock_send_result(c->fd, rc, result) != 0)
+      {
+         free(result);
+         break;
+      }
+      free(result);
+   }
+   close(c->fd);
+   free(c->name);
+   free(c);
+   if(reply_port)
+   {
+      DeleteMsgPort(reply_port);
+      reply_port = NULL;
+   }
+   return(NULL);
+}
+
+static int start_thread(void *(*fn)(void *), void *arg)
+{
+   pthread_t      thread;
+   pthread_attr_t attr;
+   int            r;
+
+   pthread_attr_init(&attr);
+   pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+   r = pthread_create(&thread, &attr, fn, arg);
+   pthread_attr_destroy(&attr);
+   return(r);
+}
+
+static void *listen_thread(void *arg)
+{
+   struct Listener   *l = arg;
+   struct Connection *c;
+   int                fd;
+
+   for(;;)
+   {
+      fd = accept4(l->fd, NULL, NULL, SOCK_CLOEXEC);
+      if(l->stop)
+      {
+         if(fd >= 0) close(fd);
+         break;
+      }
+      if(fd < 0)
+      {
+         if(errno == EINTR || errno == ECONNABORTED) continue;
+         break;
+      }
+      if(!(c = calloc(1, sizeof(*c))) || !(c->name = strdup(l->name)))
+      {
+         free(c);
+         close(fd);
+         continue;
+      }
+      c->fd = fd;
+      if(start_thread(connection_thread, c) != 0)
+      {
+         close(fd);
+         free(c->name);
+         free(c);
+      }
+   }
+   free(l->name);
+   free(l);
+   return(NULL);
+}
+
+/* At exit (a program may end without RxilCleanup()), served names are
+ * removed, so they are not left behind */
+static void unserve_all(void)
+{
+   struct Listener *l;
+
+   pthread_mutex_lock(&listen_lock);
+   for(l = listeners; l; l = l->next) rexxsock_unlink(l->name, l->id);
+   pthread_mutex_unlock(&listen_lock);
+}
+
+static void serve_port(struct MsgPort *port)
+{
+   static int       registered = 0;
+   struct Listener *l;
+   const char      *name = port->mp_Node.ln_Name;
+
+   if(!name) return;
+   if(!registered) registered = !atexit(unserve_all);
+   pthread_mutex_lock(&listen_lock);
+   for(l = listeners; l && l->port != port; l = l->next) ;
+   pthread_mutex_unlock(&listen_lock);
+   if(l) return;                                     /* already served */
+   if(!(l = calloc(1, sizeof(*l))) || !(l->name = strdup(name)))
+   {
+      free(l);
+      return;
+   }
+   l->port = port;
+   if((l->fd = rexxsock_listen(name, &l->id)) < 0)
+   {
+      fprintf(stderr, "Rexx: port %s cannot be reached from other "
+              "programs (see AMIGA_REXX_DIR)\n", name);
+      free(l->name);
+      free(l);
+      return;
+   }
+   pthread_mutex_lock(&listen_lock);
+   l->next   = listeners;
+   listeners = l;
+   pthread_mutex_unlock(&listen_lock);
+   if(start_thread(listen_thread, l) != 0)
+   {
+      pthread_mutex_lock(&listen_lock);
+      listeners = l->next;
+      pthread_mutex_unlock(&listen_lock);
+      rexxsock_unlisten(l->fd, l->name, l->id);
+      free(l->name);
+      free(l);
+   }
+}
+
+void shim_rexx_port_removed(struct MsgPort *port)
+{
+   struct Listener **p, *l = NULL;
+
+   pthread_mutex_lock(&listen_lock);
+   for(p = &listeners; *p; p = &(*p)->next)
+      if((*p)->port == port)
+      {
+         l  = *p;
+         *p = l->next;
+         break;
+      }
+   pthread_mutex_unlock(&listen_lock);
+   if(l)
+   {
+      /* The listening thread frees l when its accept() fails */
+      l->stop = 1;
+      rexxsock_unlisten(l->fd, l->name, l->id);
+   }
+}
+
+/* Proxies for other processes' ports: made once for each name, and
+ * kept */
+struct Proxy {
+   struct MsgPort port;
+   struct Proxy  *next;
+   int            nocase;
+};
+static struct Proxy *proxies = NULL;
+
+struct MsgPort *shim_rexx_remote_port(const char *name, int nocase)
+{
+#ifdef SHIM_HAVE_REGINA
+   struct Proxy *p;
+   int           fd;
+
+   if((fd = rexxsock_connect(name, nocase)) < 0) return(NULL);
+   close(fd);
+   pthread_mutex_lock(&listen_lock);
+   for(p = proxies; p; p = p->next)
+      if(p->nocase == nocase && !strcmp(p->port.mp_Node.ln_Name, name))
+         break;
+   if(!p && (p = calloc(1, sizeof(*p))) != NULL)
+   {
+      if(!(p->port.mp_Node.ln_Name = strdup(name)))
+      {
+         free(p);
+         p = NULL;
+      }
+      else
+      {
+         p->port.mp_Node.ln_Type = SHIM_NT_REMOTEPORT;
+         p->port.mp_Flags        = PA_IGNORE;
+         NewList(&p->port.mp_MsgList);
+         p->nocase = nocase;
+         p->next   = proxies;
+         proxies   = p;
+      }
+   }
+   pthread_mutex_unlock(&listen_lock);
+   return(p ? &p->port : NULL);
+#else
+   (void)name; (void)nocase;
+   return(NULL);
+#endif
+}
+
+/* A variable from the other process, set on the message as the host
+ * would have set it */
+static void queue_var(void *ctx, const char *name, const char *value,
+                      long length)
+{
+   SetRexxVar((struct Message *)ctx, (STRPTR)name, (STRPTR)value, length);
+}
+
+struct Forward {
+   struct RexxMsg *msg;
+   struct Proxy   *proxy;
+};
+
+static void *forward_thread(void *arg)
+{
+   struct Forward *f     = arg;
+   struct RexxMsg *msg   = f->msg;
+   struct Proxy   *proxy = f->proxy;
+   char           *result = NULL;
+   long            rc = RC_FATAL;
+   int             fd;
+
+   if((fd = rexxsock_connect(proxy->port.mp_Node.ln_Name,
+                             proxy->nocase)) >= 0)
+   {
+      if(rexxsock_command(fd, (char *)msg->rm_Args[0], &rc, &result,
+                          queue_var, msg) != 0)
+         rc = RC_FATAL;
+      close(fd);
+   }
+   free(f);
+   msg->rm_Result1 = rc;
+   msg->rm_Result2 = (rc == 0 && result && (msg->rm_Action & RXFF_RESULT))
+                     ? (intptr_t)argstring(result) : 0;
+   free(result);
+   ReplyMsg((struct Message *)msg);
+   return(NULL);
+}
+
+void shim_rexx_remote_putmsg(struct MsgPort *port, struct Message *message)
+{
+   struct RexxMsg *msg = (struct RexxMsg *)message;
+   struct Forward *f;
+
+   if(IsRexxMsg(msg) && (msg->rm_Action & RXCODEMASK) == RXCOMM &&
+      msg->rm_Args[0] && (f = malloc(sizeof(*f))) != NULL)
+   {
+      f->msg   = msg;
+      f->proxy = (struct Proxy *)port;
+      if(start_thread(forward_thread, f) == 0) return;
+      free(f);
+   }
+   if(IsRexxMsg(msg))
+   {
+      msg->rm_Result1 = RC_FATAL;
+      msg->rm_Result2 = 0;
+   }
+   ReplyMsg(message);
 }
 
 /* ------------------------------------------------------------------ */
@@ -447,7 +757,7 @@ static void *macro_thread(void *arg)
       msg->rm_Result1 = RC_WARN;
       msg->rm_Result2 = ERR10_001;
    }
-   else if((err = shim_regina_run(path, argc, argv, function,
+   else if((err = shim_regina_run(path, NULL, argc, argv, function,
                                   (char *)msg->rm_CommAddr, &rc,
                                   &result)) != 0)
    {
@@ -479,15 +789,7 @@ static void *macro_thread(void *arg)
 /* Start the macro for msg in a thread of its own; 0 if it started */
 static int start_macro(struct RexxMsg *msg)
 {
-   pthread_t      thread;
-   pthread_attr_t attr;
-   int            r;
-
-   pthread_attr_init(&attr);
-   pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
-   r = pthread_create(&thread, &attr, macro_thread, msg);
-   pthread_attr_destroy(&attr);
-   return(r);
+   return(start_thread(macro_thread, msg));
 }
 
 /* ------------------------------------------------------------------ */
@@ -507,6 +809,9 @@ struct RxilInvocation *RxilCreateRxi(char *name, ULONG type)
    rxi->Name  = name;
    if(global_rdef)
    {
+      /* The first call comes just after RxilInit(): from now on, other
+         processes can reach the program's port */
+      if(global_rdef->PublicPort) serve_port(global_rdef->PublicPort);
       rxi->IHostPort = global_rdef->HostPort;
       rxi->FileExt   = global_rdef->Extension;
       rxi->Console   = global_rdef->Console;

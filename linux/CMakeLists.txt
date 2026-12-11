@@ -147,6 +147,16 @@ if(REGINA_INCLUDE_DIR AND REGINA_LIBRARY)
    target_include_directories(shim_regina PRIVATE ${REGINA_INCLUDE_DIR})
    target_link_libraries(amiga_shim PUBLIC ${REGINA_LIBRARY})
    message(STATUS "Shim ARexx: Regina REXX (${REGINA_LIBRARY})")
+
+   # rx: runs an ARexx program from a shell; it can address the ports of
+   # running programs (linux/rx/rx.c, shim/src/shim_rexxsock.h)
+   add_executable(rx ${CMAKE_CURRENT_SOURCE_DIR}/rx/rx.c
+                     ${SHIM_DIR}/src/shim_regina.c
+                     ${SHIM_DIR}/src/shim_rexxsock.c)
+   target_compile_definitions(rx PRIVATE SHIM_HAVE_REGINA _GNU_SOURCE)
+   target_include_directories(rx PRIVATE ${SHIM_DIR}/src
+                                         ${REGINA_INCLUDE_DIR})
+   target_link_libraries(rx PRIVATE ${REGINA_LIBRARY})
 else()
    message(STATUS "Shim ARexx: not available (Regina REXX not found)")
 endif()

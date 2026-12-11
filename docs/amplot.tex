@@ -321,9 +321,26 @@ release it over the item you want.
    with {\tt .rexx} added, in the current directory and then in
    {\tt REXX:}\ (see {\bf AMIGA\_ASSIGN} below), so a full path is not
    needed. Commands to {\tt ADDRESS COMMAND} go to the shell. Regina's
-   error messages appear on the terminal. Only macros that \amplot\
-   starts can reach its port: there is no {\tt rx} command to send it
-   commands from a shell. Without Regina, the {\bf Rexx} menu and the
+   error messages appear on the terminal.
+
+   \index{rx}The {\tt rx} command, built with \amplot\ as
+   {\tt build/rx}, runs an ARexx program from a shell, as on the Amiga,
+   and the program can send commands to a running \amplot:
+\begin{verbatim}
+      build/rx myplot.rexx
+      build/rx 'address "AMPlot.1" endmacro'
+\end{verbatim}
+   The program is looked for as for a macro, and if there is no such
+   file, a single quoted argument is taken as the program itself. The
+   exit status of {\tt rx} is the program's return code (5 if it was not
+   found, 10 for an error). A second copy of \amplot\ running at the
+   same time has the port {\tt AMPlot.2}, and macros run by one copy can
+   address the other. The ports are kept as files in a directory
+   ({\bf AMIGA\_REXX\_DIR} below). Each copy of \amplot\ has its own
+   clip list, and {\tt rx} has another, so {\tt GETCLIP()} in an
+   {\tt rx} program does not see \amplot's clips.
+
+   Without Regina, the {\bf Rexx} menu and the
    {\bf Fit/Rexx fit} item are disabled (shown ghosted), as they are on
    an Amiga without ARexx, and a datafile command which would run an
    ARexx macro displays a requester saying that ARexx is not available.
@@ -441,6 +458,12 @@ start-up file (such as {\tt \~{}/.bashrc}).
    for example, {\tt AMIGA\_ASSIGN\_S=\$HOME/amplot} makes {\tt S:}\
    that directory. The name is in upper case. Several directories may be
    given, separated by colons, to be searched in turn.
+\item[AMIGA\_REXX\_DIR]\index{environment variables, AMIGA\_REXX\_DIR}
+   The directory in which ARexx ports are kept, so that {\tt rx} and
+   other copies of \amplot\ can find them. It must be yours and
+   usable by no one else. The default is {\tt amiga-rexx} in
+   {\bf XDG\_RUNTIME\_DIR}, or if that is not set,
+   {\tt /tmp/amiga-rexx-}{\em uid}.
 \item[TMPDIR]\index{environment variables, TMPDIR}
    The directory used for {\tt RAM:}\ and {\tt T:}; the default is
    {\tt /tmp}. The datafile {\bf Project/Edit} first offers,

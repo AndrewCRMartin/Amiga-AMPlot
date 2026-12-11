@@ -180,12 +180,13 @@ static APIRET APIENTRY fn_setclip(PCSZ name, ULONG argc, PRXSTRING argv,
    return(0);
 }
 
-int shim_regina_run(const char *path, int argc, const char *const *argv,
+int shim_regina_run(const char *path, const char *source,
+                    int argc, const char *const *argv,
                     int function, const char *env,
                     long *rc, char **result)
 {
    RXSYSEXIT exits[2];
-   RXSTRING  args[16], res;
+   RXSTRING  args[16], res, instore[2];
    SHORT     retcode = 0;
    APIRET    r;
    int       i;
@@ -211,8 +212,13 @@ int shim_regina_run(const char *path, int argc, const char *const *argv,
    for(i = 0; i < argc; i++)
       MAKERXSTRING(args[i], (char *)argv[i], strlen(argv[i]));
    MAKERXSTRING(res, NULL, 0);
+   if(source)                    /* the program itself, not a file */
+   {
+      MAKERXSTRING(instore[0], (char *)source, strlen(source));
+      MAKERXSTRING(instore[1], NULL, 0);
+   }
 
-   r = RexxStart(argc, args, path, NULL, env,
+   r = RexxStart(argc, args, path, source ? instore : NULL, env,
                  function ? RXFUNCTION : RXCOMMAND, exits, &retcode, &res);
    if((LONG)r < 0)                       /* a Rexx error, already shown */
    {
@@ -231,11 +237,12 @@ int shim_regina_run(const char *path, int argc, const char *const *argv,
 #else /* !SHIM_HAVE_REGINA */
 
 /* Not reached: without Regina, ARexx is not available (shim_rexx.c) */
-int shim_regina_run(const char *path, int argc, const char *const *argv,
+int shim_regina_run(const char *path, const char *source,
+                    int argc, const char *const *argv,
                     int function, const char *env,
                     long *rc, char **result)
 {
-   (void)path; (void)argc; (void)argv; (void)function; (void)env;
+   (void)path; (void)source; (void)argc; (void)argv; (void)function; (void)env;
    *rc     = 0;
    *result = NULL;
    return(48);                           /* "Failure in system service" */

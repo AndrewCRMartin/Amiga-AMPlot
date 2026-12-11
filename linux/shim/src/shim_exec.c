@@ -22,6 +22,9 @@
  * Ports       PutMsg/GetMsg/ReplyMsg/WaitPort with PA_SIGNAL semantics.
  *             AddPort/RemPort/FindPort keep the list of public ports;
  *             CreatePort() makes a named port public, as amiga.lib did.
+ *             A program's ARexx port is also served to other
+ *             processes, and FindPort() finds theirs, as proxies to
+ *             which PutMsg() forwards ARexx messages (shim_rexx.c).
  * Devices     OpenDevice/DoIO/SendIO/CheckIO/WaitIO/AbortIO as on the
  *             Amiga, for the devices the shim has (timer.device:
  *             shim_timer.c; console.device, output only:
@@ -42,6 +45,7 @@
 #include <rexx/rxslib.h>
 #include "shim_backend.h"
 #include "shim_device.h"
+#include "shim_rexx.h"
 
 #define SHIM_LIB_VERSION   40
 #define SHIM_LIB_REVISION  1
@@ -446,6 +450,12 @@ static void arrive_locked(struct MsgPort *port, struct Message *message)
 
 void PutMsg(struct MsgPort *port, struct Message *message)
 {
+   if(port->mp_Node.ln_Type == SHIM_NT_REMOTEPORT)  /* another process's */
+   {
+      message->mn_Node.ln_Type = NT_MESSAGE;
+      shim_rexx_remote_putmsg(port, message);
+      return;
+   }
    pthread_mutex_lock(&exec_lock);
    message->mn_Node.ln_Type = NT_MESSAGE;
    arrive_locked(port, message);
@@ -515,45 +525,60 @@ void AddPort(struct MsgPort *port)
 void RemPort(struct MsgPort *port)
 {
    if(!port) return;
+   shim_rexx_port_removed(port);             /* no longer served */
    pthread_mutex_lock(&exec_lock);
    Remove(&port->mp_Node);
    port->mp_Node.ln_Succ = port->mp_Node.ln_Pred = NULL;
    pthread_mutex_unlock(&exec_lock);
 }
 
-/* As on the Amiga, the name must match exactly. The port can go away
- * once the lock is released, as it can after Permit() on the Amiga. */
-struct MsgPort *FindPort(CONST_STRPTR name)
+/* A public port of this process, by exact name, or (nocase) by name
+ * but for case. */
+static struct MsgPort *find_local_port(const char *name, int nocase)
 {
-   struct MsgPort *port;
+   struct Node *n;
+   struct MsgPort *port = NULL;
 
    if(!name) return(NULL);
    pthread_mutex_lock(&exec_lock);
-   port = port_list_ready ? (struct MsgPort *)FindName(&port_list, name)
-                          : NULL;
+   if(port_list_ready)
+      for(n = port_list.lh_Head; n->ln_Succ; n = n->ln_Succ)
+         if(n->ln_Name && (nocase ? !strcasecmp(n->ln_Name, name)
+                                  : !strcmp(n->ln_Name, name)))
+         {
+            port = (struct MsgPort *)n;
+            break;
+         }
    pthread_mutex_unlock(&exec_lock);
+   return(port);
+}
+
+struct MsgPort *shim_find_local_port(const char *name)
+{
+   return(find_local_port(name, 0));
+}
+
+/* As on the Amiga, the name must match exactly. The port can go away
+ * once the lock is released, as it can after Permit() on the Amiga.
+ * A port of another process is found too, as a proxy (shim_rexx.c),
+ * so that names stay unique across processes (Rxil's "AMPlot.n"). */
+struct MsgPort *FindPort(CONST_STRPTR name)
+{
+   struct MsgPort *port = find_local_port(name, 0);
+   if(!port && name) port = shim_rexx_remote_port(name, 0);
    return(port);
 }
 
 /* The public port of that name, or if there is none, one whose name is
  * the same but for case: an ARexx ADDRESS names a port as an unquoted
  * symbol, which Rexx upper-cases ("ADDRESS AMPlot.1" asks for
- * "AMPLOT.1"). */
+ * "AMPLOT.1"). This process's ports come first. */
 struct MsgPort *shim_find_port_nocase(const char *name)
 {
-   struct Node *n;
    struct MsgPort *port = FindPort(name);
 
-   if(port || !name) return(port);
-   pthread_mutex_lock(&exec_lock);
-   if(port_list_ready)
-      for(n = port_list.lh_Head; n->ln_Succ; n = n->ln_Succ)
-         if(n->ln_Name && !strcasecmp(n->ln_Name, name))
-         {
-            port = (struct MsgPort *)n;
-            break;
-         }
-   pthread_mutex_unlock(&exec_lock);
+   if(!port) port = find_local_port(name, 1);
+   if(!port && name) port = shim_rexx_remote_port(name, 1);
    return(port);
 }
 
