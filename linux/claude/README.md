@@ -170,10 +170,9 @@ Add a scroll bar to the messages window so older messages can be accessed. Curre
 
 The scrollbar doesn't resize when I resize the message window. In addition, it should only appear when there are more messages than can be seen in the window at its current size.
 
-TODO:
-
 Change the default screen palette to swap colours 0 and 2 (i.e. 0 should be #FFFFFF and 2 should be #AAAAAA)
 
+TODO:
 
 Add support for SVG output
 

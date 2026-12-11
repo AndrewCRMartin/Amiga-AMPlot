@@ -438,6 +438,8 @@ OpenLibraries(void)
    10.12.26 Linux: sizes in the desktop's pixels (display.ppt). Main
             window can be resized; smaller message window (a third of
             the width), which can be resized
+   11.12.26 Linux: default palette has colours 0 and 2 swapped (white
+            background, grey colour 2)
 */
 OpenDisplay(void)
 {
@@ -544,6 +546,11 @@ OpenDisplay(void)
    
    ShowTitle(MyScreen,FALSE);
 #ifdef __linux__
+   /* 11.12.26 Default palette: colour 0 (the background) white and
+      colour 2 grey, the Workbench's colours 0 and 2 swapped
+   */
+   SetRGB32(&MyScreen->ViewPort, 0, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF);
+   SetRGB32(&MyScreen->ViewPort, 2, 0xAAAAAAAA, 0xAAAAAAAA, 0xAAAAAAAA);
    SyncComplementColours();                    /* 10.12.26             */
 #endif
 
