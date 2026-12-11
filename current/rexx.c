@@ -1284,6 +1284,46 @@ void RexxDR2DPlot(struct RexxMsg *rexxmsg)
 }
 
 /***************************************************************************/
+/*>void RexxSVGPlot(struct RexxMsg *rexxmsg)
+   -----------------------------------------
+   Directs the plotting commands to an SVG file, as PSPLOT does to a
+   PostScript one.
+   11.12.26 Original
+*/
+void RexxSVGPlot(struct RexxMsg *rexxmsg)
+{
+   struct FileHandle *fh;
+   
+   RexxDebug();
+
+   if(rexx.fromrexx)
+   {
+      WriteMessage("ARexx SVGPLOT command not allowed within installed macro");
+   }
+   else
+   {
+#ifdef DEMO_VERSION
+      WriteMessage("Plotting disabled in demo version!");
+#else
+      WriteMessage("All plotting commands now directed to SVG file.");
+      strcpy(output.filename, RXIL_ARGV(1));
+      
+      if((fh = (struct FileHandle *)Open(output.filename,MODE_NEWFILE))==NULL)
+      {
+         ReqMessage2(MainWind,"Unable to open SVG file",output.filename,0);
+         return;
+      }
+
+      output.plottype = DEST_SVG;
+      output.fh       = fh;
+      rexx.rexxplot   = TRUE;
+
+      DoPlot(output.plottype,fh);
+#endif
+   }
+}
+
+/***************************************************************************/
 /*>void RexxInstall(struct RexxMsg *rexxmsg)
    ------------------------------------------
    07.07.92 Original
@@ -1407,6 +1447,7 @@ void RexxReplot(struct RexxMsg *rexxmsg)
    09.07.92 Added extra commands.
    13.07.92 Added OffMenu() of ARexx menu, if Rexx not available
    10.12.26 Linux: RGBPALETTE and PENRGB
+   11.12.26 Added SVGPLOT
 */
 InitRexx(void)
 {
@@ -1526,9 +1567,13 @@ InitRexx(void)
    /* Added 10.12.26: colours of 0-255 a gun */
    MAKECOM(rexx_cmd_table[109],"RGBPALETTE", &RexxParseNoR,4, 4,  FALSE, RXIL_PUBLIC);
    MAKECOM(rexx_cmd_table[110],"PENRGB",     &RexxParse,   4, 4,  FALSE, RXIL_PUBLIC);
-   MAKECOM(rexx_cmd_table[111],NULL,         NULL,         0, 0,  FALSE, 0          );
+   /* Added 11.12.26 */
+   MAKECOM(rexx_cmd_table[111],"SVGPLOT",    &RexxSVGPlot, 1, 1,  FALSE, RXIL_PUBLIC);
+   MAKECOM(rexx_cmd_table[112],NULL,         NULL,         0, 0,  FALSE, 0          );
 #else
-   MAKECOM(rexx_cmd_table[109],NULL,         NULL,         0, 0,  FALSE, 0          );
+   /* Added 11.12.26 */
+   MAKECOM(rexx_cmd_table[109],"SVGPLOT",    &RexxSVGPlot, 1, 1,  FALSE, RXIL_PUBLIC);
+   MAKECOM(rexx_cmd_table[110],NULL,         NULL,         0, 0,  FALSE, 0          );
 #endif
 
    rexx.gotrexx = TRUE;

@@ -70,6 +70,7 @@
    17.07.92 Removed this check. Item is now OffMenu()'d
    24.07.92 Made all fitting items check-able
    07.08.92 Added No Fills menu item. Changed Axis/Pie to Axis & Pie
+   11.12.26 Added SVG plot menu item
 */
 struct Menu *BuildAllMenus(struct Screen *scrn)
 {
@@ -98,6 +99,7 @@ struct Menu *BuildAllMenus(struct Screen *scrn)
    MenuPS =       BuildMenuItem(scrn,1,(APTR)MenuPlot,"PostScript...", 'P' ,0,0,0,1);
    MenuHPGL =     BuildMenuItem(scrn,1,(APTR)MenuPlot,"HPGL...",       'H' ,0,0,0,1);
    MenuDR2D =     BuildMenuItem(scrn,1,(APTR)MenuPlot,"IFF-DR2D...",   'I' ,0,0,0,1);
+   MenuSVG  =     BuildMenuItem(scrn,1,(APTR)MenuPlot,"SVG...",        'V' ,0,0,0,1);
    
 /*** Style MenuItems ***/
    MenuXY =       BuildMenuItem(scrn,0,(APTR)StyleMenu,"XY",               '\0',0,0,3,1);

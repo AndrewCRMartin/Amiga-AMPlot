@@ -38,6 +38,7 @@
 
    Revision History:
    =================
+   11.12.26 Added svg.h
 
 ****************************************************************************/
 
@@ -61,6 +62,7 @@
 #include "mylib:parse.h"      /* Commands parser                           */
 
 #include "ps.h"               /* PostScript routines                       */
+#include "svg.h"              /* SVG routines (11.12.26)                   */
 
 #include "amplot.h"           /* Misc defines and externs                  */
 #include "interface.h"        /* Interface menus and gadgets               */

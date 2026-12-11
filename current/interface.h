@@ -37,6 +37,7 @@
 
    Revision History:
    =================
+   11.12.26 Added MenuSVG
 
 ***************************************************************************/
 
@@ -62,6 +63,7 @@ struct MenuItem      *MenuOpen      = NULL,
                      *MenuPS        = NULL,
                      *MenuHPGL      = NULL,
                      *MenuDR2D      = NULL,
+                     *MenuSVG       = NULL,     /* 11.12.26 */
                      *MenuXY        = NULL,
                      *MenuScatter   = NULL,
                      *MenuBar       = NULL,
@@ -342,6 +344,7 @@ extern struct MenuItem  *MenuOpen,
                         *MenuPS,
                         *MenuHPGL,
                         *MenuDR2D,
+                        *MenuSVG,               /* 11.12.26 */
                         *MenuXY,
                         *MenuScatter,
                         *MenuBar,

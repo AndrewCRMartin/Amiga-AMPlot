@@ -587,6 +587,49 @@ PlotDR2D(APTR object)
    return(0);
 }
 
+/***************************************************************************/
+/*>PlotSVG(APTR object)
+   --------------------
+   Display file requester, open file and call DoPlot() to create an SVG
+   plot.
+   11.12.26 Original
+*/
+PlotSVG(APTR object)
+{
+   static char       PlotFileBuff[MAXBUFF],
+                     PlotDirBuff[MAXBUFF];
+   static int        FirstCall   = TRUE;
+   struct FileHandle *fh         = NULL;
+   
+   if(FirstCall)
+   {
+      FirstCall = FALSE;
+      strcpy(PlotDirBuff,Defaults.directory);
+      output.filename[0] = '\0';
+   }
+
+   if(!GetAFile(AslBase,MainWind,MyScreen,"SVG Plot File",
+                PlotFileBuff,PlotDirBuff,output.filename))
+      return(0);
+   
+   if((fh = (struct FileHandle *)Open(output.filename,MODE_NEWFILE))==NULL)
+   {
+      ReqMessage2(MainWind,"Unable to open SVG file",output.filename,0);
+      return(0);
+   }
+
+   output.plottype = DEST_SVG;
+   output.fh       = fh;
+
+   DoPlot(output.plottype,fh);
+   Close((BPTR)fh);
+   fh = output.fh = NULL;
+
+   WriteMessage("SVG plot complete.");
+
+   return(0);
+}
+
 #endif /* !DEMO_VERSION */
 
 #ifdef __linux__

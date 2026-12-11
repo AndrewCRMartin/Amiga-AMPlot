@@ -39,6 +39,7 @@
    =================
    10.12.26 Linux only: DISPLAY.ppt, desktop pixels per Amiga pixel, for
             drawing at the desktop's own resolution; a larger area buffer
+   11.12.26 DEST_SVG: SVG plot output
 
 ****************************************************************************/
 /* Defines
@@ -76,6 +77,7 @@
 #define DEST_PS           1
 #define DEST_HPGL         2
 #define DEST_DR2D         3
+#define DEST_SVG          4   /* 11.12.26                                  */
 
 #define WIDTH           360   /* Actual screen plot dimensions             */
 #define HEIGHT          245

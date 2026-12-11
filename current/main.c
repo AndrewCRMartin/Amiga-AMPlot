@@ -721,6 +721,7 @@ HandleGadget(struct Gadget *gadget)
    13.07.92 Added MenuScrBack
    20.07.92 Added DEMO_VERSION conditional
    07.08.92 Added RemoveFills()
+   11.12.26 Added MenuSVG
 */
 HandleEvent(APTR object)
 {
@@ -738,6 +739,7 @@ HandleEvent(APTR object)
    if(object == (APTR)MenuPS)       { PlotPS(object);          return(0); }
    if(object == (APTR)MenuHPGL)     { PlotHPGL(object);        return(0); }
    if(object == (APTR)MenuDR2D)     { PlotDR2D(object);        return(0); }
+   if(object == (APTR)MenuSVG)      { PlotSVG(object);         return(0); }
 #endif
    if(object == (APTR)MenuXY)       { StyleXY(object);         return(0); }
    if(object == (APTR)MenuScatter)  { StyleScatter(object);    return(0); }

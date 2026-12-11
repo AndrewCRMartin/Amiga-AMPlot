@@ -174,11 +174,11 @@ Change the default screen palette to swap colours 0 and 2 (i.e. 0 should be #FFF
 
 TODO:
 
-Add support for SVG output
+Under 'Project > Plot' Add support for SVG output - this should be available in the original Amiga version as well as the Linux ports
 
-Add support for PNG output
+Under 'Project > Plot' Add support for PNG output - this should be available in the original Amiga version as well as the Linux ports
 
-Add support for PDF output
+Under 'Project > Plot' Add support for PDF output - this should be available in the original Amiga version as well as the Linux ports
 
 Since the new line widths were implemented, redrawing of the 'Fit > Regression' line has become very slow; the other regression lines are still as fast as they were.
 

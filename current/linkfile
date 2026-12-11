@@ -20,6 +20,7 @@ FROM  LIB:c.o
       messages.o
       dr2d.o
       iffutil.o
+      svg.o
       LIB:rexxglue.o
 TO    AMPlot
 LIB   user:stslib/stslib.lib

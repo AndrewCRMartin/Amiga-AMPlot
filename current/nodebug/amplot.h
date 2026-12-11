@@ -74,6 +74,7 @@
 #define DEST_PS           1
 #define DEST_HPGL         2
 #define DEST_DR2D         3
+#define DEST_SVG          4   /* 11.12.26 SVG plot output                  */
 
 #define WIDTH           360   /* Actual screen plot dimensions             */
 #define HEIGHT          245

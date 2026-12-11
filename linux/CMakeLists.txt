@@ -187,7 +187,8 @@ target_link_libraries(rxil PRIVATE amiga_original)
 set(AMPLOT_SOURCES
    main.c menus.c requesters.c handlers.c FileIO.c plots.c commands.c
    axes.c fonts.c plotting.c svdfit.c smooth.c robust.c rexx.c
-   psroutines.c barchart.c Piechart.c hpgl.c messages.c dr2d.c iffutil.c)
+   psroutines.c barchart.c Piechart.c hpgl.c messages.c dr2d.c iffutil.c
+   svg.c)
 list(TRANSFORM AMPLOT_SOURCES PREPEND ${TOP}/current/)
 
 add_library(amplot_objects OBJECT ${AMPLOT_SOURCES})

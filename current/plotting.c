@@ -46,6 +46,9 @@
 
 #include "hpgl.h"
 
+/* 11.12.26 Data coordinates to 0.0-1.0 across the plot (SVG output)       */
+static void DataToPlot(double *x, double *y);
+
 
 /***************************************************************************/
 /* Fill patterns
@@ -110,6 +113,7 @@ WORD __chip FillPat6[] =
    07.05.92 Added PS support
    25.06.92 Added HPGL support
    16.07.92 Added DR2D support
+   11.12.26 Added SVG support
 */
 AMMove(int                 dest,
        struct FileHandle   *fh,
@@ -181,6 +185,10 @@ AMMove(int                 dest,
       DR2DMove(x,y);
 
       break;
+   case DEST_SVG:                                           /* 11.12.26 */
+      DataToPlot(&x, &y);
+      SVGMove(x,y);
+      break;
    default:
       break;
    }
@@ -198,6 +206,7 @@ AMMove(int                 dest,
    07.05.92 Added PS support
    25.06.92 Added HPGL support
    16.07.92 Added DR2D support
+   11.12.26 Added SVG support
 */
 AMDraw(int                 dest,
        struct FileHandle   *fh,
@@ -269,6 +278,10 @@ AMDraw(int                 dest,
       DR2DDraw(x,y);
 
       break;
+   case DEST_SVG:                                           /* 11.12.26 */
+      DataToPlot(&x, &y);
+      SVGDraw(x,y);
+      break;
    default:
       break;
    }
@@ -287,6 +300,7 @@ AMDraw(int                 dest,
    10.12.26 Linux: the pen's thickness on the screen too
    10.12.26 Linux: the pen's own colour (Project/Set Pens) in PS and
             DR2D output; black for a pen without one, as before
+   11.12.26 Added SVG support
 */   
 AMSetPen(int               dest,
          struct FileHandle *fh,
@@ -318,6 +332,12 @@ AMSetPen(int               dest,
       DR2DPen(pen);                                         /* 10.12.26 */
 #endif
       break;
+   case DEST_SVG:                                           /* 11.12.26 */
+      SVGThick(pens[pen-1].thickness);
+#ifdef __linux__
+      SVGColour(pens[pen-1].ownrgb ? pens[pen-1].rgb : 0);
+#endif
+      break;
    default:
       break;
    }
@@ -338,6 +358,7 @@ AMSetPen(int               dest,
    16.07.92 Added DR2D support
    17.07.92 Corrected conversion of offset to inches for DR2D
    10.12.26 Linux: the screen offset in the desktop's pixels
+   11.12.26 Added SVG support
 */
 AMLine(int                 dest,
        struct FileHandle   *fh,
@@ -432,6 +453,11 @@ AMLine(int                 dest,
       DR2DMove(x1, y1);
       DR2DDraw(x2, y2);
       break;
+   case DEST_SVG:                                           /* 11.12.26 */
+      DataToPlot(&x1, &y1);
+      SVGMove(x1, y1);
+      SVGDrawRel(x2, y2);
+      break;
    default:
       break;
    }
@@ -456,6 +482,7 @@ AMLine(int                 dest,
    10.12.26 Linux only: the tick length in the desktop's pixels, and a
             fifth of the text height lower on screen, as installed fonts
             have less space above their digits than Amiga fonts
+   11.12.26 Added SVG support
 */
 AMCTText(int               dest,
          struct FileHandle *fh,
@@ -538,6 +565,10 @@ AMCTText(int               dest,
 
       DR2DCTText(x, y, -output.ticklen, text);
       break;
+   case DEST_SVG:                                           /* 11.12.26 */
+      DataToPlot(&x, &y);
+      SVGCTText(x, y, -output.ticklen, text);
+      break;
    default:
       break;
    }
@@ -555,6 +586,7 @@ AMCTText(int               dest,
    07.05.92 Added PS support
    25.06.92 Added HPGL support
    16.07.92 Added DR2D support
+   11.12.26 Added SVG support
 */
 AMCBText(int               dest,
          struct FileHandle *fh,
@@ -631,6 +663,10 @@ AMCBText(int               dest,
 
       DR2DCBText(x, y, text);
       break;
+   case DEST_SVG:                                           /* 11.12.26 */
+      DataToPlot(&x, &y);
+      SVGCBText(x, y, 0.0, text);
+      break;
    default:
       break;
    }
@@ -653,6 +689,7 @@ AMCBText(int               dest,
    25.06.92 Added HPGL support
    16.07.92 Added DR2D support
    10.12.26 Linux: the screen offset in the desktop's pixels
+   11.12.26 Added SVG support
 */
 AMRText(int               dest,
         struct FileHandle *fh,
@@ -736,6 +773,10 @@ AMRText(int               dest,
 
       DR2DROffText(x, y, offset, text);
       break;
+   case DEST_SVG:                                           /* 11.12.26 */
+      DataToPlot(&x, &y);
+      SVGROffText(x, y, offset, text);
+      break;
    default:
       break;
    }
@@ -753,6 +794,7 @@ AMRText(int               dest,
    07.05.92 Added PS support
    25.06.92 Added HPGL support
    16.07.92 Added DR2D support
+   11.12.26 Added SVG support
 */
 AMText(int               dest,
        struct FileHandle *fh,
@@ -827,6 +869,10 @@ AMText(int               dest,
 
       DR2DLText(x,y,text);
       break;
+   case DEST_SVG:                                           /* 11.12.26 */
+      DataToPlot(&x, &y);
+      SVGLText(x,y,text);
+      break;
    default:
       break;
    }
@@ -846,6 +892,7 @@ AMText(int               dest,
    08.05.92 Corrected Y-pos for PS
    25.06.92 Added HPGL support
    16.07.92 Added DR2D support
+   11.12.26 Added SVG support
 */
 AMCText(int               dest,
         struct FileHandle *fh,
@@ -921,6 +968,10 @@ AMCText(int               dest,
 
       DR2DLCText(x,y,text);
       break;
+   case DEST_SVG:                                           /* 11.12.26 */
+      DataToPlot(&x, &y);
+      SVGLCText(x,y,text);
+      break;
    default:
       break;
    }
@@ -940,6 +991,7 @@ AMCText(int               dest,
    13.07.92 Added DEF_FONT parameter to SetAmigaFont()
    16.07.92 Added DR2D support
    10.12.26 Linux: screen font size in the desktop's pixels
+   11.12.26 Added SVG support
 */
 AMSetFont(int                 dest, 
           struct FileHandle   *fh, 
@@ -970,6 +1022,9 @@ AMSetFont(int                 dest,
    case DEST_DR2D:
       DR2DSetFont(stext->PSFont, stext->PSSize);
       break;
+   case DEST_SVG:                                           /* 11.12.26 */
+      SVGFont(stext->PSFont, stext->PSSize);
+      break;
    default:
       break;
    }
@@ -996,6 +1051,7 @@ AMSetFont(int                 dest,
    24.07.92 Added extras parameter to ftostr
    10.12.26 Linux: the tick length in the desktop's pixels. Title drawn
             turned to read up the screen rather than as stacked letters
+   11.12.26 Added SVG support
 */
 AMYTitle(int dest, 
          struct FileHandle *fh, 
@@ -1113,6 +1169,12 @@ AMYTitle(int dest,
       DR2DVText(0.0, output.ysize/2.0, -output.ticklen,
                 text,  YTitle.PSFont, YTitle.PSSize,
                 label, YLabel.PSFont, YLabel.PSSize);
+      break;
+   case DEST_SVG:                                           /* 11.12.26 */
+      strcat(label, "  ");  /* Add a space between the title and the label */
+      SVGVText(0.0, 0.5, -output.ticklen,
+               text,  YTitle.PSFont, YTitle.PSSize,
+               label, YLabel.PSFont, YLabel.PSSize);
       break;
    default:
       break;
@@ -1242,6 +1304,7 @@ char *ftostr(char    *str,
    25.06.92 Added HPGL support. Removed static store of style.
    05.07.92 Corrected line patterns. They don't have commas!
    16.07.92 Added DR2D support
+   11.12.26 Added SVG support (the PostScript dash patterns)
 */
 AMSetLineStyle(int               dest,
                struct FileHandle *fh, 
@@ -1274,6 +1337,10 @@ AMSetLineStyle(int               dest,
    case DEST_DR2D:
       DR2DSetDash(style);
       break;
+   case DEST_SVG:                                           /* 11.12.26 */
+      if(style == 0) SVGClearDash();
+      else           SVGSetDash(PSPattern[style]);
+      break;
    default:
       break;
    }
@@ -1292,6 +1359,7 @@ AMSetLineStyle(int               dest,
    25.06.92 Added HPGL support
    30.06.92 Removed call to AMEndLine()
    16.07.92 Added DR2D support
+   11.12.26 Added SVG support
 */
 AMDPMark(int               dest,
          struct FileHandle *fh, 
@@ -1358,6 +1426,10 @@ AMDPMark(int               dest,
       x *= output.xsize;
       y *= output.ysize;
       DR2DMark(x, y, mark, graph.dpsize);
+      break;
+   case DEST_SVG:                                           /* 11.12.26 */
+      DataToPlot(&x, &y);
+      SVGMark(x, y, mark, graph.dpsize);
       break;
    default:
       break;
@@ -1593,6 +1665,7 @@ ScreenMark(struct RastPort *RasP,
             size of xmax border for DR2D plots.
    10.12.26 Linux: screen lines start 1pt wide, as PostScript's do
    10.12.26 Linux: the pens' colours go into the DR2D colour map
+   11.12.26 Added SVG support
 */
 AMInitPlot(int                dest,
            struct FileHandle  *fh, 
@@ -1721,6 +1794,13 @@ AMInitPlot(int                dest,
                      output.filename,0);
       }
       break;
+   case DEST_SVG:                                           /* 11.12.26 */
+      Seek((BPTR)fh, 0L, OFFSET_BEGINNING);
+
+      SVGInit(fh, output.filename, "AMPlot2. SciTech Software, 1992",
+              PSxpicsize, PSypicsize, PSHatchSpace, PSHatchThick,
+              output.AltFont);
+      break;
    default:
       break;
    }
@@ -1737,6 +1817,7 @@ AMInitPlot(int                dest,
    25.06.92 Added HPGL support
    01.07.92 Added blank WriteMessage() when plotting to screen
    16.07.92 Added DR2D support
+   11.12.26 Added SVG support
 */
 AMEndPlot(int                dest,
           struct FileHandle  *fh)
@@ -1753,6 +1834,9 @@ AMEndPlot(int                dest,
       break;
    case DEST_DR2D:
       EndDR2D();
+      break;
+   case DEST_SVG:                                           /* 11.12.26 */
+      SVGEnd();
       break;
    default:
       break;
@@ -1830,6 +1914,7 @@ PSMark(double x,
    25.06.92 Added HPGL support
    16.07.92 Added DR2D support
    10.12.26 Corrected the type of fh (was struct FIleHandle)
+   11.12.26 Added SVG support
 */
 AMEndLine(int               dest, 
           struct FileHandle *fh)
@@ -1847,6 +1932,9 @@ AMEndLine(int               dest,
       break;
    case DEST_DR2D:
       DR2DStroke();
+      break;
+   case DEST_SVG:                                           /* 11.12.26 */
+      SVGStroke();
       break;
    default:
       break;
@@ -1878,6 +1966,27 @@ DataToScreen(double x,
             (display.yoff + (y-graph.ymin) * graph.YScale);
    
    return(0);
+}
+
+/***************************************************************************/
+/*>static void DataToPlot(double *x, double *y)
+   --------------------------------------------
+   Converts data coordinates to 0.0-1.0 across the plot (as the PS, HPGL
+   and DR2D cases do), for SVG output.
+   11.12.26 Original
+*/
+static void DataToPlot(double *x,
+                       double *y)
+{
+   if(graph.logx)
+      *x = (log10(*x)-log10(graph.xmin)) * graph.XPScale;
+   else
+      *x = (*x-graph.xmin) * graph.XPScale;
+
+   if(graph.logy)
+      *y = (log10(*y)-log10(graph.ymin)) * graph.YPScale;
+   else
+      *y = (*y-graph.ymin) * graph.YPScale;
 }
 
 /***************************************************************************/
@@ -1959,6 +2068,7 @@ AMSetPattern(int dest, struct FileHandle *fh, int pattern)
    22.07.92 Fixed outline drawing for -ve bars.
    10.12.26 Linux: PS fills reset to the pen colour (PSPenColour()), not
             black
+   11.12.26 Added SVG support
 */
 AMRect(int                 dest,
        struct FileHandle   *fh,
@@ -2135,6 +2245,12 @@ AMRect(int                 dest,
          DR2DFillRect(x1,y1,x2,y2,pattern,output.hatching,
                       output.hatchspace,output.hatchthick);
       }
+      break;
+   case DEST_SVG:                                           /* 11.12.26 */
+      /* As for PostScript: white if not filled, else hatched or grey     */
+      DataToPlot(&x1, &y1);
+      DataToPlot(&x2, &y2);
+      SVGFillRect(x1,y1,x2,y2,pattern,output.hatching);
       break;
    default:
       break;
@@ -2399,6 +2515,7 @@ CalcWedgeBounds(double xcent,
    17.07.92 Changed DR2D to use MIN(xsize,ysize) for scaling
    10.12.26 Linux: PS fills reset to the pen colour (PSPenColour()), not
             black
+   11.12.26 Added SVG support
 */
 
 AMWedge(int                dest, 
@@ -2566,6 +2683,15 @@ AMWedge(int                dest,
       
       DR2DArc(xc,yc,dlength,startangle,endangle,pattern,output.hatching,
               output.hatchspace,output.hatchthick);
+      break;
+   case DEST_SVG:                                           /* 11.12.26 */
+      /* As for PostScript                                                */
+      xc = (xcent-graph.xmin) * graph.XPScale;      /* XPScale == YPScale  */
+      yc = (ycent-graph.ymin) * graph.XPScale;
+      dlength = PIESIZE * graph.XPScale;
+
+      SVGWedge(xc, yc, dlength, startangle * 180.0 / PI,
+               endangle * 180.0 / PI, pattern, output.hatching);
       break;
    default:
       break;

@@ -10,6 +10,7 @@ int QuitProgram(APTR object);
 int PlotPS(APTR object);
 int PlotHPGL(APTR object);
 int PlotDR2D(APTR object);
+int PlotSVG(APTR object);
 int SetPens(APTR object);
 int StyleXY(APTR object);
 int StyleScatter(APTR object);
