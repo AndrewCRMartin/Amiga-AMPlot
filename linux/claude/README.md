@@ -198,3 +198,6 @@ Add Lua support which mimics what the Rexx support does, but with Lua. This is f
 
 Rename the macro file requesters on Linux and make them filter by extension. Allow .rx, .rex, .rexx for Rexx and allow .lua for Lua
 
+commit and push
+
+Plots generated with a macro are not being generated in the output plots (PostScript, PDF, etc.). Modify the code so that any rendering done by a macro also appears in the output.

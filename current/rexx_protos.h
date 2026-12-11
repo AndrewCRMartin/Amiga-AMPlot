@@ -57,3 +57,10 @@ void RexxAutoOff(struct RexxMsg *rexxmsg);
 void RexxReplot(struct RexxMsg *rexxmsg);
 int InitRexx(void);
 int WaitForRexx(void);
+/* 11.12.26 */
+void ClearMacroDrawing(void);
+void DrawMacroDrawing(int destination, struct FileHandle *fh);
+void RexxClearDraw(struct RexxMsg *rexxmsg);
+#ifdef __linux__
+void NoteInstalledMacro(void);
+#endif

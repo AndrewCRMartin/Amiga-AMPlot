@@ -181,6 +181,9 @@ int SetScaling(int force)
    20.07.92 Added DEMO_VERSION conditional code
    23.09.92 Added DoExtraLabels(), DoLineKey(), DoGraphTitle() to empty
             graph code.
+   11.12.26 Draws what macros have drawn (DrawMacroDrawing()), so that it
+            appears in plot files and survives replots
+   11.12.26 Linux: NoteInstalledMacro() when the macro is launched
 
 */
 int DoPlot(int destination,
@@ -218,6 +221,10 @@ int DoPlot(int destination,
       default:
          break;
       }
+
+      /* What macros have drawn (11.12.26) */
+      DrawMacroDrawing(destination, fh);
+
       if(!rexx.fromrexx)
       {
          /* If a Rexx macro has been specified and this call hasn't come from
@@ -235,6 +242,10 @@ int DoPlot(int destination,
                /* 10.12.26 Wait only if the macro was launched */
                if(LaunchCmd(rexx.RexxMacro) == 0)
                {
+#ifdef __linux__
+                  /* Its commands told from other macros' (11.12.26) */
+                  NoteInstalledMacro();
+#endif
                   rexx.fromrexx=TRUE;
                   WaitForRexx();
                }
@@ -253,6 +264,9 @@ int DoPlot(int destination,
                                   output.xoffset,  output.yoffset);
       DrawAxes(destination,fh,0);
 
+      /* What macros have drawn (11.12.26) */
+      DrawMacroDrawing(destination, fh);
+
       if(!rexx.fromrexx)
       {
          /* If a Rexx macro has been specified and this call hasn't come from
@@ -270,6 +284,10 @@ int DoPlot(int destination,
                /* 10.12.26 Wait only if the macro was launched */
                if(LaunchCmd(rexx.RexxMacro) == 0)
                {
+#ifdef __linux__
+                  /* Its commands told from other macros' (11.12.26) */
+                  NoteInstalledMacro();
+#endif
                   rexx.fromrexx=TRUE;
                   WaitForRexx();
                }

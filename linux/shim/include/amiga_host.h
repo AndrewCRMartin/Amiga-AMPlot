@@ -68,7 +68,21 @@
  *                    it reads up the window: the baseline runs up from
  *                    the pen position (cp_x, cp_y), the tops of the
  *                    letters to its left. The pen moves up by the
- *                    text's TextLength(). */
+ *                    text's TextLength().
+ *   HostRexxLaunched()
+ *                    the macro (command or function) that RxilLaunch()
+ *                    last started, or NULL: each command that macro
+ *                    sends to a port of this program carries the same
+ *                    value in its RexxMsg's rm_TaskBlock (which in ARexx
+ *                    points to the running macro's private data), so a
+ *                    host can tell its commands from those of other
+ *                    macros running at the same time. Commands from
+ *                    other programs (rx) carry NULL.
+ *   HostRexxRunning(macro)
+ *                    TRUE while macro (from HostRexxLaunched()) has not
+ *                    returned: its return has not been seen by
+ *                    RxilCheckPort(), or not yet handled. A host waiting
+ *                    for a macro's commands can stop when it is FALSE. */
 #ifndef AMIGA_HOST_H
 #define AMIGA_HOST_H
 #include <utility/tagitem.h>
@@ -90,5 +104,7 @@ LONG   HostFontRequest(struct Window *window, CONST_STRPTR title,
                        CONST_STRPTR sample);
 LONG   HostPaletteRequest(struct Window *window, CONST_STRPTR title,
                           LONG first, LONG count, LONG current);
+APTR   HostRexxLaunched(void);
+BOOL   HostRexxRunning(APTR macro);
 
 #endif

@@ -1492,6 +1492,7 @@ TOL  n                           &     x     &     x  &                    \\ \h
 AUTOON                           &           &     x  &       x            \\
 AUTOOFF                          &           &     x  &       x            \\
 CBOUNDS xmin xmax ymin ymax      &           &     x  &                    \\
+CLEARDRAW                        &           &     x  &                    \\
 DATASET  dsetnum                 &           &     x  &                    \\
 DRAW  x   y  [x   y]             &           &     x  &                    \\
 DR2DPLOT  file                   &           &     x  &                    \\
@@ -1862,12 +1863,17 @@ happen, you should open a CLI/Shell and issue the command:
       rx 'address "AMPlot.1" endmacro'
 \end{verbatim}
 This will cause \amplot\ to exit its loop in which it waits for a macro to finish.
+On Linux, \amplot\ also stops waiting when the installed macro finishes, so 
+leaving out {\tt ENDMACRO} does not lock it up.
 \item[AUTOON\dag] This switches on auto replotting after ARexx commands which alter 
 the graph format. (Default.)
 \item[AUTOOFF\dag] This switches off auto replotting after ARexx commands which alter 
 the graph format.
 \item[REPLOT\dag] This will cause the graph to replot when the {\tt AUTOOFF} keyword 
 has been used to stop replotting from happening automatically.
+\item[CLEARDRAW\dag] This removes everything one-off macros have drawn with {\tt 
+DRAW}, {\tt MARK}, {\tt PEN} and {\tt STYLE} (see 
+Section~\ref{sec:macrodrawing}), and replots the graph without it.
 \end{description}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% FONTS %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -2174,6 +2180,10 @@ to \amplot's ARexx port manually. Open a CLI/Shell and issue the command:
 (Clearly, {\tt AMPlot.1} should be replaced with {\tt AMPlot.2} if this is the 
 second invocation.)
 
+On Linux, \amplot\ stops waiting when the installed macro finishes, whether or 
+not it sent {\tt ENDMACRO}, so it cannot lock up in this way. {\tt ENDMACRO} is 
+still needed in macros to be used on the Amiga.
+
 There are certain restrictions on commands which may be placed 
 in installed ARexx macros. For example, you cannot use a {\tt PSPLOT} ARexx 
 command which would cause a PostScript plot to be generated {\em every\/} 
@@ -2205,6 +2215,25 @@ installed macros at the same time. Instead, the macro you would have installed
 must be called from within your one-off macro, after the {\tt PSPLOT} command and 
 before {\tt ENDPLOT}.
 
+\section{Drawing from One-off Macros}
+\label{sec:macrodrawing}
+An\index{ARexx,Drawing} installed macro is run each time the graph is plotted, 
+so what it draws with {\tt DRAW}, {\tt MARK}, {\tt PEN} and {\tt STYLE} appears 
+on the screen and in every plot file. What a one-off macro draws (one run with 
+{\bf Macros/Execute macro}, or with {\tt rx}) is kept by \amplot, and drawn 
+again each time the graph is plotted: it stays on the screen when the graph is 
+replotted, and appears in PostScript, HPGL, DR2D, SVG, PDF and PNG plots, after 
+the graph and before anything the installed macro draws. It is kept until new 
+data are read ({\bf Project/Open} or the {\tt OPEN} command), an {\tt EMPTY} 
+graph is started, or a macro sends {\tt CLEARDRAW}. Running the same macro 
+twice therefore draws everything twice; a macro that should replace its earlier 
+drawing can start with {\tt CLEARDRAW}. What a macro draws into a plot file it 
+opened itself with {\tt PSPLOT} and the like goes only to that file.
+
+On the Amiga, a command that arrives while the installed macro is running is 
+taken to be the installed macro's own, so a one-off macro run at that moment 
+is not kept. On Linux, \amplot\ can tell the macros apart.
+
 \section{Fitting With ARexx}
 \amplot\ allows\index{ARexx,ARexx Fitting} you to fit any function using the 
 Singular Value Decomposition 
@@ -2226,7 +2255,9 @@ Having evaluated the basis functions, their values are returned to \amplot\ usin
 the {\tt SETVAR} command. Exactly the right number of {\tt SETVAR} commands must be 
 supplied and these must be given in the normal order of ascending power of $x$.
 \amplot\ will lock up until the correct number of {\tt SETVAR} commands has been 
-given. No {\tt ENDMACRO} command is required.
+given. No {\tt ENDMACRO} command is required. (On Linux, if the macro finishes 
+without giving them all, \amplot\ reports `Fitting macro ended without setting 
+all its values' and switches the macro fit off.)
 
 The following example shows how the simple polynomial which is built into the 
 program can be written as an ARexx function.
@@ -2347,8 +2378,9 @@ for j = 1, np do
    p = p * x
 end
 \end{verbatim}
-An installed macro must end with {\tt command("ENDMACRO")}, as an ARexx
-one must end with {\tt ENDMACRO}.
+An installed macro may end with {\tt command("ENDMACRO")}, as an ARexx one 
+may end with {\tt ENDMACRO}; if it does not, \amplot\ carries on when the 
+macro finishes.
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% V1.0 Notes %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

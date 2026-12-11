@@ -429,6 +429,7 @@ int SetFillDatasets(void)
    07.04.92 Corrected bug in use of FREELIST
    01.07.92 Changed call to SetDefaults() to use display.FromCLI
    09.07.92 Check on data and labels before FREELIST()
+   11.12.26 Forgets drawing recorded from macros
 */
 int ClearPlots(int force)     /* Input flag for prompt */
 {
@@ -462,6 +463,9 @@ int ClearPlots(int force)     /* Input flag for prompt */
    labels             = NULL;
    graph.CurrentLabel = 0;
    graph.nlabels      = 0;
+
+   /* Drawing recorded from macros (11.12.26) */
+   ClearMacroDrawing();
    
    SetDefaults(display.FromCLI);
    

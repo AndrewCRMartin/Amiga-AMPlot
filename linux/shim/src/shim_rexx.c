@@ -317,6 +317,10 @@ void shim_rexx_setclip(const char *name, const char *value)
 /* Each macro thread's port for the replies to its commands */
 static __thread struct MsgPort *reply_port = NULL;
 
+/* The RexxMsg that launched the macro this thread runs: its commands
+ * carry it in rm_TaskBlock (HostRexxLaunched()) */
+static __thread struct RexxMsg *running_macro = NULL;
+
 /* Send a command to port, as ARexx did, and wait for the reply */
 static void send_command(struct MsgPort *port, const char *env,
                          const char *command, long *rc, char **result,
@@ -340,7 +344,8 @@ static void send_command(struct MsgPort *port, const char *env,
       *rc = RC_FATAL;
       return;
    }
-   msg->rm_Action = RXCOMM | RXFF_RESULT;
+   msg->rm_Action    = RXCOMM | RXFF_RESULT;
+   msg->rm_TaskBlock = (APTR)running_macro;
 
    PutMsg(port, (struct Message *)msg);
    WaitPort(reply_port);
@@ -753,6 +758,7 @@ static void *macro_thread(void *arg)
    int             argc = 0, function, i, err;
    long            rc = 0;
 
+   running_macro = msg;
    function = (msg->rm_Action & RXCODEMASK) == RXFUNC;
    if(function)
    {
@@ -834,6 +840,28 @@ static int start_macro(struct RexxMsg *msg)
 /* ------------------------------------------------------------------ */
 /* Marks an orphan invocation (RxilLaunch()) */
 static const char orphan_mark[] = "orphan";
+
+/* The message of the macro last launched (HostRexxLaunched()) */
+static APTR last_launched = NULL;
+
+APTR HostRexxLaunched(void)
+{
+   return(last_launched);
+}
+
+/* Whether the macro launched with message macro is still out: its
+ * invocation (which may since have been handed to an orphan) is on the
+ * list and has not returned */
+BOOL HostRexxRunning(APTR macro)
+{
+   struct RxilInvocation *rxi;
+
+   if(!macro || !global_rdef) return(FALSE);
+   for(rxi = global_rdef->Invocations; rxi; rxi = rxi->Next)
+      if(rxi->RexxMsg == (struct RexxMsg *)macro)
+         return(rxi->State == RXIL_STATE_PENDING);
+   return(FALSE);
+}
 
 struct RxilInvocation *RxilCreateRxi(char *name, ULONG type)
 {
@@ -958,6 +986,7 @@ LONG RxilLaunch(struct RxilInvocation *rxi)
       free_invocation_msg(msg);
       return(RXERR_FAILED);
    }
+   last_launched = msg;
    return(0);
 #else
    if(rxi && rxi->Type == RXFUNC)

@@ -39,6 +39,14 @@
    =================
    11.12.26 Function definitions in ANSI style: return types given (int
             where there was none), parameters declared in the list
+   11.12.26 Drawing (DRAW, PEN, STYLE, MARK) from a macro that isn't the
+            installed one is recorded, and drawn again by DoPlot() in
+            every plot: RecordMacroDraw(), ClearMacroDrawing(),
+            DrawMacroDrawing(). CLEARDRAW command. Linux: the installed
+            macro's commands are told from those of other macros
+            (NoteInstalledMacro()).
+   11.12.26 Linux: WaitForRexx() and RexxFunc() stop waiting when the
+            macro has finished
 
 ****************************************************************************/
 #include "includes.h"
@@ -68,6 +76,159 @@ extern char *Rexx_return;
             (x).CaseFlag   = e;           \
             (x).Privilege  = f;           \
          }
+
+/***************************************************************************/
+/* Drawing recorded from macros (11.12.26)
+   The installed macro is run by DoPlot() each time the graph is plotted,
+   so what it draws goes to the screen and to plot files alike. A macro
+   run once (Rexx/Execute macro, or from another program) drew only on
+   the screen, and the drawing was lost when the graph was next plotted.
+   Its drawing is recorded here, and DoPlot() draws it again in every
+   plot, to the screen or to a file.
+*/
+#define MD_LINE   0                 /* Line from (x1,y1) to (x2,y2)        */
+#define MD_PEN    1                 /* Pen i                               */
+#define MD_STYLE  2                 /* Line style i                        */
+#define MD_MARK   3                 /* Mark i at (x1,y1)                   */
+#define MD_CHUNK  256               /* Items allocated at a time           */
+
+typedef struct
+{
+   double   x1, y1,
+            x2, y2;
+   int      op,
+            i;
+}  MACRODRAW;
+
+static MACRODRAW  *MacroDraw     = NULL;  /* The recorded drawing          */
+static int        NMacroDraw     = 0,     /* Items recorded                */
+                  MaxMacroDraw   = 0;     /* Items allocated               */
+
+#ifdef __linux__
+/* The installed macro, as its commands' rm_TaskBlock gives it            */
+static APTR       InstalledMacro = NULL;
+
+/***************************************************************************/
+/*>void NoteInstalledMacro(void)
+   -----------------------------
+   Called by DoPlot() when it has launched the installed macro: notes
+   which it is, so that commands from other macros running at the same
+   time (from Rexx/Execute macro, or from another program) are not taken
+   for its own.
+   11.12.26 Original
+*/
+void NoteInstalledMacro(void)
+{
+   InstalledMacro = HostRexxLaunched();
+}
+#endif
+
+/***************************************************************************/
+/*>static void RecordMacroDraw(struct RexxMsg *rexxmsg, int op, double x1,
+                               double y1, double x2, double y2, int i)
+   -------------------------------------------------------------------
+   Records an item drawn by the command rexxmsg from a macro, unless it
+   came from the installed macro (which is run again for each plot) or
+   went to a plot file opened by the macro (PSPLOT, etc.), not the screen.
+   On the Amiga, any command while the installed macro runs is taken to
+   be its own.
+   11.12.26 Original
+*/
+static void RecordMacroDraw(struct RexxMsg *rexxmsg, int op, double x1,
+                            double y1, double x2, double y2, int i)
+{
+   MACRODRAW   *p;
+
+#ifdef __linux__
+   if((rexx.fromrexx && rexxmsg && rexxmsg->rm_TaskBlock == InstalledMacro) ||
+      rexx.rexxplot || output.plottype != DEST_SCREEN)
+      return;
+#else
+   if(rexx.fromrexx || rexx.rexxplot || output.plottype != DEST_SCREEN)
+      return;
+#endif
+
+   if(NMacroDraw >= MaxMacroDraw)
+   {
+      if((p = (MACRODRAW *)realloc(MacroDraw, (MaxMacroDraw + MD_CHUNK) *
+                                              sizeof(MACRODRAW))) == NULL)
+      {
+         WriteMessage("No memory to keep macro drawing for replots");
+         return;
+      }
+      MacroDraw     = p;
+      MaxMacroDraw += MD_CHUNK;
+   }
+
+   p     = &MacroDraw[NMacroDraw++];
+   p->op = op;
+   p->x1 = x1;
+   p->y1 = y1;
+   p->x2 = x2;
+   p->y2 = y2;
+   p->i  = i;
+}
+
+/***************************************************************************/
+/*>void ClearMacroDrawing(void)
+   ----------------------------
+   Forgets the drawing recorded from macros.
+   11.12.26 Original
+*/
+void ClearMacroDrawing(void)
+{
+   if(MacroDraw) free(MacroDraw);
+   MacroDraw    = NULL;
+   NMacroDraw   = 0;
+   MaxMacroDraw = 0;
+}
+
+/***************************************************************************/
+/*>void DrawMacroDrawing(int destination, struct FileHandle *fh)
+   -------------------------------------------------------------
+   Draws again what macros have drawn (as recorded by RecordMacroDraw()),
+   to the screen or a plot file.
+   11.12.26 Original
+*/
+void DrawMacroDrawing(int destination, struct FileHandle *fh)
+{
+   int   i;
+
+   for(i=0; i<NMacroDraw; i++)
+   {
+      switch(MacroDraw[i].op)
+      {
+      case MD_LINE:
+         AMMove(destination, fh, MacroDraw[i].x1, MacroDraw[i].y1);
+         AMDraw(destination, fh, MacroDraw[i].x2, MacroDraw[i].y2);
+         AMEndLine(destination, fh);
+         break;
+      case MD_PEN:
+         AMSetPen(destination, fh, MacroDraw[i].i);
+         break;
+      case MD_STYLE:
+         AMSetLineStyle(destination, fh, MacroDraw[i].i);
+         break;
+      case MD_MARK:
+         AMDPMark(destination, fh, MacroDraw[i].x1, MacroDraw[i].y1,
+                  MacroDraw[i].i);
+         break;
+      }
+   }
+}
+
+/***************************************************************************/
+/*>void RexxClearDraw(struct RexxMsg *rexxmsg)
+   -------------------------------------------
+   CLEARDRAW: forgets what macros have drawn, and replots without it.
+   11.12.26 Original
+*/
+void RexxClearDraw(struct RexxMsg *rexxmsg)
+{
+   RexxDebug();
+   ClearMacroDrawing();
+   rexx.replot = TRUE;
+}
 
 /***************************************************************************/
 /*>void RexxSave(struct RexxMsg *rexxmsg)
@@ -154,6 +315,7 @@ void RexxParseNoR(struct RexxMsg *rexxmsg)
    07.07.92 Added endline for paper plots
    20.07.92 Removed check on rexx.rexxplot. i.e. Always end line. Therefore
             added CurX and CurY.
+   11.12.26 Line recorded for later plots by RecordMacroDraw()
 */
 void RexxDraw(struct RexxMsg *rexxmsg)
 {
@@ -190,6 +352,7 @@ void RexxDraw(struct RexxMsg *rexxmsg)
    }
    
    AMDraw(output.plottype, output.fh, x, y);
+   RecordMacroDraw(rexxmsg, MD_LINE, CurX, CurY, x, y, 0);
    CurX = x;
    CurY = y;
    AMEndLine(output.plottype, output.fh);
@@ -203,6 +366,7 @@ void RexxDraw(struct RexxMsg *rexxmsg)
    05.05.92 Added debug option
    01.07.92 Changed to use RexxDebug()
    07.07.92 Added RANGECHECK
+   11.12.26 Pen recorded for later plots by RecordMacroDraw()
 */
 void RexxPen(struct RexxMsg *rexxmsg)
 {
@@ -213,6 +377,7 @@ void RexxPen(struct RexxMsg *rexxmsg)
    sscanf(RXIL_ARGV(1),"%d",&pen);
    
    AMSetPen(output.plottype, output.fh, RANGECHECK(pen,1,MAXPEN));
+   RecordMacroDraw(rexxmsg, MD_PEN, 0.0, 0.0, 0.0, 0.0, RANGECHECK(pen,1,MAXPEN));
 }
 
 /***************************************************************************/
@@ -220,6 +385,7 @@ void RexxPen(struct RexxMsg *rexxmsg)
    ----------------------------------------
    Command received from Rexx to change line style
    07.07.92 Original
+   11.12.26 Style recorded for later plots by RecordMacroDraw()
 */
 void RexxLStyle(struct RexxMsg *rexxmsg)
 {
@@ -231,6 +397,7 @@ void RexxLStyle(struct RexxMsg *rexxmsg)
    style = RANGECHECK(style,1,MAXSTYLE);
    
    AMSetLineStyle(output.plottype, output.fh, style-1);
+   RecordMacroDraw(rexxmsg, MD_STYLE, 0.0, 0.0, 0.0, 0.0, style-1);
 }
 
 /***************************************************************************/
@@ -443,6 +610,8 @@ static void RexxFitFailed(double *p, int np)
    02.07.92 Changed to specify directory for rxset
    10.12.26 If the macro cannot be run, switches the ARexx fit off, so the
             rest of this fit does not try (and ask) again for every point
+   11.12.26 Linux: if the macro finishes without setting all np values,
+            stops waiting for them and switches the ARexx fit off
 */
 void RexxFunc(double x, 
               double *p, 
@@ -451,6 +620,9 @@ void RexxFunc(double x,
    char     buffer[80];
    ULONG    Signals;
    int      j;
+#ifdef __linux__
+   APTR     macro;                           /* 11.12.26 The macro run     */
+#endif
 
    /* 10.12.26 Switched off by a failure earlier in this fit           */
    if(!fitting.rexx)
@@ -517,9 +689,23 @@ void RexxFunc(double x,
 
       /* To start, we have no values back */
       rexx.count = 0;
+#ifdef __linux__
+      macro = HostRexxLaunched();            /* 11.12.26                   */
+#endif
 
       while(rexx.count < np)
       {
+#ifdef __linux__
+         /* The macro has finished without setting all the values
+            (11.12.26)
+         */
+         if(!HostRexxRunning(macro))
+         {
+            WriteMessage("Fitting macro ended without setting all its values");
+            RexxFitFailed(p, np);
+            return;
+         }
+#endif
          /* Wait for the function to return its data */
          Signals = Wait(RXIL_WAITFLAG);
          
@@ -966,6 +1152,7 @@ void RexxCalcTicks(struct RexxMsg *rexxmsg)
    --------------------------------------
    06.07.92 Framework
    07.07.92 Original
+   11.12.26 Mark recorded for later plots by RecordMacroDraw()
 */
 void RexxMark(struct RexxMsg *rexxmsg)
 {
@@ -980,6 +1167,7 @@ void RexxMark(struct RexxMsg *rexxmsg)
    sscanf(RXIL_ARGV(3), "%d",  &mark);
 
    AMDPMark(output.plottype,output.fh,x,y,RANGECHECK(mark,0,12));
+   RecordMacroDraw(rexxmsg, MD_MARK, x, y, 0.0, 0.0, RANGECHECK(mark,0,12));
 }
 
 /***************************************************************************/
@@ -1650,7 +1838,8 @@ int InitRexx(void)
    MAKECOM(rexx_cmd_table[113],"PDFPLOT",    &RexxPDFPlot, 1, 1,  FALSE, RXIL_PUBLIC);
    MAKECOM(rexx_cmd_table[114],"REGFILE",    &RexxParseNoR,1, 1,  FALSE, RXIL_PUBLIC);
    MAKECOM(rexx_cmd_table[115],"REXXFILE",   &RexxParseNoR,1, 1,  FALSE, RXIL_PUBLIC);
-   MAKECOM(rexx_cmd_table[116],NULL,         NULL,         0, 0,  FALSE, 0          );
+   MAKECOM(rexx_cmd_table[116],"CLEARDRAW",  &RexxClearDraw,0,0,  FALSE, RXIL_PUBLIC);
+   MAKECOM(rexx_cmd_table[117],NULL,         NULL,         0, 0,  FALSE, 0          );
 #else
    /* Added 11.12.26 */
    MAKECOM(rexx_cmd_table[109],"SVGPLOT",    &RexxSVGPlot, 1, 1,  FALSE, RXIL_PUBLIC);
@@ -1658,7 +1847,8 @@ int InitRexx(void)
    MAKECOM(rexx_cmd_table[111],"PDFPLOT",    &RexxPDFPlot, 1, 1,  FALSE, RXIL_PUBLIC);
    MAKECOM(rexx_cmd_table[112],"REGFILE",    &RexxParseNoR,1, 1,  FALSE, RXIL_PUBLIC);
    MAKECOM(rexx_cmd_table[113],"REXXFILE",   &RexxParseNoR,1, 1,  FALSE, RXIL_PUBLIC);
-   MAKECOM(rexx_cmd_table[114],NULL,         NULL,         0, 0,  FALSE, 0          );
+   MAKECOM(rexx_cmd_table[114],"CLEARDRAW",  &RexxClearDraw,0,0,  FALSE, RXIL_PUBLIC);
+   MAKECOM(rexx_cmd_table[115],NULL,         NULL,         0, 0,  FALSE, 0          );
 #endif
 
    rexx.gotrexx = TRUE;
@@ -1682,11 +1872,21 @@ int InitRexx(void)
 /*>WaitForRexx(void)
    -----------------
    02.07.92 Original
+   11.12.26 Linux: stops when the installed macro has finished, so a macro
+            without ENDMACRO does not leave AMPlot waiting for ever
 */
 int WaitForRexx(void)
 {
    while(rexx.fromrexx)
    {
+#ifdef __linux__
+      /* The installed macro has finished (11.12.26) */
+      if(!HostRexxRunning(InstalledMacro))
+      {
+         rexx.fromrexx = FALSE;
+         break;
+      }
+#endif
       Wait(global_rdef->SigBit);
       RxilCheckPort();
       ProcessReturns();
