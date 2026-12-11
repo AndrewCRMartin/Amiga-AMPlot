@@ -172,6 +172,19 @@ int GetAFile(struct Library *AslBase,
              char           *fdir,
              char           *fbuff)
 ;
+#ifdef __linux__
+/* GetAFile() showing only the files matching an AmigaDOS pattern
+   (11.12.26) */
+int GetAFilePattern(struct Library *AslBase,
+                    struct Window  *Wind,
+                    struct Screen  *Scr,
+                    char           *prompt,
+                    char           *fname,
+                    char           *fdir,
+                    char           *fbuff,
+                    char           *pattern)
+;
+#endif
 int HandleMenu(USHORT firstcode,
                struct Menu *Menu1);
 int Make3D(APTR parent,

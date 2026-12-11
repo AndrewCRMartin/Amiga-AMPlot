@@ -368,6 +368,9 @@ void  shim_native_menus(struct Window *w);
 void  shim_native_gadget(struct Window *w, struct Gadget *g);
 /* ActivateGadget() on a string gadget shown as a host widget */
 BOOL  shim_native_activate_string(struct Window *w, struct Gadget *g);
+/* Does name match the AmigaDOS pattern (#?, ?, #c, (a|b)), ignoring
+ * case? (shim_asl.c) */
+int   shim_pattern_match(const char *pattern, const char *name);
 /* The file requester (shim_asl.c): TRUE if the host one was used, with
  * *ok set if a file was chosen (dir and file then hold it). */
 BOOL  shim_native_file_request(struct Window *parent, const char *title,

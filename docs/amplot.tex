@@ -321,7 +321,8 @@ release it over the item you want.
    {\tt ADDRESS "AMPlot.1"}, {\tt RC}, {\tt RESULT}, the
    {\tt GETVAR} command and the clip list ({\tt GETCLIP()},
    {\tt SETCLIP()} and {\tt rxset}). A macro is looked for as named, then
-   with {\tt .rexx} added, in the current directory and then in
+   with {\tt .rexx}, {\tt .rex}, {\tt .rx} or {\tt .lua} added, in the
+   current directory and then in
    {\tt REXX:}\ (see {\bf AMIGA\_ASSIGN} below), so a full path is not
    needed. Commands to {\tt ADDRESS COMMAND} go to the shell. Regina's
    error messages appear on the terminal.
@@ -2303,8 +2304,12 @@ is used: {\bf Macros/Execute macro}, {\bf Macros/Install macro},
 {\bf Fit/Macro fit} and the datafile commands. A macro is in Lua if its
 name ends in {\tt .lua}, or its first line is a {\tt \#!}\ line naming
 {\tt lua}; any other macro is ARexx. A macro named without an
-extension is looked for with {\tt .rexx} and then with {\tt .lua}
-added.
+extension is looked for with {\tt .rexx}, {\tt .rex}, {\tt .rx} and
+then {\tt .lua} added. The file requesters for macros
+({\bf Execute Macro}, {\bf Install Macro} and {\bf Fitting Macro})
+show only files with these extensions, in upper or lower case; in the
+requester, choose {\bf All files} (or, in the Amiga-look version,
+change the {\bf Pattern}) to see the others.
 
 A Lua macro works as an ARexx one does, with these functions:
 \begin{description}

@@ -1854,18 +1854,64 @@ BOOL shim_native_activate_string(struct Window *w, struct Gadget *g)
 /* ================================================================ */
 /* The file requester                                                */
 /* ================================================================ */
-/* An AmigaDOS pattern (#? and ?) as a glob */
-static char *glob_of(const char *pat)
+/* An AmigaDOS pattern (#? and ?) as a glob, appended to s */
+static void append_glob(GString *s, const char *pat, const char *end)
 {
-   GString *s = g_string_new(NULL);
-   for(; *pat; pat++)
+   for(; pat < end; pat++)
    {
       if(pat[0] == '#' && pat[1] == '?') { g_string_append_c(s, '*'); pat++; }
       else if(pat[0] == '#' && pat[1])    { g_string_append_c(s, pat[1]);
                                             g_string_append_c(s, '*'); pat++; }
       else g_string_append_c(s, *pat);
    }
-   return(g_string_free(s, FALSE));
+}
+
+/* The globs an AmigaDOS pattern stands for, one for each of its
+ * alternatives ("#?.(rx|lua)": "*.rx *.lua"), appended to names, for
+ * the filter's name. done: the part already expanded. */
+static void pattern_names(GString *names, GString *done, const char *pat)
+{
+   const char *open = strchr(pat, '('), *q, *alt, *end = NULL;
+   int depth = 0;
+
+   if(open)
+      for(q = open; *q && !end; q++)
+         if(*q == '(') depth++;
+         else if(*q == ')' && --depth == 0) end = q;
+   if(!end)
+   {
+      GString *g = g_string_new(done->str);
+      append_glob(g, pat, pat + strlen(pat));
+      if(names->len) g_string_append_c(names, ' ');
+      g_string_append(names, g->str);
+      g_string_free(g, TRUE);
+      return;
+   }
+   depth = 0;
+   for(alt = q = open + 1; q <= end; q++)
+   {
+      if(*q == '(') depth++;
+      else if(*q == ')' && depth) depth--;
+      else if(!depth && (*q == '|' || q == end))
+      {
+         GString *d = g_string_new(done->str), *rest = g_string_new(NULL);
+         append_glob(d, pat, open);
+         g_string_append_len(rest, alt, q - alt);
+         g_string_append(rest, end + 1);
+         pattern_names(names, d, rest->str);
+         g_string_free(d, TRUE);
+         g_string_free(rest, TRUE);
+         alt = q + 1;
+      }
+   }
+}
+
+/* The filter: the file's name matches the AmigaDOS pattern, as the
+ * Amiga's requester matched it (ignoring case) */
+static gboolean pattern_filter(const GtkFileFilterInfo *info, gpointer pat)
+{
+   return(info->display_name &&
+          shim_pattern_match((const char *)pat, info->display_name));
 }
 
 BOOL shim_native_file_request(struct Window *parent, const char *title,
@@ -1916,14 +1962,19 @@ BOOL shim_native_file_request(struct Window *parent, const char *title,
       !drawers)
    {
       GtkFileFilter *f = gtk_file_filter_new(), *all = gtk_file_filter_new();
-      char *glob = glob_of(pattern), *u = utf8(pattern);
-      gtk_file_filter_add_pattern(f, glob);
+      GString *names = g_string_new(NULL), *none = g_string_new(NULL);
+      char *u;
+      pattern_names(names, none, pattern);
+      u = utf8(names->str);
+      gtk_file_filter_add_custom(f, GTK_FILE_FILTER_DISPLAY_NAME,
+                                 pattern_filter, g_strdup(pattern), g_free);
       gtk_file_filter_set_name(f, u);
       gtk_file_filter_add_pattern(all, "*");
       gtk_file_filter_set_name(all, "All files");
       gtk_file_chooser_add_filter(fc, f);
       gtk_file_chooser_add_filter(fc, all);
-      g_free(glob);
+      g_string_free(names, TRUE);
+      g_string_free(none, TRUE);
       g_free(u);
    }
    file_dialog = dlg;

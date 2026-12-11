@@ -30,7 +30,7 @@
  *                       dispatch through the program's command table.
  *
  * Macros are found as ARexx found them: the name as given, then with
- * the extension (".rexx"), and then with ".lua", in the current
+ * the extension (".rexx"), then ".rex", ".rx" and ".lua", in the current
  * directory and then in REXX: (an assign: AMIGA_ASSIGN_REXX, else
  * ~/.config/amiga/REXX). Amiga paths are translated (shim_dospath.c). A
  * macro is a Lua macro if its name ends in ".lua" or its first line is
@@ -684,7 +684,9 @@ static int is_file(const char *path)
 static int find_macro(const char *name, const char *ext, char *host,
                       size_t hostsize)
 {
-   char        try_name[3][512], amiga[600];
+   static const char *const other[] = { "rexx", "rex", "rx", "lua", NULL };
+   char        try_name[6][512], amiga[600];
+   int         j;
    const char *last = strrchr(name, '/');
    int         ntry = 0, i, has_dir;
 
@@ -693,10 +695,17 @@ static int find_macro(const char *name, const char *ext, char *host,
    has_dir = (last != name);
 
    snprintf(try_name[ntry++], sizeof(try_name[0]), "%s", name);
-   if(!strchr(last, '.') && ext && *ext)
-      snprintf(try_name[ntry++], sizeof(try_name[0]), "%s.%s", name, ext);
    if(!strchr(last, '.'))
-      snprintf(try_name[ntry++], sizeof(try_name[0]), "%s.lua", name);
+   {
+      /* The program's extension, then the other Rexx ones, then Lua's */
+      if(ext && *ext)
+         snprintf(try_name[ntry++], sizeof(try_name[0]), "%s.%s", name,
+                  ext);
+      for(j = 0; other[j]; j++)
+         if(!ext || strcasecmp(ext, other[j]))
+            snprintf(try_name[ntry++], sizeof(try_name[0]), "%s.%s", name,
+                     other[j]);
+   }
 
    for(i = 0; i < ntry; i++)
    {

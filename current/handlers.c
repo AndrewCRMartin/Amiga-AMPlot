@@ -55,6 +55,12 @@ struct Library *LayersBase = NULL;   /* 11.12.26 Opened for PNG plots     */
 #endif
 
 #define ISCHECKED(x) ((x)->Flags & CHECKED)
+
+#ifdef __linux__
+/* The macro file requesters show macros in ARexx (.rx, .rex, .rexx)
+   and Lua (.lua) (11.12.26) */
+#define MACRO_PATTERN "#?.(rx|rex|rexx|lua)"
+#endif
 static char SaveFileName[MAXBUFF];
 
 /***************************************************************************/
@@ -3346,6 +3352,7 @@ DATASET *FindDataSet(int x,
    Installs a Rexx macro to run on every plot
    29.04.92 Original
    06.07.92 Changed to get directory from default.directory
+   11.12.26 Linux: requester titled Install Macro, showing macros only
 */
 int InstallMacro(APTR object)
 {
@@ -3361,8 +3368,14 @@ int InstallMacro(APTR object)
    }
    
    /* Get a filename */
+#ifdef __linux__
+   /* Macros may be ARexx or Lua (11.12.26) */
+   if(!GetAFilePattern(AslBase,MainWind,MyScreen,"Install Macro",
+                       FileBuff,DirBuff,rexx.RexxMacro,MACRO_PATTERN))
+#else
    if(!GetAFile(AslBase,MainWind,MyScreen,"Rexx Macro",
                 FileBuff,DirBuff,rexx.RexxMacro))
+#endif
    {
       rexx.RexxMacro[0] = '\0';
    }
@@ -3382,6 +3395,8 @@ int InstallMacro(APTR object)
    24.07.92 Added check mark handling
    11.12.26 With Write Data, a file requester for the file to write the
             information to (AskFitFile()). Cancel: not written
+   11.12.26 Linux: macro requester titled Fitting Macro, showing macros
+            only
 */
 int RexxFit(APTR object)
 {
@@ -3428,8 +3443,15 @@ int RexxFit(APTR object)
          if(gadget == RexxFitFiles)
          {
             /* Get a filename */
+#ifdef __linux__
+            /* Macros may be ARexx or Lua (11.12.26) */
+            if(GetAFilePattern(AslBase,MainWind,MyScreen,"Fitting Macro",
+                               RexxFileBuff,RexxDirBuff,fitting.rexxmacro,
+                               MACRO_PATTERN))
+#else
             if(GetAFile(AslBase,MainWind,MyScreen,"Rexx Fitting Macro",
                         RexxFileBuff,RexxDirBuff,fitting.rexxmacro))
+#endif
             {
                fitting.rexx = TRUE;
                RefreshGList(RexxFitFName,ReqWind,NULL,1);
@@ -3499,6 +3521,7 @@ int RexxFit(APTR object)
    Does a one-off run of an ARexx macro
    05.05.92 Original
    06.07.92 Changed to get directory from default.directory
+   11.12.26 Linux: requester titled Execute Macro, showing macros only
 */
 int RunMacro(APTR object)
 {
@@ -3515,8 +3538,14 @@ int RunMacro(APTR object)
    }
    
    /* Get a filename */
+#ifdef __linux__
+   /* Macros may be ARexx or Lua (11.12.26) */
+   if(GetAFilePattern(AslBase,MainWind,MyScreen,"Execute Macro",
+                      FileBuff,DirBuff,MacroName,MACRO_PATTERN))
+#else
    if(GetAFile(AslBase,MainWind,MyScreen,"Run Rexx Macro",
                FileBuff,DirBuff,MacroName))
+#endif
    {
       LaunchCmd(MacroName);
    }

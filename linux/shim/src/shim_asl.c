@@ -211,13 +211,50 @@ void FreeFileRequest(struct FileRequester *fileReq)
 /* ================================================================ */
 /* Names                                                             */
 /* ================================================================ */
+/* The end of the group that starts at p ('('): the matching ')', or
+ * NULL */
+static const char *group_end(const char *p)
+{
+   int depth = 0;
+   for(; *p; p++)
+      if(*p == '(') depth++;
+      else if(*p == ')' && --depth == 0) return(p);
+   return(NULL);
+}
+
 /* AmigaDOS pattern, case-insensitive: #? and * any run, ? one
- * character, #c any run of c; everything else literal. */
+ * character, #c any run of c, (a|b|...) any one of the alternatives;
+ * everything else literal. */
 static int pat_match(const char *p, const char *s)
 {
    for(;;)
    {
       if(!*p) return(!*s);
+      if(*p == '(')
+      {
+         /* Each alternative, followed by the rest of the pattern */
+         const char *end = group_end(p), *alt, *q;
+         char        buf[2 * NAME_MAX_ASL];
+         int         depth = 0;
+
+         if(!end) goto literal;
+         for(alt = q = p + 1; q <= end; q++)
+         {
+            if(*q == '(') depth++;
+            else if(*q == ')' && depth) depth--;
+            else if(!depth && (*q == '|' || q == end))
+            {
+               if((size_t)(q - alt) + strlen(end + 1) < sizeof(buf))
+               {
+                  memcpy(buf, alt, (size_t)(q - alt));
+                  strcpy(buf + (q - alt), end + 1);
+                  if(pat_match(buf, s)) return(1);
+               }
+               alt = q + 1;
+            }
+         }
+         return(0);
+      }
       if((p[0] == '#' && p[1] == '?') || p[0] == '*')
       {
          p += p[0] == '*' ? 1 : 2;
@@ -238,11 +275,17 @@ static int pat_match(const char *p, const char *s)
                return(0);
          }
       }
+   literal:
       if(!*s) return(0);
       if(*p != '?' && tolower((unsigned char)*p) != tolower((unsigned char)*s))
          return(0);
       p++; s++;
    }
+}
+
+int shim_pattern_match(const char *pattern, const char *name)
+{
+   return(pat_match(pattern, name));
 }
 
 /* dir + name, AmigaDOS style */

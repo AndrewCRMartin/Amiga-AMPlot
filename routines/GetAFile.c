@@ -75,6 +75,8 @@
    ANSIed and static'd
    11.12.26 Function definitions in ANSI style: return types given (int
             where there was none), parameters declared in the list
+   11.12.26 Linux: GetAFilePattern(), GetAFile() with a pattern for the
+            files shown
 
 ***************************************************************************/
 #include <exec/types.h>
@@ -106,8 +108,15 @@ int chkabort(void) { return(0); }  /* really */
 BOOL AslRequestTags( APTR request, ULONG tags, ...);
 BOOL get_fname(struct Window *Wind, struct Screen *Scr,
                  char *prompt, char *fname, char *fdir);
+#ifdef __linux__
+int GetAFilePattern(struct Library *AslBase, struct Window *Wind,
+                    struct Screen *Scr, char *prompt, char *fname,
+                    char *fdir, char *fbuff, char *pattern);  /* 11.12.26 */
+#endif
 
 /***************************************************************************/
+#ifdef __linux__
+/* GetAFile() is GetAFilePattern() without a pattern (11.12.26) */
 int GetAFile(struct Library *AslBase,
              struct Window  *Wind,
              struct Screen  *Scr,
@@ -115,6 +124,30 @@ int GetAFile(struct Library *AslBase,
              char           *fname,
              char           *fdir,
              char           *fbuff)
+{
+   return(GetAFilePattern(AslBase,Wind,Scr,prompt,fname,fdir,fbuff,NULL));
+}
+
+/* As GetAFile(), but the asl requester shows only the files matching
+   the AmigaDOS pattern (NULL: all files), and has a pattern gadget
+   (11.12.26) */
+int GetAFilePattern(struct Library *AslBase,
+                    struct Window  *Wind,
+                    struct Screen  *Scr,
+                    char           *prompt,
+                    char           *fname,
+                    char           *fdir,
+                    char           *fbuff,
+                    char           *pattern)
+#else
+int GetAFile(struct Library *AslBase,
+             struct Window  *Wind,
+             struct Screen  *Scr,
+             char           *prompt,
+             char           *fname,
+             char           *fdir,
+             char           *fbuff)
+#endif
 {
    struct FileRequester *freq = NULL;
    
@@ -141,6 +174,11 @@ int GetAFile(struct Library *AslBase,
             ASL_Window, Wind,
             ASL_Dir, fdir,
             ASL_File, fname,
+#ifdef __linux__
+            /* The pattern, if there is one (11.12.26) */
+            pattern ? ASL_Pattern      : TAG_IGNORE, pattern,
+            pattern ? ASLFR_DoPatterns : TAG_IGNORE, TRUE,
+#endif
             TAG_DONE ))
          {
             strcpy(fdir,freq->rf_Dir);

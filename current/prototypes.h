@@ -76,6 +76,12 @@ int ClickPointer(struct Window *wind);
 int GetAFile(struct Library *AslBase, struct Window *Wind,
              struct Screen *Scr, char *prompt, char *fname, char *fdir,
              char *fbuff);                     /* GetAFile.c          */
+#ifdef __linux__
+int GetAFilePattern(struct Library *AslBase, struct Window *Wind,
+                    struct Screen *Scr, char *prompt, char *fname,
+                    char *fdir, char *fbuff,
+                    char *pattern);            /* GetAFile.c (11.12.26) */
+#endif
 int SafeRectFill(struct RastPort *rastport, int x1, int y1,
                  int x2, int y2);              /* saferectfill.c      */
 int ReqMessage2(struct Window *wind, char *string1, char *string2,
