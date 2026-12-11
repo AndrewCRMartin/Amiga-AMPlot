@@ -160,15 +160,18 @@ commit
 
 'Project > Screen Palette' - the colour range should be 0-255 for Linux rather than 0-16. Implement a proper palette selector rather than only being able to put in the numbers. Also in 'Project > Set Pens', allow coloured lines using the same palette selector. Make sure you use the full 16.7 million colour palette for the palette selector and for the Pens. The screen palette will still be restricted to picking just 4 of those.
 
+Add the pen colours to the PostScript and DR2D output
+
+Make the pointer look better with 'WAIT' and the cross
+
+
 
 
 TODO:
 
-Make the pointer look better with 'WAIT' and the cross
+Replace the current method of specifying a font by giving the name in a text box with a proper font selector. The same selector should be used everywhere that a font can be specified in the interface. Again this needs to be in #ifdef __linux__ blocks.
 
-Replace the current method of specifying a font by giving the name in a text box with a proper font selector. The same selector should be used everywhere that a font can be specified in the interface.
-
-Modify the PostScript and DR2D plotting code to use the actual colours specified for pens.
+Add a scroll bar to the messages window so older messages can be accessed. Currently when the window is small older messages do not appear when the window is resized.
 
 Can you find a Rexx library for linux that can allow a 'Rexx port' for a script to interact as it did with ARexx?
 

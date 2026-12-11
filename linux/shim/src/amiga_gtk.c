@@ -43,7 +43,10 @@
  *                       it; "reply 1" or "reply 0" answers a message box
  *                       (AutoRequest(): positive or negative);
  *                       "dumpdialog <file.png>" writes the open message
- *                       box, file chooser or palette dialog;
+ *                       box, file chooser, palette or font dialog;
+ *                       "font <PostScript name> [<size>]" picks that
+ *                       font (and size) in the font dialog, and "reply
+ *                       1" or "reply 0" ends it (OK or Cancel);
  *                       "palette <n> [<r> <g> <b>]" picks colour n in
  *                       the palette dialog (and makes it r, g, b: 0 to
  *                       255), and "reply 1" or "reply 0" ends it (OK or
@@ -68,6 +71,9 @@
 #include "shim_backend.h"
 #include "shim_internal.h"
 #include <amiga_host.h>                 /* HOSTPOINTER_* */
+#ifdef SHIM_HAVE_SYSTEM_FONTS
+#include <cairo-ft.h>                   /* the font dialog's preview    */
+#endif
 
 static BOOL gtk_up = FALSE, gtk_failed = FALSE;
 static int  scale = 0;                  /* picture multiplier, 0: not set */
@@ -128,6 +134,7 @@ static int  host_focus = 0;             /* in a focus-in handler        */
 static GtkWidget *file_dialog = NULL;   /* open file chooser (scripts)  */
 static GtkWidget *msg_dialog = NULL;    /* open AutoRequest() (scripts) */
 static GtkWidget *pal_dialog = NULL;    /* open palette dialog (scripts)*/
+static GtkWidget *font_dialog = NULL;   /* open font dialog (scripts)   */
 static char *file_answer = NULL;        /* a script's answer to it      */
 /* The file chooser refuses GTK_RESPONSE_ACCEPT with nothing selected in
  * it: a script's answer has its own response */
@@ -2259,6 +2266,321 @@ BOOL shim_native_palette_request(struct Window *w, const char *title,
 }
 
 /* ================================================================ */
+/* Fonts (HostFontRequest(): amiga_host.h)                           */
+/* ================================================================ */
+/* The standard PostScript fonts (shim_psfonts) as a list of families,
+ * the chosen family's styles and a size in points, with the text shown
+ * in the font chosen at that size. A name that is not one of them (one
+ * typed into a file) is kept until another is chosen. */
+struct FontDlg {
+   GtkListStore *fams, *stys, *sizes;
+   GtkWidget    *famview, *styview, *sizeview, *spin, *preview, *name;
+   int           fam, sty, syncing;
+   char          other[256];             /* a name not in the list      */
+   char         *sample;                 /* UTF-8                       */
+};
+static struct FontDlg *font_cur = NULL;
+static const int font_sizes[] = { 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20,
+                                  24, 28, 32, 36, 48, 60, 72 };
+
+static const char *font_psname(struct FontDlg *d)
+{
+   if(d->fam >= 0) return(shim_psfonts[d->fam].style[d->sty].psname);
+   return(d->other);
+}
+
+static gboolean font_draw(GtkWidget *wd, cairo_t *cr, gpointer data)
+{
+   struct FontDlg *d = font_cur;
+   double  size, h = gtk_widget_get_allocated_height(wd);
+   cairo_text_extents_t te;
+   cairo_font_extents_t fe;
+   void   *match;
+   (void)data;
+   if(!d) return(FALSE);
+   cairo_set_source_rgb(cr, 1, 1, 1);
+   cairo_paint(cr);
+   size = gtk_spin_button_get_value(GTK_SPIN_BUTTON(d->spin)) * 96.0 / 72.0;
+   match = shim_psfont_match(font_psname(d));
+#ifdef SHIM_HAVE_SYSTEM_FONTS
+   if(match)
+   {
+      cairo_font_face_t *face =
+         cairo_ft_font_face_create_for_pattern((FcPattern *)match);
+      cairo_set_font_face(cr, face);
+      cairo_font_face_destroy(face);
+      FcPatternDestroy((FcPattern *)match);
+   }
+   else
+#endif
+      cairo_select_font_face(cr, font_psname(d), CAIRO_FONT_SLANT_NORMAL,
+                             CAIRO_FONT_WEIGHT_NORMAL);
+   (void)match;
+   cairo_set_font_size(cr, size);
+   cairo_font_extents(cr, &fe);
+   cairo_text_extents(cr, d->sample, &te);
+   cairo_set_source_rgb(cr, 0, 0, 0);
+   cairo_move_to(cr, 10, (h - (fe.ascent + fe.descent)) / 2 + fe.ascent);
+   cairo_show_text(cr, d->sample);
+   return(FALSE);
+}
+
+/* Show the chosen font: its styles, its name, the preview */
+static void font_show(struct FontDlg *d)
+{
+   GtkTreeIter it;
+   GtkTreePath *path;
+   int s;
+   d->syncing++;
+   gtk_list_store_clear(d->stys);
+   if(d->fam >= 0)
+   {
+      for(s = 0; s < 4 && shim_psfonts[d->fam].style[s].psname; s++)
+         gtk_list_store_insert_with_values(d->stys, &it, -1, 0,
+                                    shim_psfonts[d->fam].style[s].label, -1);
+      path = gtk_tree_path_new_from_indices(d->fam, -1);
+      gtk_tree_selection_select_path(
+         gtk_tree_view_get_selection(GTK_TREE_VIEW(d->famview)), path);
+      gtk_tree_view_scroll_to_cell(GTK_TREE_VIEW(d->famview), path, NULL,
+                                   FALSE, 0, 0);
+      gtk_tree_path_free(path);
+      path = gtk_tree_path_new_from_indices(d->sty, -1);
+      gtk_tree_selection_select_path(
+         gtk_tree_view_get_selection(GTK_TREE_VIEW(d->styview)), path);
+      gtk_tree_path_free(path);
+   }
+   else
+      gtk_tree_selection_unselect_all(
+         gtk_tree_view_get_selection(GTK_TREE_VIEW(d->famview)));
+   gtk_label_set_text(GTK_LABEL(d->name), font_psname(d));
+   d->syncing--;
+   gtk_widget_queue_draw(d->preview);
+}
+
+/* Choose a font by PostScript name, and a size if it is above 0 */
+static void font_pick(struct FontDlg *d, const char *name, double size)
+{
+   int s = 0;
+   const struct ShimPSFamily *f = shim_psfont_find(name, &s);
+   if(f) { d->fam = (int)(f - shim_psfonts); d->sty = s; }
+   else  { d->fam = -1; snprintf(d->other, sizeof(d->other), "%s", name); }
+   if(size > 0.0) gtk_spin_button_set_value(GTK_SPIN_BUTTON(d->spin), size);
+   font_show(d);
+}
+
+static void font_on_family(GtkTreeSelection *sel, gpointer data)
+{
+   struct FontDlg *d = font_cur;
+   GtkTreeModel *m;
+   GtkTreeIter   it;
+   GtkTreePath  *path;
+   (void)data;
+   if(!d || d->syncing || !gtk_tree_selection_get_selected(sel, &m, &it))
+      return;
+   path = gtk_tree_model_get_path(m, &it);
+   d->fam = gtk_tree_path_get_indices(path)[0];
+   gtk_tree_path_free(path);
+   d->sty = 0;
+   font_show(d);
+}
+
+static void font_on_style(GtkTreeSelection *sel, gpointer data)
+{
+   struct FontDlg *d = font_cur;
+   GtkTreeModel *m;
+   GtkTreeIter   it;
+   GtkTreePath  *path;
+   (void)data;
+   if(!d || d->syncing || d->fam < 0 ||
+      !gtk_tree_selection_get_selected(sel, &m, &it))
+      return;
+   path = gtk_tree_model_get_path(m, &it);
+   d->sty = gtk_tree_path_get_indices(path)[0];
+   gtk_tree_path_free(path);
+   gtk_label_set_text(GTK_LABEL(d->name), font_psname(d));
+   gtk_widget_queue_draw(d->preview);
+}
+
+static void font_on_size_list(GtkTreeSelection *sel, gpointer data)
+{
+   struct FontDlg *d = font_cur;
+   GtkTreeModel *m;
+   GtkTreeIter   it;
+   GtkTreePath  *path;
+   (void)data;
+   if(!d || d->syncing || !gtk_tree_selection_get_selected(sel, &m, &it))
+      return;
+   path = gtk_tree_model_get_path(m, &it);
+   d->syncing++;
+   gtk_spin_button_set_value(GTK_SPIN_BUTTON(d->spin),
+                             font_sizes[gtk_tree_path_get_indices(path)[0]]);
+   d->syncing--;
+   gtk_tree_path_free(path);
+   gtk_widget_queue_draw(d->preview);
+}
+
+static void font_on_spin(GtkSpinButton *sb, gpointer data)
+{
+   struct FontDlg *d = font_cur;
+   double v = gtk_spin_button_get_value(sb);
+   size_t i;
+   (void)data;
+   if(!d) return;
+   /* the list follows, if the size is one of its */
+   if(!d->syncing)
+   {
+      GtkTreeSelection *sel =
+         gtk_tree_view_get_selection(GTK_TREE_VIEW(d->sizeview));
+      d->syncing++;
+      gtk_tree_selection_unselect_all(sel);
+      for(i = 0; i < sizeof(font_sizes) / sizeof(font_sizes[0]); i++)
+         if(v == font_sizes[i])
+         {
+            GtkTreePath *path = gtk_tree_path_new_from_indices((int)i, -1);
+            gtk_tree_selection_select_path(sel, path);
+            gtk_tree_view_scroll_to_cell(GTK_TREE_VIEW(d->sizeview), path,
+                                         NULL, FALSE, 0, 0);
+            gtk_tree_path_free(path);
+         }
+      d->syncing--;
+   }
+   gtk_widget_queue_draw(d->preview);
+}
+
+/* A list of one column of text, in a scrolled box w x h */
+static GtkWidget *font_list(GtkListStore *store, const char *title,
+                            GtkWidget **view, int w, int h)
+{
+   GtkWidget *sw = gtk_scrolled_window_new(NULL, NULL);
+   GtkCellRenderer *r = gtk_cell_renderer_text_new();
+   *view = gtk_tree_view_new_with_model(GTK_TREE_MODEL(store));
+   gtk_tree_view_insert_column_with_attributes(GTK_TREE_VIEW(*view), -1,
+                                               title, r, "text", 0, NULL);
+   gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sw), GTK_POLICY_NEVER,
+                                  GTK_POLICY_AUTOMATIC);
+   gtk_scrolled_window_set_shadow_type(GTK_SCROLLED_WINDOW(sw), GTK_SHADOW_IN);
+   gtk_widget_set_size_request(sw, w, h);
+   gtk_container_add(GTK_CONTAINER(sw), *view);
+   return(sw);
+}
+
+BOOL shim_native_font_request(struct Window *w, const char *title,
+                              char *name, int namelen, double *size,
+                              const char *sample, int *result)
+{
+   struct NWin *pn = w ? nwin_of(w) : NULL;
+   struct ShimWindow *was = shim_active_window();
+   struct FontDlg d;
+   GtkWidget *dlg, *content, *hbox, *vbox, *frame;
+   GtkTreeIter it;
+   char  *t, num[16];
+   gint   r;
+   size_t i;
+
+   *result = 0;
+   if(!gtk_up) return(FALSE);
+   if(!pn) pn = root;
+
+   memset(&d, 0, sizeof(d));
+   d.fam    = -1;
+   d.sample = utf8(sample && *sample ? sample : "AaBbCc 0123456789");
+   d.fams   = gtk_list_store_new(1, G_TYPE_STRING);
+   d.stys   = gtk_list_store_new(1, G_TYPE_STRING);
+   d.sizes  = gtk_list_store_new(1, G_TYPE_STRING);
+   for(i = 0; shim_psfonts[i].family; i++)
+      gtk_list_store_insert_with_values(d.fams, &it, -1, 0,
+                                        shim_psfonts[i].family, -1);
+   for(i = 0; i < sizeof(font_sizes) / sizeof(font_sizes[0]); i++)
+   {
+      snprintf(num, sizeof(num), "%d", font_sizes[i]);
+      gtk_list_store_insert_with_values(d.sizes, &it, -1, 0, num, -1);
+   }
+
+   dlg = gtk_dialog_new();
+   t = utf8(title ? title : "Font");
+   gtk_window_set_title(GTK_WINDOW(dlg), t);
+   g_free(t);
+   if(pn) gtk_window_set_transient_for(GTK_WINDOW(dlg), GTK_WINDOW(pn->top));
+   gtk_window_set_modal(GTK_WINDOW(dlg), TRUE);
+   gtk_window_set_position(GTK_WINDOW(dlg), GTK_WIN_POS_CENTER_ON_PARENT);
+   content = gtk_dialog_get_content_area(GTK_DIALOG(dlg));
+   gtk_container_set_border_width(GTK_CONTAINER(content), 12);
+   gtk_box_set_spacing(GTK_BOX(content), 10);
+
+   hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
+   gtk_box_pack_start(GTK_BOX(hbox),
+                      font_list(d.fams, "Family", &d.famview, 220, 260),
+                      TRUE, TRUE, 0);
+   gtk_box_pack_start(GTK_BOX(hbox),
+                      font_list(d.stys, "Style", &d.styview, 140, 260),
+                      FALSE, TRUE, 0);
+   vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+   d.spin = gtk_spin_button_new_with_range(1, 500, 1);
+   gtk_spin_button_set_digits(GTK_SPIN_BUTTON(d.spin), 1);
+   gtk_box_pack_start(GTK_BOX(vbox), d.spin, FALSE, FALSE, 0);
+   gtk_box_pack_start(GTK_BOX(vbox),
+                      font_list(d.sizes, "Size (pt)", &d.sizeview, 80, 220),
+                      TRUE, TRUE, 0);
+   gtk_box_pack_start(GTK_BOX(hbox), vbox, FALSE, TRUE, 0);
+   gtk_box_pack_start(GTK_BOX(content), hbox, TRUE, TRUE, 0);
+
+   frame = gtk_frame_new(NULL);
+   d.preview = gtk_drawing_area_new();
+   gtk_widget_set_size_request(d.preview, -1, 90);
+   g_signal_connect(d.preview, "draw", G_CALLBACK(font_draw), NULL);
+   gtk_container_add(GTK_CONTAINER(frame), d.preview);
+   gtk_box_pack_start(GTK_BOX(content), frame, FALSE, FALSE, 0);
+   d.name = gtk_label_new("");
+   gtk_label_set_selectable(GTK_LABEL(d.name), TRUE);
+   gtk_widget_set_halign(d.name, GTK_ALIGN_START);
+   gtk_box_pack_start(GTK_BOX(content), d.name, FALSE, FALSE, 0);
+
+   g_signal_connect(gtk_tree_view_get_selection(GTK_TREE_VIEW(d.famview)),
+                    "changed", G_CALLBACK(font_on_family), NULL);
+   g_signal_connect(gtk_tree_view_get_selection(GTK_TREE_VIEW(d.styview)),
+                    "changed", G_CALLBACK(font_on_style), NULL);
+   g_signal_connect(gtk_tree_view_get_selection(GTK_TREE_VIEW(d.sizeview)),
+                    "changed", G_CALLBACK(font_on_size_list), NULL);
+   g_signal_connect(d.spin, "value-changed", G_CALLBACK(font_on_spin), NULL);
+
+   gtk_dialog_add_button(GTK_DIALOG(dlg), "_Cancel", GTK_RESPONSE_CANCEL);
+   gtk_dialog_add_button(GTK_DIALOG(dlg), "_OK", GTK_RESPONSE_OK);
+   gtk_dialog_set_default_response(GTK_DIALOG(dlg), GTK_RESPONSE_OK);
+
+   font_cur = &d;
+   gtk_spin_button_set_value(GTK_SPIN_BUTTON(d.spin),
+                             size && *size > 0.0 ? *size : 12.0);
+   font_on_spin(GTK_SPIN_BUTTON(d.spin), NULL);
+   font_pick(&d, name && *name ? name : "Times-Roman", 0.0);
+   gtk_widget_show_all(dlg);
+   font_dialog = dlg;
+   r = gtk_dialog_run(GTK_DIALOG(dlg));
+   font_dialog = NULL;
+   if(r == GTK_RESPONSE_OK)
+   {
+      if(name && namelen > 0) snprintf(name, (size_t)namelen, "%s",
+                                       font_psname(&d));
+      if(size) *size = gtk_spin_button_get_value(GTK_SPIN_BUTTON(d.spin));
+      *result = 1;
+   }
+   font_cur = NULL;
+   gtk_widget_destroy(dlg);
+   g_object_unref(d.fams);
+   g_object_unref(d.stys);
+   g_object_unref(d.sizes);
+   g_free(d.sample);
+   if(was && was->native) gtk_window_present(GTK_WINDOW(
+                                            ((struct NWin *)was->native)->top));
+   while(gtk_events_pending()) gtk_main_iteration_do(FALSE);
+   return(TRUE);
+}
+
+BOOL shim_native_dialogs(void)
+{
+   return(gtk_up ? TRUE : FALSE);
+}
+
+/* ================================================================ */
 /* Event script (AMIGA_EVENT_SCRIPT)                                 */
 /* ================================================================ */
 static FILE   *script = NULL;
@@ -2748,7 +3070,8 @@ static void script_step(BOOL idle)
       {
          /* the open message box (or file chooser) as a PNG */
          GtkWidget *dlg = msg_dialog ? msg_dialog :
-                          pal_dialog ? pal_dialog : file_dialog;
+                          pal_dialog ? pal_dialog :
+                          font_dialog ? font_dialog : file_dialog;
          cairo_surface_t *surf;
          cairo_t *cr;
          int  w, h;
@@ -2795,10 +3118,29 @@ static void script_step(BOOL idle)
          }
          continue;
       }
-      if(!strcmp(cmd, "reply") && pal_dialog)
+      if(!strcmp(cmd, "font"))
       {
-         GtkWidget *dlg = pal_dialog;
-         pal_dialog = NULL;
+         char   fname[128];
+         double fsize = 0.0;
+         if(!font_dialog || !font_cur)
+         {
+            fseek(script, pos, SEEK_SET);
+            script_line--;
+            script_until = now_ms() + 20;
+            return;
+         }
+         if(sscanf(arg, "%127s %lf", fname, &fsize) < 1)
+         {
+            script_fail("bad font", line);
+            continue;
+         }
+         font_pick(font_cur, fname, fsize);
+         continue;
+      }
+      if(!strcmp(cmd, "reply") && (pal_dialog || font_dialog))
+      {
+         GtkWidget *dlg = pal_dialog ? pal_dialog : font_dialog;
+         pal_dialog = font_dialog = NULL;
          gtk_dialog_response(GTK_DIALOG(dlg), atoi(arg) ? GTK_RESPONSE_OK
                                                         : GTK_RESPONSE_CANCEL);
          return;
@@ -2896,7 +3238,8 @@ static void script_step(BOOL idle)
 static gboolean script_timer(gpointer data)
 {
    (void)data;
-   if(file_dialog || msg_dialog || pal_dialog) script_step(TRUE);
+   if(file_dialog || msg_dialog || pal_dialog || font_dialog)
+      script_step(TRUE);
    return(G_SOURCE_CONTINUE);
 }
 

@@ -19,6 +19,11 @@
  *  - fontconfig's own aliases apply: Times, Helvetica, Courier, Symbol
  *    find their usual metric-compatible fonts (AMPlot turns PostScript
  *    Times-Roman into "times.font").
+ *  - The 35 standard PostScript fonts, by their PostScript names
+ *    ("Times-BoldItalic", "AvantGarde-Demi", "ZapfChancery-MediumItalic"),
+ *    find the URW fonts made to match them (Nimbus Roman, URW Gothic,
+ *    ...) in that style, or failing them fontconfig's aliases for the
+ *    family (shim_psfonts below; HostFontRequest() offers them).
  *  - "topaz" (any style or size) is the shim's built-in font, below.
  *  - A family that is not installed, and that fontconfig has no alias
  *    for, is not found: OpenDiskFont() fails, as on the Amiga for a font
@@ -107,6 +112,88 @@ static struct ShimFont *shim_font_of(struct TextFont *tf)
 }
 
 /* ================================================================ */
+/* The standard PostScript fonts                                     */
+/* ================================================================ */
+/* The 35 fonts every PostScript printer (and Ghostscript) has, by
+ * family: the PostScript name, the style as the user sees it, and the
+ * URW font made to match (family and fontconfig style). alias is a
+ * family fontconfig knows the font by, if the URW one is missing. */
+#define PSF(f, a, u, s1,n1,f1, s2,n2,f2, s3,n3,f3, s4,n4,f4) \
+   { f, a, u, { { s1, n1, f1 }, { s2, n2, f2 }, { s3, n3, f3 }, \
+                { s4, n4, f4 } } }
+const struct ShimPSFamily shim_psfonts[] = {
+   PSF("Times", "Times", "Nimbus Roman",
+       "Times-Roman", "Regular", "Regular",
+       "Times-Italic", "Italic", "Italic",
+       "Times-Bold", "Bold", "Bold",
+       "Times-BoldItalic", "Bold Italic", "Bold Italic"),
+   PSF("Helvetica", "Helvetica", "Nimbus Sans",
+       "Helvetica", "Regular", "Regular",
+       "Helvetica-Oblique", "Oblique", "Italic",
+       "Helvetica-Bold", "Bold", "Bold",
+       "Helvetica-BoldOblique", "Bold Oblique", "Bold Italic"),
+   PSF("Helvetica Narrow", "Helvetica Narrow", "Nimbus Sans Narrow",
+       "Helvetica-Narrow", "Regular", "Regular",
+       "Helvetica-Narrow-Oblique", "Oblique", "Oblique",
+       "Helvetica-Narrow-Bold", "Bold", "Bold",
+       "Helvetica-Narrow-BoldOblique", "Bold Oblique", "Bold Oblique"),
+   PSF("Courier", "Courier", "Nimbus Mono PS",
+       "Courier", "Regular", "Regular",
+       "Courier-Oblique", "Oblique", "Italic",
+       "Courier-Bold", "Bold", "Bold",
+       "Courier-BoldOblique", "Bold Oblique", "Bold Italic"),
+   PSF("Avant Garde", "ITC Avant Garde Gothic", "URW Gothic",
+       "AvantGarde-Book", "Book", "Book",
+       "AvantGarde-BookOblique", "Book Oblique", "Book Oblique",
+       "AvantGarde-Demi", "Demi", "Demi",
+       "AvantGarde-DemiOblique", "Demi Oblique", "Demi Oblique"),
+   PSF("Bookman", "ITC Bookman", "URW Bookman",
+       "Bookman-Light", "Light", "Light",
+       "Bookman-LightItalic", "Light Italic", "Light Italic",
+       "Bookman-Demi", "Demi", "Demi",
+       "Bookman-DemiItalic", "Demi Italic", "Demi Italic"),
+   PSF("New Century Schoolbook", "New Century Schoolbook", "C059",
+       "NewCenturySchlbk-Roman", "Roman", "Roman",
+       "NewCenturySchlbk-Italic", "Italic", "Italic",
+       "NewCenturySchlbk-Bold", "Bold", "Bold",
+       "NewCenturySchlbk-BoldItalic", "Bold Italic", "Bold Italic"),
+   PSF("Palatino", "Palatino", "P052",
+       "Palatino-Roman", "Roman", "Roman",
+       "Palatino-Italic", "Italic", "Italic",
+       "Palatino-Bold", "Bold", "Bold",
+       "Palatino-BoldItalic", "Bold Italic", "Bold Italic"),
+   PSF("Symbol", "Symbol", "Standard Symbols PS",
+       "Symbol", "Regular", "Regular", NULL, NULL, NULL,
+       NULL, NULL, NULL, NULL, NULL, NULL),
+   PSF("Zapf Chancery", "ITC Zapf Chancery", "Z003",
+       "ZapfChancery-MediumItalic", "Medium Italic", "Medium Italic",
+       NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+   PSF("Zapf Dingbats", "ITC Zapf Dingbats", "D050000L",
+       "ZapfDingbats", "Regular", "Regular", NULL, NULL, NULL,
+       NULL, NULL, NULL, NULL, NULL, NULL),
+   { NULL, NULL, NULL, { { NULL, NULL, NULL } } }
+};
+#undef PSF
+
+/* A standard PostScript font by name (any case; "Times" alone is
+ * Times-Roman, as AMPlot reads it): its family, *style set to which */
+const struct ShimPSFamily *shim_psfont_find(const char *name, int *style)
+{
+   const struct ShimPSFamily *f;
+   int s;
+   if(!name) return(NULL);
+   if(!strcasecmp(name, "Times")) name = "Times-Roman";
+   for(f = shim_psfonts; f->family; f++)
+      for(s = 0; s < 4 && f->style[s].psname; s++)
+         if(!strcasecmp(name, f->style[s].psname))
+         {
+            if(style) *style = s;
+            return(f);
+         }
+   return(NULL);
+}
+
+/* ================================================================ */
 /* Installed fonts                                                   */
 /* ================================================================ */
 #ifdef SHIM_HAVE_SYSTEM_FONTS
@@ -154,6 +241,36 @@ static void add_style(FcPattern *pat, const char *style)
       FcPatternAddInteger(pat, FC_WIDTH, FC_WIDTH_CONDENSED);
 }
 
+/* A fontconfig pattern for a standard PostScript font: the URW font in
+ * its style, else the family's alias in a style like it */
+static FcPattern *psfont_pattern(const struct ShimPSFamily *f, int s)
+{
+   FcPattern *pat = FcPatternCreate();
+   if(!pat) return(NULL);
+   FcPatternAddString(pat, FC_FAMILY, (const FcChar8 *)f->urw);
+   FcPatternAddString(pat, FC_FAMILY, (const FcChar8 *)f->alias);
+   FcPatternAddString(pat, FC_STYLE, (const FcChar8 *)f->style[s].fcstyle);
+   add_style(pat, f->style[s].label);
+   return(pat);
+}
+
+/* The font fontconfig gives a standard PostScript font: a pattern for
+ * cairo_ft_font_face_create_for_pattern() (amiga_gtk.c), or NULL. The
+ * caller destroys it with FcPatternDestroy(). */
+void *shim_psfont_match(const char *psname)
+{
+   const struct ShimPSFamily *f;
+   FcPattern *pat, *match;
+   FcResult   res;
+   int        s;
+   if(!(f = shim_psfont_find(psname, &s)) || !(pat = psfont_pattern(f, s)))
+      return(NULL);
+   FcConfigSubstitute(NULL, pat, FcMatchPattern);
+   FcDefaultSubstitute(pat);
+   match = FcFontMatch(NULL, pat, &res);
+   FcPatternDestroy(pat);
+   return(match);
+}
 /* The file fontconfig picks for a pattern, or NULL. The caller frees it. */
 static char *match_file(FcPattern *pat, int *index)
 {
@@ -227,12 +344,20 @@ static char *find_font(const char *amiga, int *index, int *builtin,
    size_t     n;
    FcPattern *pat;
    size_t     i;
-   int        pattern;
+   int        pattern, s;
+   const struct ShimPSFamily *psf;
 
    *builtin = *unknown = 0;
    snprintf(name, sizeof(name), "%s", amiga);
    while((n = strlen(name)) > 5 && !strcasecmp(name + n - 5, ".font"))
       name[n - 5] = '\0';
+   if((psf = shim_psfont_find(name, &s)) != NULL)
+   {
+      if(!(pat = psfont_pattern(psf, s))) return(NULL);
+      file = match_file(pat, index);
+      FcPatternDestroy(pat);
+      return(file);
+   }
    for(i = 0; name[i]; i++) if(name[i] == '_') name[i] = ' ';
    pattern = strchr(name, ':') != NULL;
 
@@ -674,6 +799,12 @@ static int font_text_up(struct RastPort *rp, int x, int y, const char *s,
 }
 
 #else  /* !SHIM_HAVE_SYSTEM_FONTS */
+
+void *shim_psfont_match(const char *psname)
+{
+   (void)psname;
+   return(NULL);
+}
 
 BOOL shim_fine_cell_text(struct RastPort *rp, int x, int top,
                          const char *s, int n, int fg, int bg, int mode,

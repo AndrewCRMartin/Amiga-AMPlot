@@ -375,6 +375,30 @@ void  shim_display_lower(struct ShimScreen *s);
 int   shim_display_host_scale(void);
 /* HostPaletteRequest() (amiga_host.h): FALSE where there is no such
  * dialog (SDL); else *result is the colour chosen, or -1 (Cancel) */
+/* The standard PostScript fonts (shim_fonts.c): a family, its styles
+ * (up to 4; psname NULL after the last), then a NULL family */
+struct ShimPSFamily {
+   const char *family;                  /* as the user sees it         */
+   const char *alias;                   /* fontconfig's name for it    */
+   const char *urw;                     /* the URW font made to match  */
+   struct {
+      const char *psname;               /* "Times-BoldItalic"          */
+      const char *label;                /* "Bold Italic"               */
+      const char *fcstyle;              /* the URW font's style        */
+   } style[4];
+};
+extern const struct ShimPSFamily shim_psfonts[];
+const struct ShimPSFamily *shim_psfont_find(const char *name, int *style);
+/* A matched FcPattern * for a standard PostScript font, or NULL (none,
+ * or no fontconfig) */
+void *shim_psfont_match(const char *psname);
+/* HostFontRequest() (amiga_host.h): FALSE where there is no such dialog
+ * (SDL); else *result is 1 (OK: name and *size set) or 0 (Cancel) */
+BOOL  shim_native_font_request(struct Window *w, const char *title,
+                               char *name, int namelen, double *size,
+                               const char *sample, int *result);
+/* Whether the desktop's dialogs (HostDialogs()) are there */
+BOOL  shim_native_dialogs(void);
 BOOL  shim_native_palette_request(struct Window *w, const char *title,
                                   int first, int count, int current,
                                   int *result);

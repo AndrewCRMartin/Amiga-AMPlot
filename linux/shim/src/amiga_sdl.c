@@ -1069,6 +1069,18 @@ void shim_display_lower(struct ShimScreen *s) { (void)s; }
 /* The whole screen is one picture here: no host-pixel windows */
 int  shim_display_host_scale(void) { return(1); }
 void shim_display_host_size(int *w, int *h) { *w = *h = 0; }
+BOOL shim_native_font_request(struct Window *w, const char *title,
+                              char *name, int namelen, double *size,
+                              const char *sample, int *result)
+{
+   (void)w; (void)title; (void)name; (void)namelen; (void)size;
+   (void)sample;
+   *result = 0;
+   return(FALSE);
+}
+
+BOOL shim_native_dialogs(void) { return(FALSE); }
+
 BOOL shim_native_palette_request(struct Window *w, const char *title,
                                  int first, int count, int current,
                                  int *result)

@@ -705,6 +705,21 @@ static struct Gadget *WaitForGadgetUp(struct Window *Wind)
    return(gadget);
 }
 
+/* 10.12.26 WaitForEndGadget(), but a font field's button opens the font
+   selector (HandleFontButton())                                         */
+static struct Gadget *WaitForEndGadgetFonts(struct Window *wind)
+{
+   struct Gadget *gadget;
+
+   do
+   {
+      gadget = WaitForGadgetUp(wind);
+      if(HandleFontButton(wind, gadget))
+         gadget = NULL;
+   }  while(gadget == NULL || !(gadget->Activation & GACT_ENDGADGET));
+   return(gadget);
+}
+
 /* Set Pens until OK or Cancel: the pens' buttons open the colour selector;
    own[] and rgb[] are the pens' own colours chosen                       */
 static struct Gadget *SetPensWait(struct Window *wind, int *own, ULONG *rgb)
@@ -1724,6 +1739,7 @@ ToggleFZero(APTR object)
    14.04.92 Fixed auto-positioning for logs
    05.05.92 Moved PS->Amiga font translation to SetupFont
    22.06.92 Corrected positioning of pie title
+   10.12.26 Linux: font buttons open the font selector (HandleFontButton())
 */
 SetTitle(APTR object)
 {
@@ -1786,6 +1802,11 @@ SetTitle(APTR object)
             gadget = (struct Gadget *)message->IAddress;
 
          ReplyMsg((struct Message *)message);
+#ifdef __linux__
+         /* 10.12.26 A font field's button: the font selector         */
+         if(gadget != NULL && HandleFontButton(ReqWind, gadget))
+            gadget = NULL;
+#endif
 
          /* Recalc. the centred coordinates */
          if(gadget == TitleCentre)
@@ -1869,6 +1890,7 @@ SetTitle(APTR object)
    Displays and processes the axis title requester.
    04.03.92 Framework
    01.04.92 Original
+   10.12.26 Linux: font buttons open the font selector (HandleFontButton())
 */
 SetAxTitle(APTR object)
 {
@@ -1885,7 +1907,11 @@ SetAxTitle(APTR object)
    ReqWind = DisplayWindowReq(NWAxisTitles,MainWind);
    ActivateGadget(XTitleGadget, ReqWind, NULL);
    
+#ifdef __linux__
+   if(WaitForEndGadgetFonts(ReqWind) != AxisTitleCancel) /* 10.12.26     */
+#else
    if(WaitForEndGadget(ReqWind) != AxisTitleCancel)
+#endif
    {
       strcpy(XTitle.text,    XTitleTextBuff);
       strcpy(XTitle.PSFont,  XTitleFontBuff);
@@ -1914,6 +1940,7 @@ SetAxTitle(APTR object)
             log axes we only use the *sign* of the precision value.
             Consequently changed activation chain.
    24.07.92 Corrected first gadget to be activated.
+   10.12.26 Linux: font buttons open the font selector (HandleFontButton())
 */
 SetAxLabel(APTR object)
 {
@@ -1988,6 +2015,11 @@ SetAxLabel(APTR object)
             gadget = (struct Gadget *)message->IAddress;
 
          ReplyMsg((struct Message *)message);
+#ifdef __linux__
+         /* 10.12.26 A font field's button: the font selector         */
+         if(gadget != NULL && HandleFontButton(ReqWind, gadget))
+            gadget = NULL;
+#endif
 
          /* Display the bar labels requester */
          if(gadget == AxLabBarLabels)
@@ -2052,6 +2084,7 @@ SetAxLabel(APTR object)
             Pie key.
    10.07.92 No longer activate text gadget after clicking on main window
             for Pie charts. Always activate Xpos initially.
+   10.12.26 Linux: font buttons open the font selector (HandleFontButton())
 */
 SetKey(APTR object)
 {
@@ -2124,6 +2157,11 @@ SetKey(APTR object)
                gadget = (struct Gadget *)message->IAddress;
    
             ReplyMsg((struct Message *)message);
+#ifdef __linux__
+            /* 10.12.26 A font field's button: the font selector         */
+            if(gadget != NULL && HandleFontButton(ReqWind, gadget))
+               gadget = NULL;
+#endif
    
             /* Handle the gadgets */
             if(gadget == KeyPrev ||
@@ -3161,6 +3199,7 @@ SetLineDash(APTR object)
    22.06.92 Placed piechart handling into #ifdef SEPPIEREQ's. Currently
             NOT defined.
    02.07.92 Calls RefreshScreen() rather than DoPlot() directly.
+   10.12.26 Linux: font buttons open the font selector (HandleFontButton())
 */
 SetLabel(APTR object)
 {
@@ -3232,6 +3271,11 @@ SetLabel(APTR object)
             gadget = (struct Gadget *)message->IAddress;
    
          ReplyMsg((struct Message *)message);
+#ifdef __linux__
+         /* 10.12.26 A font field's button: the font selector         */
+         if(gadget != NULL && HandleFontButton(ReqWind, gadget))
+            gadget = NULL;
+#endif
    
 #ifdef SEPPIEREQ
          if(graph.style == STYLE_PIE)  /* Handle gadgets for Pie-chart     */

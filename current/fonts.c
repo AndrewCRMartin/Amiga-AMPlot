@@ -107,6 +107,9 @@ CorrectPSCase(STATICTEXT *stext)
    05.05.92 Original
    06.05.92 Added reading of font translation table
    29.06.92 Added HPGL translations
+   10.12.26 Linux: the default translation keeps the style after a '-'
+            ("times-bold"): the screen fonts know the PostScript fonts'
+            names, so the screen shows the style chosen
 */
 extern char *KillLeadSpaces(char *text);
 
@@ -209,9 +212,15 @@ PS2AmigaFont(STATICTEXT *stext)
       /* End the string if there is a space, a . or a - */
       for(i=0; stext->AmigaFont[i] && i<MAXBUFF; i++)
       {
+#ifdef __linux__
+         /* 10.12.26 Not at a -: the style, which the screen fonts use  */
+         if(stext->AmigaFont[i] == ' ' || 
+            stext->AmigaFont[i] == '.')
+#else
          if(stext->AmigaFont[i] == ' ' || 
             stext->AmigaFont[i] == '.' || 
             stext->AmigaFont[i] == '-')
+#endif
          {
             stext->AmigaFont[i]='\0';
             break;

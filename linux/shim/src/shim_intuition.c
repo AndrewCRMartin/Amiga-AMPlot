@@ -42,6 +42,23 @@ void HostDisplaySize(LONG *width, LONG *height)
    if(height) *height = h;
 }
 
+/* HostFontRequest() and HostDialogs() (amiga_host.h) */
+LONG HostFontRequest(struct Window *window, CONST_STRPTR title,
+                     STRPTR name, LONG namelen, double *size,
+                     CONST_STRPTR sample)
+{
+   int r = 0;
+   if(!shim_native_font_request(window, (const char *)title, (char *)name,
+                                (int)namelen, size, (const char *)sample, &r))
+      return(-1);
+   return(r);
+}
+
+BOOL HostDialogs(void)
+{
+   return(shim_native_dialogs());
+}
+
 /* HostPaletteRequest() (amiga_host.h) */
 LONG HostPaletteRequest(struct Window *window, CONST_STRPTR title,
                         LONG first, LONG count, LONG current)

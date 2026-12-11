@@ -41,6 +41,88 @@
 ***************************************************************************/
 #include "includes.h"
 
+#ifdef __linux__
+/**************************************************************************/
+/* 10.12.26 Linux only: font fields. With the desktop's dialogs
+   (HostDialogs()), a font is chosen with its font selector
+   (HostFontRequest()): the field is a button showing the font's name,
+   which opens it (HandleFontButton(), from the requesters' handlers).
+   Without them (SDL), the font's name is typed, as on the Amiga.        */
+#define MAXFONTFIELD 10
+static struct
+{
+   struct Gadget *button,           /* The button                         */
+                 *sizegadg;         /* The size's string gadget           */
+   char          *name,             /* The font's name (MAXBUFF)          */
+                 *size,             /* Its size (NUMBUFF)                 */
+                 *sample;           /* Text to show in it, or NULL        */
+}  FontFields[MAXFONTFIELD];
+static int NFontFields = 0;
+
+/* The font name and size fields at y (left 60 and 276), as on the
+   Amiga, but the name a font selector button if there is one          */
+static void FontField(struct NewWindow *nw, char *name, char *size, int y,
+                      char *sample)
+{
+   struct Gadget *button,
+                 *sizegadg;
+
+   if(!HostDialogs())
+   {
+      BuildStringGadget(nw,name,MAXBUFF, 60, y,20,tlpen,brpen,2,0);
+      BuildStringGadget(nw,size,NUMBUFF,276, y, 8,tlpen,brpen,2,0);
+      return;
+   }
+   /* A button the string gadget's size, its text the font's name       */
+   button = BuildBoolGadget(nw,"Font",64,y-1,17,1,1,tlpen,brpen,0,0);
+   button->GadgetText->IText    = (UBYTE *)name;
+   button->GadgetText->LeftEdge = 6;
+   sizegadg = BuildStringGadget(nw,size,NUMBUFF,276,y,8,tlpen,brpen,2,0);
+   if(NFontFields < MAXFONTFIELD)
+   {
+      FontFields[NFontFields].button   = button;
+      FontFields[NFontFields].sizegadg = sizegadg;
+      FontFields[NFontFields].name     = name;
+      FontFields[NFontFields].size     = size;
+      FontFields[NFontFields].sample   = sample;
+      NFontFields++;
+   }
+}
+
+/**************************************************************************/
+/*>int HandleFontButton(struct Window *wind, struct Gadget *gadget)
+   ----------------------------------------------------------------
+   Linux only: if gadget is a font field's button (FontField()), lets the
+   user choose a font and size with the font selector, puts them in the
+   fields and returns TRUE. Otherwise returns FALSE. Call for each
+   GADGETUP in a requester with font fields.
+   10.12.26 Original
+*/
+int HandleFontButton(struct Window *wind, struct Gadget *gadget)
+{
+   double size = 0.0;
+   int    i;
+
+   for(i=0; i<NFontFields; i++)
+   {
+      if(gadget == FontFields[i].button)
+      {
+         sscanf(FontFields[i].size, "%lf", &size);
+         if(HostFontRequest(wind, (CONST_STRPTR)"Font",
+                            (STRPTR)FontFields[i].name, MAXBUFF, &size,
+                            (CONST_STRPTR)FontFields[i].sample) == 1)
+         {
+            sprintf(FontFields[i].size, "%lg", size);
+            RefreshGList(FontFields[i].button, wind, NULL, 1);
+            RefreshGList(FontFields[i].sizegadg, wind, NULL, 1);
+         }
+         return(TRUE);
+      }
+   }
+   return(FALSE);
+}
+#endif
+
 /**************************************************************************/
 /*>struct NewWindow *BuildAboutReq(struct Screen *scrn)
    ----------------------------------------------------
@@ -294,6 +376,7 @@ struct NewWindow *BuildFourierReq(struct Screen *scrn)
    01.04.92 Got rid of CANCEL and changed it to REMOVE
    08.04.92 Added gadget return values
    10.08.92 BuildFrame(), Prev & Next now have pens specified explicitly
+   10.12.26 Linux: the font is chosen with a font selector (FontField())
 */
 struct NewWindow *BuildKeyReq(struct Screen *scrn)
 {
@@ -307,8 +390,12 @@ struct NewWindow *BuildKeyReq(struct Screen *scrn)
 
    KeyText =
    BuildStringGadget(nw,KeyTextBuff,MAXBUFF, 60, 20,35,tlpen,brpen,2,0);
+#ifdef __linux__
+   FontField(nw,KeyFontBuff,KeySizeBuff,40,KeyTextBuff);       /* 10.12.26 */
+#else
    BuildStringGadget(nw,KeyFontBuff,MAXBUFF, 60, 40,20,tlpen,brpen,2,0);
    BuildStringGadget(nw,KeySizeBuff,NUMBUFF,276, 40, 8,tlpen,brpen,2,0);
+#endif
    BuildText(nw,"Text", 1, 60,20,1);
    BuildText(nw,"Font", 1, 60,40,1);
    BuildText(nw,"Size", 1,276,40,1);
@@ -373,6 +460,7 @@ struct NewWindow *BuildRegressionReq(struct Screen *scrn)
             Changed gadget order for efficient refresh.
             Changed CANCEL to KillAll.
    10.08.92 BuildFrame(), Prev, Next & Kill now have pens specified explicitly
+   10.12.26 Linux: the font is chosen with a font selector (FontField())
 */
 struct NewWindow *BuildExtraLabelsReq(struct Screen *scrn)
 {
@@ -391,8 +479,12 @@ struct NewWindow *BuildExtraLabelsReq(struct Screen *scrn)
 
    LabelText =
    BuildStringGadget(nw,LabelTextBuff,MAXBUFF, 60, 20,35,tlpen,brpen,2,0);
+#ifdef __linux__
+   FontField(nw,LabelFontBuff,LabelSizeBuff,40,LabelTextBuff);       /* 10.12.26 */
+#else
    BuildStringGadget(nw,LabelFontBuff,MAXBUFF, 60, 40,20,tlpen,brpen,2,0);
    BuildStringGadget(nw,LabelSizeBuff,NUMBUFF,276, 40, 8,tlpen,brpen,2,0);
+#endif
    BuildText(nw,"Text", 1, 60,20,1);
    BuildText(nw,"Font", 1, 60,40,1);
    BuildText(nw,"Size", 1,276,40,1);
@@ -412,6 +504,7 @@ struct NewWindow *BuildExtraLabelsReq(struct Screen *scrn)
    ---------------------------------------------------------
    Builds the Axis Labels requester
    04.03.92 Original
+   10.12.26 Linux: the font is chosen with a font selector (FontField())
 */
 struct NewWindow *BuildAxisLabelsReq(struct Screen *scrn)
 {
@@ -423,13 +516,21 @@ struct NewWindow *BuildAxisLabelsReq(struct Screen *scrn)
    MakeEndGadget(AxisLabelsOK);
    MakeEndGadget(AxisLabelsCancel);
    
+#ifdef __linux__
+   FontField(nw,AxLabXFontBuff,AxLabXSizeBuff,30,NULL);       /* 10.12.26 */
+#else
    BuildStringGadget(nw,AxLabXFontBuff,MAXBUFF, 60, 30,20,tlpen,brpen,2,0);
    BuildStringGadget(nw,AxLabXSizeBuff,NUMBUFF,276, 30, 8,tlpen,brpen,2,0);
+#endif
    BuildText(nw,"XFont",     1, 60,30,1);
    BuildText(nw,"Size",      1,276,30,1);
    
+#ifdef __linux__
+   FontField(nw,AxLabYFontBuff,AxLabYSizeBuff,50,NULL);       /* 10.12.26 */
+#else
    BuildStringGadget(nw,AxLabYFontBuff,MAXBUFF, 60, 50,20,tlpen,brpen,2,0);
    BuildStringGadget(nw,AxLabYSizeBuff,NUMBUFF,276, 50, 8,tlpen,brpen,2,0);
+#endif
    BuildText(nw,"YFont",     1, 60,50,1);
    BuildText(nw,"Size",      1,276,50,1);
 
@@ -460,6 +561,7 @@ struct NewWindow *BuildAxisLabelsReq(struct Screen *scrn)
    04.03.92 Original
    01.04.92 PosX gadget return value kept.
    08.04.92 Keep return vales for text gadgets.
+   10.12.26 Linux: the font is chosen with a font selector (FontField())
 */
 struct NewWindow *BuildTitleReq(struct Screen *scrn)
 {
@@ -473,8 +575,12 @@ struct NewWindow *BuildTitleReq(struct Screen *scrn)
    
    TitleText =
    BuildStringGadget(nw,TitleTextBuff,MAXBUFF, 60, 20,35,tlpen,brpen,2,0);
+#ifdef __linux__
+   FontField(nw,TitleFontBuff,TitleSizeBuff,40,TitleTextBuff);       /* 10.12.26 */
+#else
    BuildStringGadget(nw,TitleFontBuff,MAXBUFF, 60, 40,20,tlpen,brpen,2,0);
    BuildStringGadget(nw,TitleSizeBuff,NUMBUFF,276, 40, 8,tlpen,brpen,2,0);
+#endif
    BuildText(nw,"Text", 1, 60,20,1);
    BuildText(nw,"Font", 1, 60,40,1);
    BuildText(nw,"Size", 1,276,40,1);
@@ -496,6 +602,7 @@ struct NewWindow *BuildTitleReq(struct Screen *scrn)
    ---------------------------------------------------------
    Builds the Axis Titles requester
    04.03.92 Original
+   10.12.26 Linux: the font is chosen with a font selector (FontField())
 */
 struct NewWindow *BuildAxisTitlesReq(struct Screen *scrn)
 {
@@ -509,15 +616,23 @@ struct NewWindow *BuildAxisTitlesReq(struct Screen *scrn)
    
    XTitleGadget =
    BuildStringGadget(nw,XTitleTextBuff,MAXBUFF, 60, 20,35,tlpen,brpen,2,0);
+#ifdef __linux__
+   FontField(nw,XTitleFontBuff,XTitleSizeBuff,40,XTitleTextBuff);       /* 10.12.26 */
+#else
    BuildStringGadget(nw,XTitleFontBuff,MAXBUFF, 60, 40,20,tlpen,brpen,2,0);
    BuildStringGadget(nw,XTitleSizeBuff,NUMBUFF,276, 40, 8,tlpen,brpen,2,0);
+#endif
    BuildText(nw,"XTitle",1, 60,20,1);
    BuildText(nw,"Font",  1, 60,40,1);
    BuildText(nw,"Size",  1,276,40,1);
    
    BuildStringGadget(nw,YTitleTextBuff,MAXBUFF, 60, 60,35,tlpen,brpen,2,0);
+#ifdef __linux__
+   FontField(nw,YTitleFontBuff,YTitleSizeBuff,80,YTitleTextBuff);       /* 10.12.26 */
+#else
    BuildStringGadget(nw,YTitleFontBuff,MAXBUFF, 60, 80,20,tlpen,brpen,2,0);
    BuildStringGadget(nw,YTitleSizeBuff,NUMBUFF,276, 80, 8,tlpen,brpen,2,0);
+#endif
    BuildText(nw,"YTitle",1, 60,60,1);
    BuildText(nw,"Font",  1, 60,80,1);
    BuildText(nw,"Size",  1,276,80,1);

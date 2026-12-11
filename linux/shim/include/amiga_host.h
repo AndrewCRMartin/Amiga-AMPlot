@@ -38,6 +38,20 @@
  *                    edited. Returns the colour chosen, -1 for Cancel,
  *                    or -2 where there is no such dialog (SDL: use
  *                    something else).
+ *   HostDialogs()    TRUE where the desktop's own dialogs
+ *                    (HostPaletteRequest(), HostFontRequest()) are
+ *                    there; FALSE with the SDL backend.
+ *   HostFontRequest(win, title, name, namelen, &size, sample)
+ *                    a desktop dialog to choose one of the 35 standard
+ *                    PostScript fonts (Times-Roman, Helvetica-Bold,
+ *                    ZapfChancery-MediumItalic, ...) by family and
+ *                    style, and a size in points, showing sample (or
+ *                    some letters) in it. name (namelen bytes) and size
+ *                    are the font to start from and, if the user
+ *                    clicks OK, the font chosen. The screen fonts
+ *                    (OpenDiskFont()) know these names too. Returns 1
+ *                    for OK, 0 for Cancel, -1 where there is no such
+ *                    dialog (HostDialogs() is FALSE).
  *   SetHostPointer(win, kind)
  *                    the desktop's own pointer over win:
  *                    HOSTPOINTER_WAIT (busy) or HOSTPOINTER_CROSS
@@ -70,6 +84,10 @@ void   SetLineWidth(struct RastPort *rp, LONG width);
 #define HOSTPOINTER_WAIT   1
 #define HOSTPOINTER_CROSS  2
 void   SetHostPointer(struct Window *window, LONG kind);
+BOOL   HostDialogs(void);
+LONG   HostFontRequest(struct Window *window, CONST_STRPTR title,
+                       STRPTR name, LONG namelen, double *size,
+                       CONST_STRPTR sample);
 LONG   HostPaletteRequest(struct Window *window, CONST_STRPTR title,
                           LONG first, LONG count, LONG current);
 

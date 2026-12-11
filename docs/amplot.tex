@@ -344,6 +344,19 @@ release it over the item you want.
    click in the graph (to pick a line, a bar or a point), the pointer is
    your desktop's own busy pointer and crosshair, not the Amiga's
    `WAIT' and `CLICK' pointers.
+\item[Fonts] Wherever a font is set ({\bf Text/Title},
+   {\bf Text/Axis Titles}, {\bf Text/Axis \& Pie Labels}, {\bf Text/Key}
+   and {\bf Text/Extra Labels}), the font is a button showing its name
+   rather than a box to type it in. Clicking the button opens a font
+   selector with the 35 standard PostScript fonts, which every
+   PostScript printer and Ghostscript has: choose a family (Times,
+   Helvetica, Palatino and so on), a style (such as Bold Italic) and a
+   size in points, and the text is shown in that font as you choose.
+   {\bf OK} puts the font's PostScript name (such as
+   {\tt Palatino-BoldItalic}) on the button and its size in the
+   {\bf Size} box. Other fonts can still be named in a datafile or with
+   ARexx (see Chapter~\ref{ch:fonts}). In the Amiga-look (SDL) build, the
+   font's name is typed, as on the Amiga.
 \item[Window size] The main window can be resized, up to the size of
    your desktop, like any other window: the graph is drawn again to fit,
    keeping its share of the window (the sizes of text and marks stay the
@@ -452,9 +465,12 @@ The font translation table, {\tt amplot.ftrans}, works as described in
 Section~\ref{sec:fonttrans}. \amplot\ looks for it in the current
 directory and then in {\tt S:}, which on Linux is normally
 {\tt \~{}/.config/amiga/S} (see {\bf AMIGA\_ROOT} above). Without a
-table, the usual PostScript fonts already find suitable installed fonts:
-\amplot\ turns {\tt Times-Roman} into the screen font {\tt times}, which
-gives a Times, and similarly for {\tt Helvetica} and {\tt Courier}. The
+table, the 35 standard PostScript fonts (those the font selector offers,
+below) are shown in the fonts made to match them, which most Linux
+systems have (the URW fonts: Nimbus Roman for Times, and so on), in the
+style named: {\tt Times-BoldItalic} is shown bold italic. Other names
+find an installed font of that family, in the style after the
+{\tt --} if one is given. The
 table lets you choose any installed font, and a style, for each
 PostScript font. In the screen font column:
 \begin{itemize}
@@ -1783,7 +1799,9 @@ should access the alternate font.
 
 If a font is not found in the translation table, a simple translation scheme is 
 applied which just drops any part of the font name after a {\bf .}, or {\bf --}.
-If no Amiga font is found with this name, the Times font is used.
+If no Amiga font is found with this name, the Times font is used. (On Linux
+the part after a {\bf --}, the style, is kept: see
+Section~\ref{sec:linuxfonts}.)
 
 On Linux, the screen fonts are the fonts installed on your system, and
 the table may name any of them; see Section~\ref{sec:linuxfonts}.

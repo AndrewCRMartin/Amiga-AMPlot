@@ -19,3 +19,6 @@ struct NewWindow *BuildRexxFitReq(struct Screen *scrn);
 struct NewWindow *BuildFillReq(struct Screen *scrn);
 int BuildAllWindows(struct Screen *scrn);
 int FreeAllGadgets(void);
+#ifdef __linux__
+int HandleFontButton(struct Window *wind, struct Gadget *gadget); /* 10.12.26 */
+#endif
