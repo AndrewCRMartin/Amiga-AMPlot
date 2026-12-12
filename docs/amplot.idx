@@ -21,147 +21,160 @@
 \indexentry{tooltypes}{10}
 \indexentry{screen display}{10}
 \indexentry{editing}{11}
-\indexentry{PostScript,EPSF,HPGL,IFF-DR2D}{11}
+\indexentry{PostScript,EPSF,HPGL,IFF-DR2D,SVG,PDF,PNG}{11}
 \indexentry{producing hard copy}{11}
-\indexentry{ARexx}{11}
+\indexentry{ARexx}{12}
 \indexentry{Linux}{12}
-\indexentry{environment variables}{13}
-\indexentry{environment variables, AMPLOT\_EDITOR}{13}
-\indexentry{environment variables, EDITOR}{13}
-\indexentry{environment variables, AMIGA\_SYSTEM\_FONTS}{13}
-\indexentry{environment variables, AMIGA\_ROOT}{13}
-\indexentry{environment variables, AMIGA\_ASSIGN}{13}
-\indexentry{environment variables, TMPDIR}{14}
-\indexentry{environment variables, AMIGA\_PLT}{14}
-\indexentry{environment variables, AMIGA\_SCALE}{14}
-\indexentry{environment variables, AMIGA\_FINE}{14}
-\indexentry{environment variables, AMIGA\_DISPLAY}{14}
-\indexentry{Linux, fonts}{14}
-\indexentry{font translation}{14}
-\indexentry{screen display}{16}
-\indexentry{Loading a datafile}{17}
-\indexentry{Open}{17}
-\indexentry{Labels and Titles}{18}
-\indexentry{Title}{18}
-\indexentry{Axis Titles}{18}
-\indexentry{font}{18}
-\indexentry{font}{18}
-\indexentry{Title}{18}
-\indexentry{Extra Labels}{19}
-\indexentry{Boxed Axes}{20}
-\indexentry{Grid Axes}{20}
-\indexentry{Log Axes}{20}
-\indexentry{Bounds}{20}
-\indexentry{Ticks}{20}
-\indexentry{Bounds}{20}
-\indexentry{Ticks}{21}
-\indexentry{Scatter Plot}{21}
-\indexentry{Line Setup}{21}
-\indexentry{pens}{21}
-\indexentry{Line Setup}{21}
-\indexentry{Linking datapoint marks}{21}
-\indexentry{Errors}{22}
-\indexentry{Regression}{22}
-\indexentry{Robust Fitting}{23}
-\indexentry{Fourier Transform Smoothing}{23}
-\indexentry{Plotting}{23}
-\indexentry{Pens}{24}
-\indexentry{Pens}{24}
-\indexentry{Pens}{24}
-\indexentry{Data Points, Line Setup}{24}
-\indexentry{Robust Fitting}{25}
-\indexentry{linear regression}{25}
-\indexentry{Bar Charts}{25}
-\indexentry{Bar Style}{25}
-\indexentry{Bar shrinkage}{26}
-\indexentry{Bar shrinkage}{26}
-\indexentry{Bar Grouped}{26}
-\indexentry{Bar Outline}{26}
-\indexentry{Bar Fills}{26}
-\indexentry{Fill All}{26}
-\indexentry{Pie Charts}{27}
-\indexentry{Pie Fills}{27}
-\indexentry{pie dimensions}{27}
-\indexentry{pie boxing}{27}
-\indexentry{Open}{29}
-\indexentry{Save}{29}
-\indexentry{Save As}{29}
-\indexentry{edit}{30}
-\indexentry{Edit}{30}
-\indexentry{environment variables, EDITOR}{30}
-\indexentry{environment variables, AMPLOT\_EDITOR}{30}
-\indexentry{Plot}{31}
-\indexentry{PostScript}{31}
-\indexentry{EPSF}{31}
-\indexentry{DTP}{31}
-\indexentry{Plot}{31}
-\indexentry{HPGL}{31}
-\indexentry{Plot}{31}
-\indexentry{DR2D}{31}
-\indexentry{Paper}{31}
-\indexentry{EPSF}{32}
-\indexentry{Set Pens}{32}
-\indexentry{screen palette}{32}
-\indexentry{ARexx}{33}
-\indexentry{Quit}{33}
-\indexentry{XY}{34}
-\indexentry{Line Plot}{34}
-\indexentry{Scatter Plot}{34}
-\indexentry{Bar Chart}{34}
-\indexentry{Pie Chart}{34}
-\indexentry{Errors}{35}
-\indexentry{eject}{35}
-\indexentry{Line Setup}{35}
-\indexentry{Bar Setup}{35}
-\indexentry{Bar Grouped}{36}
-\indexentry{Bar Outline}{36}
-\indexentry{Bar Shrink}{36}
-\indexentry{pie setup}{36}
-\indexentry{Log Axes}{36}
-\indexentry{Log Axes}{37}
-\indexentry{Boxed Axes}{37}
-\indexentry{Axis Grid}{37}
-\indexentry{Bounds}{37}
-\indexentry{Ticks}{37}
-\indexentry{clipping data}{38}
-\indexentry{Axis Follow Zero}{38}
-\indexentry{Title}{38}
-\indexentry{Axis Titles}{39}
-\indexentry{Axis Labels}{39}
-\indexentry{key}{40}
-\indexentry{Extra Labels}{40}
-\indexentry{Pens}{40}
-\indexentry{Line Style}{41}
-\indexentry{Bar Fills}{41}
-\indexentry{Pie Fills}{41}
-\indexentry{fill control,hatching,shading}{41}
-\indexentry{Regression}{42}
-\indexentry{Robust Fitting}{42}
-\indexentry{Fourier Smoothing}{43}
-\indexentry{regression,ARexx}{43}
-\indexentry{ARexx}{43}
-\indexentry{ARexx}{44}
-\indexentry{ARexx}{45}
-\indexentry{Datafile}{46}
-\indexentry{Commands}{46}
-\indexentry{ARexx}{46}
-\indexentry{Commands: Data control}{50}
-\indexentry{Commands: Output}{50}
-\indexentry{Commands: Pens}{51}
-\indexentry{Commands: Graph style}{51}
-\indexentry{Commands: Axes}{53}
-\indexentry{Commands:Text}{54}
-\indexentry{Commands: Fills}{56}
-\indexentry{Commands: Fitting}{56}
-\indexentry{Commands: Miscellaneous}{57}
-\indexentry{PostScript,Fonts}{60}
-\indexentry{fonts}{60}
-\indexentry{font translation}{61}
-\indexentry{HPGL}{61}
-\indexentry{special characters}{61}
-\indexentry{superscript}{62}
-\indexentry{subscript}{62}
-\indexentry{Alternate font, Greek}{62}
-\indexentry{tooltypes}{63}
-\indexentry{ARexx}{68}
-\indexentry{ARexx,ARexx Fitting}{70}
+\indexentry{Regina REXX}{13}
+\indexentry{rx}{13}
+\indexentry{environment variables}{16}
+\indexentry{environment variables, AMPLOT\_EDITOR}{16}
+\indexentry{environment variables, EDITOR}{16}
+\indexentry{environment variables, AMIGA\_SYSTEM\_FONTS}{16}
+\indexentry{environment variables, AMIGA\_ROOT}{16}
+\indexentry{environment variables, AMIGA\_ASSIGN}{16}
+\indexentry{environment variables, AMIGA\_REXX\_DIR}{17}
+\indexentry{environment variables, TMPDIR}{17}
+\indexentry{environment variables, AMIGA\_PLT}{17}
+\indexentry{environment variables, AMIGA\_SCALE}{17}
+\indexentry{environment variables, AMIGA\_FINE}{17}
+\indexentry{environment variables, AMIGA\_DISPLAY}{17}
+\indexentry{environment variables, AMIGA\_LIBTRACE}{17}
+\indexentry{Linux, fonts}{17}
+\indexentry{font translation}{17}
+\indexentry{screen display}{19}
+\indexentry{Loading a datafile}{20}
+\indexentry{Open}{20}
+\indexentry{Labels and Titles}{21}
+\indexentry{Title}{21}
+\indexentry{Axis Titles}{21}
+\indexentry{font}{21}
+\indexentry{font}{21}
+\indexentry{Title}{21}
+\indexentry{Extra Labels}{22}
+\indexentry{Boxed Axes}{23}
+\indexentry{Grid Axes}{23}
+\indexentry{Log Axes}{23}
+\indexentry{Bounds}{23}
+\indexentry{Ticks}{23}
+\indexentry{Bounds}{23}
+\indexentry{Ticks}{24}
+\indexentry{Scatter Plot}{24}
+\indexentry{Line Setup}{24}
+\indexentry{pens}{24}
+\indexentry{Line Setup}{24}
+\indexentry{Linking datapoint marks}{24}
+\indexentry{Errors}{25}
+\indexentry{Regression}{25}
+\indexentry{Robust Fitting}{26}
+\indexentry{Fourier Transform Smoothing}{26}
+\indexentry{Plotting}{26}
+\indexentry{Pens}{27}
+\indexentry{Pens}{27}
+\indexentry{Pens}{27}
+\indexentry{Data Points, Line Setup}{27}
+\indexentry{Robust Fitting}{28}
+\indexentry{linear regression}{28}
+\indexentry{Bar Charts}{28}
+\indexentry{Bar Style}{28}
+\indexentry{Bar shrinkage}{29}
+\indexentry{Bar shrinkage}{29}
+\indexentry{Bar Grouped}{29}
+\indexentry{Bar Outline}{29}
+\indexentry{Bar Fills}{29}
+\indexentry{Fill All}{29}
+\indexentry{Pie Charts}{30}
+\indexentry{Pie Fills}{30}
+\indexentry{pie dimensions}{30}
+\indexentry{pie boxing}{30}
+\indexentry{Open}{32}
+\indexentry{Save}{32}
+\indexentry{Save As}{32}
+\indexentry{edit}{33}
+\indexentry{Edit}{33}
+\indexentry{environment variables, EDITOR}{33}
+\indexentry{environment variables, AMPLOT\_EDITOR}{33}
+\indexentry{Plot}{34}
+\indexentry{PostScript}{34}
+\indexentry{EPSF}{34}
+\indexentry{DTP}{34}
+\indexentry{Plot}{34}
+\indexentry{HPGL}{34}
+\indexentry{Plot}{34}
+\indexentry{DR2D}{34}
+\indexentry{Plot}{34}
+\indexentry{SVG}{34}
+\indexentry{Plot}{35}
+\indexentry{PDF}{35}
+\indexentry{Plot}{35}
+\indexentry{PNG}{35}
+\indexentry{Paper}{35}
+\indexentry{EPSF}{36}
+\indexentry{Set Pens}{36}
+\indexentry{screen palette}{37}
+\indexentry{ARexx}{38}
+\indexentry{Quit}{38}
+\indexentry{XY}{38}
+\indexentry{Line Plot}{38}
+\indexentry{Scatter Plot}{38}
+\indexentry{Bar Chart}{39}
+\indexentry{Pie Chart}{39}
+\indexentry{Errors}{39}
+\indexentry{eject}{40}
+\indexentry{Line Setup}{40}
+\indexentry{Bar Setup}{40}
+\indexentry{Bar Grouped}{40}
+\indexentry{Bar Outline}{41}
+\indexentry{Bar Shrink}{41}
+\indexentry{pie setup}{41}
+\indexentry{Log Axes}{41}
+\indexentry{Log Axes}{41}
+\indexentry{Boxed Axes}{42}
+\indexentry{Axis Grid}{42}
+\indexentry{Bounds}{42}
+\indexentry{Ticks}{42}
+\indexentry{clipping data}{42}
+\indexentry{Axis Follow Zero}{43}
+\indexentry{Title}{43}
+\indexentry{Axis Titles}{43}
+\indexentry{Axis Labels}{43}
+\indexentry{key}{44}
+\indexentry{Extra Labels}{45}
+\indexentry{Pens}{45}
+\indexentry{Line Style}{45}
+\indexentry{Bar Fills}{45}
+\indexentry{Pie Fills}{45}
+\indexentry{fill control,hatching,shading}{46}
+\indexentry{Regression}{46}
+\indexentry{Robust Fitting}{47}
+\indexentry{Fourier Smoothing}{48}
+\indexentry{regression,ARexx}{48}
+\indexentry{ARexx}{48}
+\indexentry{ARexx}{49}
+\indexentry{ARexx}{50}
+\indexentry{Datafile}{51}
+\indexentry{Commands}{51}
+\indexentry{ARexx}{51}
+\indexentry{Commands: Data control}{55}
+\indexentry{Commands: Output}{55}
+\indexentry{Commands: Pens}{56}
+\indexentry{Commands: Graph style}{56}
+\indexentry{Commands: Axes}{58}
+\indexentry{Commands:Text}{59}
+\indexentry{Commands: Fills}{61}
+\indexentry{Commands: Fitting}{61}
+\indexentry{Commands: Miscellaneous}{63}
+\indexentry{PostScript,Fonts}{66}
+\indexentry{fonts}{66}
+\indexentry{font translation}{67}
+\indexentry{HPGL}{67}
+\indexentry{special characters}{67}
+\indexentry{superscript}{68}
+\indexentry{subscript}{68}
+\indexentry{Alternate font, Greek}{68}
+\indexentry{tooltypes}{69}
+\indexentry{ARexx}{75}
+\indexentry{ARexx,Drawing}{77}
+\indexentry{ARexx,ARexx Fitting}{78}
+\indexentry{Lua}{81}
+\indexentry{ARexx,Lua macros}{81}
